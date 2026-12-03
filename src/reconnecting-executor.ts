@@ -17,6 +17,7 @@ import {
 import { assertCommandHasStableConnectionState } from "./protocol.js";
 import type { RoutingRoute, RoutingTopology } from "./topology.js";
 import { isCasMutation } from "./command-retry-policy.js";
+import { routesByKey } from "./executor-routing.js";
 
 export class ReconnectingExecutor implements CommandExecutor {
   private readonly baseDelayMs: number;
@@ -120,6 +121,11 @@ export class ReconnectingExecutor implements CommandExecutor {
       }
       return await executor.refreshTopology();
     }, isReadOnlyReconnectableClosedConnectionError);
+  }
+
+  async routesByKey(): Promise<boolean> {
+    const executor = await this.executorPromise.catch(() => undefined);
+    return executor != null && await routesByKey(executor);
   }
 
   async route(key: string | Buffer): Promise<RoutingRoute> {

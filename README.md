@@ -464,10 +464,14 @@ treated as an option and its successor is validated. This intentionally fails
 closed when arbitrary malformed tail data happens to equal `BLOCK`. Explicit
 `COMMAND_EXEC` wrappers and custom executors remain opaque escape hatches.
 
-Unpartitioned `enqueueMany` calls group items in linear time, preserve caller
-result order, keep chunks for the same auto-partition sequential, and dispatch
-different partitions with bounded concurrency. The defaults above match the
-server's standard 1,000-item Flow batch limit while avoiding unbounded requests.
+Unpartitioned `enqueueMany` calls preserve caller result order. Over a single
+endpoint they send `AUTO` requests of up to `autoPartitionBatchSize` items or
+4 MiB of values, and the server gives each item its auto partition. A client
+that routes by key (`fromUrls`, seeds or `haRouting`) groups items by auto
+partition in linear time and sends each partition's chunks, in order, to its
+owner. Either way, `autoPartitionConcurrency` bounds the requests in flight.
+The defaults above match the server's standard 1,000-item Flow batch limit
+while avoiding unbounded requests.
 Explicit and mixed-partition independent batches use the same hard request cap;
 all Flow many mutations split larger inputs only when `independent: true`.
 `independent: false` is never silently split and rejects oversized inputs before

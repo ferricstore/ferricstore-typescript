@@ -1,7 +1,8 @@
+import { Buffer } from "node:buffer";
 import { finitePositiveInteger } from "./auto-batch.js";
 import { FerricStoreClaimClient } from "./client-claims.js";
 import { confirmedFlowBatchItems, FlowBatchError } from "./client-errors.js";
-import { assertDenseCreateItems, groupAutoPartitionItems } from "./client-grouping.js";
+import { assertDenseCreateItems, autoBatchGroups, groupAutoPartitionItems } from "./client-grouping.js";
 import { snapshotCreateItem, snapshotFlowManyOptions } from "./flow-many-snapshot.js";
 import { encodeFlowValue } from "./flow-value-snapshot.js";
 import {
@@ -102,8 +103,8 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
       );
     }
 
+    assertDenseCreateItems(items, "enqueueMany");
     const capturedItems = items.map((item) => snapshotCreateItem(item, this.codec));
-    const groups = groupAutoPartitionItems(capturedItems);
     const groupedOptions = snapshotFlowManyOptions({
       ...options,
       independent: options.independent ?? true,
@@ -114,6 +115,11 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
       this.flowManyBatchLimit,
       finitePositiveInteger(options.autoPartitionBatchSize, this.flowManyBatchLimit)
     );
+    // A client that routes by key sends each auto bucket to its owner; one
+    // endpoint takes AUTO requests, and the server gives each item its bucket.
+    const groups = await this.routesByKey()
+      ? groupAutoPartitionItems(capturedItems)
+      : autoBatchGroups(capturedItems, batchSize, (item) => this.createItemBytes(item));
     const concurrency = Math.min(
       groups.length,
       finitePositiveInteger(options.autoPartitionConcurrency, 8)
@@ -149,6 +155,20 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
       throw new FlowBatchError("enqueueMany", failure.error, confirmedFlowBatchItems(results));
     }
     return results;
+  }
+
+  /**
+   * An item's id and value bytes, as an AUTO request carries them; 0 for a
+   * value the codec failed to encode, which its request then reports.
+   */
+  private createItemBytes(item: CreateItem): number {
+    try {
+      let bytes = Buffer.byteLength(item.id) + encodeFlowValue(this.codec, item.payload).byteLength;
+      for (const value of Object.values(item.values ?? {})) bytes += encodeFlowValue(this.codec, value).byteLength;
+      return bytes;
+    } catch {
+      return 0;
+    }
   }
 
   async createMany(

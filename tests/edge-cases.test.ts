@@ -381,8 +381,10 @@ describe("FerricStoreClient edge cases", () => {
     expect(executor.calls).toEqual([]);
   });
 
-  it("auto-partitions enqueueMany items with no explicit partition", async () => {
-    const executor = new FakeExecutor([Buffer.from("OK"), Buffer.from("OK")]);
+  it("auto-partitions enqueueMany items per bucket on a client that routes by key", async () => {
+    const executor = Object.assign(new FakeExecutor([Buffer.from("OK"), Buffer.from("OK")]), {
+      routesByKey: () => true
+    });
     const client = new FerricStoreClient(executor);
 
     await client.enqueueMany(
@@ -442,7 +444,7 @@ describe("FerricStoreClient edge cases", () => {
     expect(executor.calls[0]).toContain("false");
   });
 
-  it("dispatches auto-partition buckets with bounded concurrency and preserves input order", async () => {
+  it("dispatches routed auto-partition buckets with bounded concurrency and preserves input order", async () => {
     const ids: string[] = [];
     const buckets = new Set<string>();
     for (let index = 0; ids.length < 6; index += 1) {
@@ -464,7 +466,8 @@ describe("FerricStoreClient edge cases", () => {
         const id = args[itemsIndex + 1];
         if (typeof id !== "string") throw new TypeError("expected string item id");
         return [Buffer.from(`created:${id}`)];
-      }
+      },
+      routesByKey: () => true
     };
     const client = new FerricStoreClient(executor);
 
@@ -489,7 +492,7 @@ describe("FerricStoreClient edge cases", () => {
     expect(performance.now() - startedAt).toBeLessThan(500);
   }, 10_000);
 
-  it("chunks one auto-partition bucket without reordering its results", async () => {
+  it("chunks one routed auto-partition bucket without reordering its results", async () => {
     const ids: string[] = [];
     const targetBucket = autoPartitionKeyForId("same-bucket-0");
     for (let index = 0; ids.length < 5; index += 1) {
@@ -508,7 +511,8 @@ describe("FerricStoreClient edge cases", () => {
         }
         batchSizes.push(idsInBatch.length);
         return idsInBatch.map((id) => Buffer.from(`created:${id}`));
-      }
+      },
+      routesByKey: () => true
     };
     const client = new FerricStoreClient(executor);
 
@@ -521,7 +525,7 @@ describe("FerricStoreClient edge cases", () => {
     expect(results).toEqual(ids.map((id) => Buffer.from(`created:${id}`)));
   });
 
-  it("stops chunking other auto-partition buckets after the first observed failure", async () => {
+  it("stops chunking other routed auto-partition buckets after the first observed failure", async () => {
     const failingId = "failing-order";
     const failingBucket = autoPartitionKeyForId(failingId);
     const siblingIds: string[] = [];
@@ -545,7 +549,8 @@ describe("FerricStoreClient edge cases", () => {
         if (id === failingId) throw failure;
         await new Promise((resolve) => setImmediate(resolve));
         return [Buffer.from(`created:${id}`)];
-      }
+      },
+      routesByKey: () => true
     };
     const client = new FerricStoreClient(executor, { flowManyBatchLimit: 1 });
 
