@@ -105,9 +105,12 @@ export interface CreateOptions {
 export interface CreateManyOptions extends Omit<CreateOptions, "payload" | "partitionKey" | "returnRecord"> {
   partitionKey?: string;
   independent?: boolean;
-  /** Maximum auto-partition batches sent concurrently. Defaults to 8. */
+  /** Maximum unpartitioned (`AUTO` or per-partition) requests sent concurrently. Defaults to 8. */
   autoPartitionConcurrency?: number;
-  /** Maximum items per auto-partition request, capped by the client's `flowManyBatchLimit`. */
+  /**
+   * Maximum items per unpartitioned request, capped by the client's
+   * `flowManyBatchLimit`; a single endpoint also closes a request at 4 MiB of values.
+   */
   autoPartitionBatchSize?: number;
 }
 

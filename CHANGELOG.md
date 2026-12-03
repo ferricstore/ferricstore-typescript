@@ -6,6 +6,16 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Changed
+
+- `enqueueMany` items without a partition go to a single endpoint as `AUTO`
+  requests of up to 1,000 items or 4 MiB of values, and the server gives each
+  item its auto bucket, as before. It used to send one request per bucket
+  (up to 256), each holding a few items: 100 items took about 84 requests.
+  A client that routes by key (`fromUrls`, seeds or `haRouting`) still sends
+  one request per bucket, straight to its owner. `CommandExecutor.routesByKey()`
+  tells the two apart; `TopologyNativeAdapterPool` routes by key.
+
 ## [0.15.0] - 2026-11-09
 
 ### Added

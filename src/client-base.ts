@@ -3,6 +3,7 @@ import type { Codec } from "./codecs.js";
 import { RawCodec } from "./codecs.js";
 import { maybeAutoBatchExecutor } from "./auto-batch.js";
 import { ErrorMappingExecutor } from "./client-executor.js";
+import { routesByKey } from "./executor-routing.js";
 import { finiteNonNegativeInteger, finiteNonNegativeNumber } from "./client-helpers.js";
 import type { FerricStoreClientOptions } from "./client-options.js";
 import { snapshotClientOptions } from "./client-config.js";
@@ -31,11 +32,14 @@ export class FerricStoreClientBase {
   readonly backpressure: Required<BackpressurePolicy>;
   readonly flowManyBatchLimit: number;
   readonly legacyClaimHydrationConcurrency: number;
+  /** The executor as given, before the client's own wrappers. */
+  private readonly given: CommandExecutor;
   private readonly closeAbortController = new AbortController();
   private closePromise?: Promise<void>;
 
   constructor(executor: CommandExecutor, options: FerricStoreClientOptions = {}) {
     const captured = snapshotClientOptions(options);
+    this.given = executor;
     this.executor = maybeAutoBatchExecutor(new ErrorMappingExecutor(executor), captured.autoBatch);
     this.codec = captured.codec ?? new RawCodec();
     this.flowManyBatchLimit = normalizeFlowManyBatchLimit(captured.flowManyBatchLimit);
@@ -90,6 +94,11 @@ export class FerricStoreClientBase {
       throw new Error("topology refresh requires a topology-aware native executor");
     }
     return await this.executor.refreshTopology();
+  }
+
+  /** Whether commands go to the member owning their key (a topology-aware pool). */
+  protected async routesByKey(): Promise<boolean> {
+    return await routesByKey(this.given);
   }
 
   async route(key: string | Buffer): Promise<RoutingRoute> {

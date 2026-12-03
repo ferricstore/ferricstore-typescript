@@ -288,6 +288,25 @@ export function registerGovernanceWorkflowIntegrationTests(): void {
       }, [queuePartitionA, queuePartitionB], { claimCredit: 2 });
       expect(partitionBatchResult).toEqual({ claimed: 2, completed: 2, failed: 0, retried: 0 });
 
+      // Unpartitioned items in many auto buckets, sent as AUTO batches.
+      const autoIds = Array.from({ length: 20 }, (_, index) => `ts-sdk:queue-auto:${runId}:${index}`);
+      await expect(queue.enqueueMany(
+        autoIds.map((id) => ({ id, payload: { auto: true } })),
+        { autoPartitionBatchSize: 8, nowMs: now, runAtMs: now }
+      )).resolves.toHaveLength(autoIds.length);
+      for (const id of autoIds) {
+        await expect(flow.get(id)).resolves.toMatchObject({ id, state: "queued" });
+      }
+      const autoWorker = queue.worker({ batchSize: 20, nowMs: now + 3, worker: "ts-sdk-queue-auto-worker" });
+      let autoClaimed = 0;
+      for (let pass = 0; pass < 20 && autoClaimed < autoIds.length; pass += 1) {
+        autoClaimed += (await autoWorker.runOnce((job) => {
+          expect(job.payload).toEqual({ auto: true });
+          return { ok: true };
+        })).claimed;
+      }
+      expect(autoClaimed).toBe(autoIds.length);
+
       const queueAsyncPartition = `ts-sdk:queue-async:${runId}:partition`;
       await queue.enqueue(`ts-sdk:queue-async:${runId}`, {
         nowMs: now,

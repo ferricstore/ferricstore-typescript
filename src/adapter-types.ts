@@ -18,6 +18,12 @@ export interface CommandExecutor {
   ): Promise<unknown[] | undefined>;
   refreshTopology?(): Promise<RoutingTopology>;
   route?(key: string | Buffer): Promise<RoutingRoute> | RoutingRoute;
+  /**
+   * Whether each command goes to the member owning its key, as a
+   * `TopologyNativeAdapterPool` does. A batch over many owners is then sent
+   * per owner; otherwise it is sent whole to the one endpoint.
+   */
+  routesByKey?(): Promise<boolean> | boolean;
   close?(): Promise<void> | void;
 }
 

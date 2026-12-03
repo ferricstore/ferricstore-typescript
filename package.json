@@ -9,7 +9,10 @@
     "provenance": true
   },
   "overrides": {
-    "esbuild": "0.28.1"
+    "esbuild": "0.28.1",
+    "@openai/agents-core": {
+      "tar": "8.0.2"
+    }
   },
   "author": "FerricStore",
   "homepage": "https://github.com/ferricstore/ferricstore-typescript#readme",
