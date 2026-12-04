@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-04
+
 ### Added
 
 - `FerricStoreClient.embedded({ dataDir })` runs a ferricstore2 node as a child
