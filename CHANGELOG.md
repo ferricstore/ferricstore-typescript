@@ -6,6 +6,23 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Fixed
+
+- Queue workers and workflow handlers got `undefined` for a payload above
+  64 KiB: a claim returns such payloads as a reference, and the SDK never read
+  it. Claims (`claimDue`, `reclaim`, and the fused complete-and-claim) now
+  read every omitted payload in one `FLOW.VALUE.MGET` per batch, so
+  `job.payload` and `ctx.payload` are always the whole payload; a claim that
+  sets `payloadMaxBytes` keeps its limit. `startAndClaim` gives back the
+  payload its caller sent.
+
+### Added
+
+- `FlowRecord.payloadRef`, `payloadSize` and `payloadOmitted`: a read that
+  leaves a payload out reports where it is and how big it is.
+- [examples/large-payloads.ts](examples/large-payloads.ts) and a README
+  section on large payloads.
+
 ### Changed
 
 - `enqueueMany` items without a partition go to a single endpoint as `AUTO`

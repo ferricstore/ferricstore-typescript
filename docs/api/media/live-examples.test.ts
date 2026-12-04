@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { JsonCodec, WorkflowClient, complete, transition } from "../../src/index.js";
 import { processImage } from "../../examples/fanout.js";
+import { document, indexDocuments, readLargePayload, summarizeDocument } from "../../examples/large-payloads.js";
 import { syncTenant, type TenantSyncActivities } from "../../examples/tenant-sync.js";
 import { integrationClient, suffix } from "./live-support.js";
 
@@ -32,6 +33,28 @@ function activities(changes: Record<string, number>, findingsPerChange: number):
 }
 
 describe("documented examples against a live server", () => {
+  it("indexes, summarizes and reads documents of about 500 KB as ordinary payloads", async () => {
+    const flow = await integrationClient({ codec: new JsonCodec() });
+    try {
+      const run = suffix();
+      const docs = new Map([
+        [`ts-example-doc-1-${run}`, document("handbook.txt")],
+        [`ts-example-doc-2-${run}`, document("notes.txt", 200_000)],
+        [`ts-example-doc-3-${run}`, document("memo.txt", 2_000)]
+      ]);
+
+      const words = await indexDocuments(flow, docs, `ts-example-index-${run}`);
+      expect(words).toEqual(new Map([...docs].map(([id, doc]) => [id, doc.body.split(" ").filter(Boolean).length])));
+
+      const summary = await summarizeDocument(flow, `ts-example-summary-${run}`, document("report.txt"));
+      expect(summary).toEqual({ name: "report.txt", bytes: 500_000, preview: "lorem ipsum ".repeat(4).slice(0, 40) });
+
+      expect(await readLargePayload(flow, `ts-example-doc-1-${run}`)).toEqual(docs.get(`ts-example-doc-1-${run}`));
+    } finally {
+      await flow.close();
+    }
+  });
+
   it.skipIf(skipChildJoinResume)("fans out resize children and fans their results back in", async () => {
     const flow = await integrationClient({ codec: new JsonCodec() });
     try {
