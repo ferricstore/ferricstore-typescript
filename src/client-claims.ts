@@ -37,6 +37,7 @@ import {
   type FlowRecord
 } from "./types.js";
 import { validateFlowBlockMs } from "./flow-block-validation.js";
+import { hydrateOmittedPayloads } from "./client-payload-hydration.js";
 
 type ClaimHydrationOptions = Pick<
   ClaimDueOptions,
@@ -117,7 +118,7 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
     }
     if (items.length > 0 && isCompactClaimTuple(items[0])) {
       const claimed = this.claimedItems(items, type, command);
-      return await hydrateClaimedRecords(
+      const hydrated = await hydrateClaimedRecords(
         claimed,
         this.legacyClaimHydrationConcurrency,
         async (job) => {
@@ -135,8 +136,12 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
           return record;
         }
       );
+      await hydrateOmittedPayloads(this, hydrated, options);
+      return hydrated;
     }
-    return this.records(items);
+    const records = this.records(items);
+    await hydrateOmittedPayloads(this, records, options);
+    return records;
   }
 
   async claimJobs(type: string, options: Omit<ClaimDueOptions, "jobOnly">): Promise<ClaimedItem[]> {

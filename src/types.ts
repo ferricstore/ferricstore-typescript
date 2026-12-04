@@ -11,6 +11,7 @@ import {
   toStringKeyMap,
   type CommandArgument
 } from "./internal.js";
+import { payloadReference } from "./payload-reference.js";
 import { toStringKeyMapPreservingValues } from "./response-map-preservation.js";
 import type { ExceptionPolicy } from "./worker-types.js";
 export type {
@@ -134,6 +135,20 @@ export interface FlowRecord<TPayload = unknown> {
   partitionKey: string;
   runState?: string;
   payload?: TPayload | null;
+  /**
+   * The payload's reference, read with `valueMGet()`. Reads report it beside
+   * a payload too large to return inline.
+   */
+  payloadRef?: string;
+  /** The payload's size in bytes, when the read reported it. */
+  payloadSize?: number;
+  /**
+   * True when the payload exceeded the read's inline limit (64 KiB, or the
+   * read's `payloadMaxBytes`) and the record carries `payloadRef` instead.
+   * Claims and `startAndClaim()` fill such payloads themselves unless the
+   * caller set `payloadMaxBytes`.
+   */
+  payloadOmitted?: boolean;
   leaseToken: Buffer;
   fencingToken: FencingToken;
   version: number;
@@ -243,6 +258,7 @@ export function flowRecordFromResp<TPayload = unknown>(
     partitionKey: optionalResponseString(field(value, "partition_key"), "FLOW record partition_key") ?? "",
     runState: optionalResponseString(field(value, "run_state"), "FLOW record run_state"),
     payload: payload == null ? undefined : (decodePayload(codec, payload) as TPayload | null),
+    ...payloadReference(value),
     leaseToken: optionalResponseBytes(field(value, "lease_token"), "FLOW record lease_token"),
     fencingToken: optionalFencingToken(field(value, "fencing_token"), "FLOW record fencing_token"),
     version: optionalResponseInteger(field(value, "version"), "FLOW record version"),

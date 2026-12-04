@@ -341,6 +341,40 @@ await emails.worker({ batchSize: 100, concurrency: 16, worker: "email-worker-1" 
 });
 ```
 
+## Large Payloads
+
+Payloads up to the 16 MB request limit work like small ones. Reads return a
+payload inline up to 64 KiB and the server keeps larger ones on disk; a claim
+fetches those by reference in one extra request per batch, so queue workers
+and workflow handlers always get the whole payload:
+
+```ts
+const docs = new QueueClient(flow).queue("index-documents");
+
+// About 1 MB of text.
+await docs.enqueue("doc-1", { payload: { name: "handbook.txt", body: handbookText } });
+
+await docs.worker({ worker: "indexer-1" }).run(async (job) => {
+  const { body } = job.payload as { name: string; body: string }; // the whole document
+  return { words: body.split(" ").length };
+});
+```
+
+Outside a worker, `get(id, { payload: true })` reports a large payload as
+omitted, with its reference and size, and `valueMGet()` reads it:
+
+```ts
+const record = await flow.get("doc-1", { payload: true });
+if (record?.payloadOmitted === true) {
+  const [payload] = await flow.valueMGet([record.payloadRef ?? ""], { maxBytes: record.payloadSize });
+}
+```
+
+A claim that sets `payloadMaxBytes` keeps its limit, and larger payloads stay
+omitted. Keep data beyond the request limit in object storage and pass a
+reference. [examples/large-payloads.ts](examples/large-payloads.ts) is the
+complete program: a queue, a two-state workflow and a read by reference.
+
 ## Explicit Workflow
 
 ```ts
@@ -584,8 +618,9 @@ What to expect when porting:
   (`native_max_frame_bytes`), and `get()` returns payloads inline up to 64 KiB
   (`flow_payload_return_max_bytes`). The server keeps values above 64 KiB on
   disk rather than in memory, so Flows waiting with large payloads cost disk
-  space, not RAM. Keep bulk data such as files and media in object storage
-  and store a reference in a named value.
+  space, not RAM, and workers still get the whole payload (see
+  [Large Payloads](#large-payloads)). Keep bulk data such as files and media in
+  object storage and store a reference in a named value.
 - **Workflows that are mostly code-shaped logic** (many sequential awaits,
   loops over awaits, deep conditional trees) fit Temporal's model better.
   Queue-shaped and multi-service state-machine workflows fit FerricFlow's.
@@ -861,6 +896,7 @@ FERRICSTORE_URL=ferric://127.0.0.1:6388 npx tsx examples/tenant-sync.ts
 - [durable-queue.ts](examples/durable-queue.ts)
 - [order-workflow.ts](examples/order-workflow.ts)
 - [fanout.ts](examples/fanout.ts): fan-out to child Flows and fan-in of their results
+- [large-payloads.ts](examples/large-payloads.ts): documents of about 1 MB through a queue and a workflow
 - [tenant-sync.ts](examples/tenant-sync.ts): a Temporal workflow ported to FerricFlow
 - [signals.ts](examples/signals.ts)
 - [value-refs.ts](examples/value-refs.ts)

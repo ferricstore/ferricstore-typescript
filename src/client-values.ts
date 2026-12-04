@@ -1,7 +1,14 @@
 import { Buffer } from "node:buffer";
-import type { FerricStoreClient } from "./client.js";
+import type { Codec } from "./codecs.js";
+import type { CommandArgument } from "./internal.js";
+
+/** What reading values by reference needs of a client. */
+export interface ValueReader {
+  readonly codec: Codec;
+  commandArgs(args: readonly CommandArgument[]): Promise<unknown>;
+}
 import { FerricStoreError } from "./errors.js";
-import { append, type CommandArgument } from "./internal.js";
+import { append } from "./internal.js";
 
 interface ValueMGetEntry {
   readonly found: boolean;
@@ -10,7 +17,7 @@ interface ValueMGetEntry {
 
 /** @internal */
 export async function valueMGetEntries(
-  client: FerricStoreClient,
+  client: ValueReader,
   refs: readonly string[],
   options: { readonly maxBytes?: number } = {}
 ): Promise<ValueMGetEntry[]> {

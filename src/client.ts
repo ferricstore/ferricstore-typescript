@@ -283,7 +283,12 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     appendAttributes(args, options.attributes);
     appendStateMeta(args, options.stateMeta);
     appendNamedValues(args, this.codec, options);
-    return await this.recordOrGet(await this.commandArgs(args), id, partitionKey);
+    const record = await this.recordOrGet(await this.commandArgs(args), id, partitionKey);
+    // The caller sent the payload: a record that left it out gets it back.
+    if (record.payloadOmitted === true && record.payload === undefined && options.payload !== undefined) {
+      record.payload = options.payload;
+    }
+    return record;
   }
 
   /**
