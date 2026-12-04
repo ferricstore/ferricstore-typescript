@@ -6,6 +6,15 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Added
+
+- `EmbeddedNode` and `FerricStoreClient.embedded()` take `maxInFlightBytes`,
+  the most request bytes an embedded node holds at once. Default 64 MiB (a
+  server's is 256 MiB): a request counts until its change is durable, so past
+  the limit a burst of big payloads waits in your process instead of being
+  held twice. It is not a limit on one payload; a larger request goes alone.
+  It sets the node's `--max-node-inbound-bytes`.
+
 ## [0.18.0] - 2026-12-05
 
 ### Added

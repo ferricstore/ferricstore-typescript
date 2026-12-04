@@ -417,6 +417,11 @@ await flow.close(); // stops the node too
   yourself.
 - The node's own clock decides due times and leases, as a server's does;
   `clientClock: true` makes it take the `nowMs` commands carry, for tests.
+- The node holds at most 64 MiB of requests at once (`maxInFlightBytes`; a
+  server's default is 256 MiB). A request counts until its change is durable;
+  past the limit, the next requests wait in your process, so a burst of big
+  payloads is not held twice. It is not a limit on one payload: a request
+  larger than it waits until the node holds nothing else, then goes alone.
 - ferricstore2 serves the Flow API: queues, workflows, timers, fan-out,
   queries, named values and governance, payloads of any size. It does not
   serve the key-value, stream, pub/sub or transaction commands, nor the OpenAI

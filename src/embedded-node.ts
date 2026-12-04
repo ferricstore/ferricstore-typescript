@@ -22,6 +22,16 @@ export interface EmbeddedNodeOptions {
    * process and the node share the machine's clock either way.
    */
   readonly clientClock?: boolean;
+  /**
+   * The most request bytes the node holds at once. A request keeps its bytes
+   * counted until its reply, after its change is durable; past the limit, the
+   * next requests wait in this process. Default 64 MiB (a server's is 256 MiB),
+   * so a burst of big payloads is not held twice: once by your application,
+   * once by the node. It is not a limit on one payload: a request larger than
+   * it waits until the node holds nothing else, then goes alone. Sets the
+   * node's `--max-node-inbound-bytes`.
+   */
+  readonly maxInFlightBytes?: number;
   /** How long to wait for the node to listen. Default 30 s. */
   readonly startTimeoutMs?: number;
   /** How long {@link EmbeddedNode.stop} waits before killing the node. Default 10 s. */
@@ -31,6 +41,8 @@ export interface EmbeddedNodeOptions {
 const OUTPUT_TAIL_BYTES = 16 * 1024;
 /** How long {@link EmbeddedNode.stop} waits for the node to stop on its own once its input closes. */
 const STDIN_STOP_MS = 2_000;
+const DEFAULT_IN_FLIGHT_BYTES = 64 * 1024 * 1024;
+const MAX_IN_FLIGHT_BYTES = 0xffff_ffff;
 const READY = /^READY port=(\d+)/mu;
 const running = new Set<ChildProcess>();
 let exitHookInstalled = false;
@@ -66,12 +78,18 @@ export class EmbeddedNode {
 
   /** Starts a node in `dataDir` and resolves once it listens. */
   static async start(options: EmbeddedNodeOptions): Promise<EmbeddedNode> {
+    const inFlightBytes = options.maxInFlightBytes ?? DEFAULT_IN_FLIGHT_BYTES;
+    if (!Number.isInteger(inFlightBytes) || inFlightBytes < 1 || inFlightBytes > MAX_IN_FLIGHT_BYTES) {
+      throw new RangeError(`maxInFlightBytes must be an integer from 1 to ${MAX_IN_FLIGHT_BYTES}, not ${inFlightBytes}`);
+    }
     const binary = embeddedBinaryPath(options.binaryPath);
     const dataDir = resolve(options.dataDir);
     await mkdir(dataDir, { recursive: true });
     const args = [
       "--data-dir", dataDir, "--host", "127.0.0.1", "--port", "0",
       "--client-clock", options.clientClock === true ? "true" : "false",
+      // Before the caller's flags: the node takes a flag's last value.
+      "--max-node-inbound-bytes", String(inFlightBytes),
       ...(options.nodeArgs ?? [])
     ];
     // Standard input stays open while this process lives: the node stops once

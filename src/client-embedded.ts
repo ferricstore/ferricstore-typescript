@@ -6,7 +6,7 @@ import { EmbeddedNode, type EmbeddedNodeOptions } from "./embedded-node.js";
 export interface EmbeddedClientOptions extends EmbeddedNodeOptions, FerricStoreClientFromUrlOptions {}
 
 const NODE_OPTION_NAMES: ReadonlySet<string> = new Set([
-  "binaryPath", "clientClock", "dataDir", "nodeArgs", "startTimeoutMs", "stopTimeoutMs"
+  "binaryPath", "clientClock", "dataDir", "maxInFlightBytes", "nodeArgs", "startTimeoutMs", "stopTimeoutMs"
 ]);
 
 /**
