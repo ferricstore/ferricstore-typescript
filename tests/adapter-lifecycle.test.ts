@@ -520,9 +520,9 @@ test("NativeAdapter marks an asynchronous socket write failure as possibly sent"
   }
 });
 
-test("NativeAdapter bounds bytes waiting behind socket backpressure", async () => {
+test("NativeAdapter rejects at once behind socket backpressure when its write queue limit is 0", async () => {
   const socket = new BackpressureSocket();
-  const adapter = directNativeAdapter(socket, 1);
+  const adapter = directNativeAdapter(socket, 0);
   const first = adapter.executeCommand("SET", "one", Buffer.alloc(32));
   void first.catch(() => undefined);
 
