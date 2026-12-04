@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Added
+
+- `FerricStoreClient.embedded({ dataDir })` runs a ferricstore2 node as a child
+  process on a free local port and connects to it; `close()` stops the node,
+  and so does the process exiting. `EmbeddedNode` starts and stops a node on
+  its own. The binary comes from `@ferricstore/ferricstore2`, which installs
+  the build for this platform, from `FERRICSTORE_BINARY`, or from
+  `binaryPath`. The node serves the Flow API, not the key-value, stream,
+  pub/sub or transaction commands.
+- A workflow publishes the binaries of a ferricstore2 release to npm as
+  `@ferricstore/ferricstore2` and one package per platform.
+
 ## [0.16.0] - 2026-12-04
 
 ### Fixed

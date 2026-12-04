@@ -96,6 +96,8 @@ export {
   type TransitionOptions
 } from "./client.js";
 export { JsonCodec, RawCodec, type Codec } from "./codecs.js";
+export { EmbeddedNode, embeddedBinaryPath, type EmbeddedNodeOptions } from "./embedded-node.js";
+export type { EmbeddedClientOptions } from "./client-embedded.js";
 export {
   FlowQueryError,
   type FlowExplainCapabilities,

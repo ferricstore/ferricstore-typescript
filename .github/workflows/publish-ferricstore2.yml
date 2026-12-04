@@ -1,0 +1,89 @@
+name: publish ferricstore2 binaries
+
+# Publishes the ferricstore2 node binaries of one ferricstore2 GitHub release
+# to npm: @ferricstore/ferricstore2-<platform>-<arch> for each platform, then
+# @ferricstore/ferricstore2, which depends on them optionally.
+# FerricStoreClient.embedded() starts the binary npm installs for its platform.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: ferricstore2 release to publish, without the v (for example 0.1.0)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-ferricstore2-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish ferricstore2 ${{ inputs.version }}
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24.x
+      - name: Download and verify the release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! [[ "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "version must be X.Y.Z, not ${VERSION}"
+            exit 1
+          fi
+          gh release download "v${VERSION}" -R ferricstore/ferricstore2 --dir assets \
+            --pattern '*.tar.gz' --pattern SHA256SUMS
+          (cd assets && sha256sum -c SHA256SUMS)
+      - name: Build the packages
+        run: node scripts/build-ferricstore2-packages.mjs "${VERSION}" assets packages
+      - name: Configure npm token fallback
+        run: |
+          if [ -n "${NPM_TOKEN:-}" ]; then
+            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+            echo "Using NPM_TOKEN secret for npm publish."
+          else
+            echo "::notice::NPM_TOKEN is not configured. Attempting npm trusted publishing via GitHub OIDC."
+          fi
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish each package once or verify an immutable retry
+        run: |
+          publish() {
+            local dir="$1"
+            local name
+            name="$(jq -r '.name' "${dir}/package.json")"
+            local pack_json tarball local_integrity registry_output registry_status
+            pack_json="$(cd "${dir}" && npm pack --json)"
+            tarball="${dir}/$(jq -r '.[0].filename' <<<"${pack_json}")"
+            local_integrity="$(jq -r '.[0].integrity' <<<"${pack_json}")"
+            set +e
+            registry_output="$(npm view "${name}@${VERSION}" dist.integrity --json 2>&1)"
+            registry_status=$?
+            set -e
+            if [ "${registry_status}" -eq 0 ]; then
+              if [ "$(jq -r 'if type == "string" then . else empty end' <<<"${registry_output}")" != "${local_integrity}" ]; then
+                echo "npm ${name}@${VERSION} already exists with different package integrity."
+                exit 1
+              fi
+              echo "npm ${name}@${VERSION} is already published with matching integrity; skipping upload."
+            elif grep -q "E404" <<<"${registry_output}"; then
+              npm publish "${tarball}" --provenance --access public
+            else
+              echo "Unable to determine whether npm ${name}@${VERSION} already exists."
+              echo "${registry_output}"
+              exit "${registry_status}"
+            fi
+          }
+          # The platform packages first: the package depending on them goes last.
+          for dir in packages/ferricstore2-*; do publish "${dir}"; done
+          publish packages/ferricstore2
