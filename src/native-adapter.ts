@@ -36,7 +36,7 @@ import {
 } from "./native-adapter-config.js";
 import { bootstrapNativeAdapter } from "./native-adapter-bootstrap.js";
 import { executeNativeFusedPipeline, executeNativePipeline } from "./native-pipeline-execution.js";
-import type { PendingRequest } from "./native-pending-request.js";
+import { pendingRequest, type PendingRequest } from "./native-pending-request.js";
 import { nativeResponseTimeoutMs, timeoutNativePendingRequest } from "./native-pending-timeout.js";
 import { NativeChunkAssembler } from "./native-chunk-assembler.js";
 import { NativeResponseHandler } from "./native-response-handler.js";
@@ -278,13 +278,28 @@ export class NativeAdapter implements CommandExecutor {
     command: ProtocolCommand,
     laneId: number,
     timeoutMs: number | undefined,
-    hasFlowControlCredit = true
+    hasFlowControlCredit = true,
+    admitted = false
   ): Promise<unknown> {
     if (!hasFlowControlCredit && this.pendingControlRequests >= this.maxPendingControlRequests) {
       return Promise.reject(new OverloadedError(
         "FerricStore client control request limit is full",
         { reason: "client_control_requests_full" }
       ));
+    }
+    // Behind socket backpressure a data request waits for room before it
+    // encodes its frame, within its own timeout; control frames never wait.
+    const room = hasFlowControlCredit && !admitted ? this.writeQueue.room(timeoutMs) : undefined;
+    if (room != null) {
+      return room.then(
+        (waited) => this.sendAcquiredRequest(command, laneId, timeoutMs == null ? undefined : Math.max(1, timeoutMs - waited), true, true),
+        (error: unknown) => { this.flowControl.release(laneId); throw error; }
+      );
+    }
+    if (admitted && (this.closed || this.draining)) {
+      this.flowControl.release(laneId);
+      this.writeQueue.admitted();
+      return Promise.reject(unsentConnectionClosedError());
     }
     let requestId: bigint;
     let frame: Buffer;
@@ -297,6 +312,7 @@ export class NativeAdapter implements CommandExecutor {
       );
     } catch (error) {
       if (hasFlowControlCredit) this.flowControl.release(laneId);
+      if (admitted) this.writeQueue.admitted();
       return Promise.reject(error instanceof Error ? error : requestNotSentError(error));
     }
 
@@ -307,25 +323,9 @@ export class NativeAdapter implements CommandExecutor {
       timer?.unref();
 
       if (!hasFlowControlCredit) this.pendingControlRequests += 1;
-      this.pending.set(requestId, {
-        ...(command.compactClaimMode == null ? {} : { compactClaimMode: command.compactClaimMode }),
-        ...(command.compactResponseItems == null ? {} : { compactResponseItems: command.compactResponseItems }),
-        hasFlowControlCredit,
-        indefinite: timeoutMs == null,
-        laneId,
-        opcode: command.opcode,
-        ...(command.pipelineClaimModes == null ? {} : { pipelineClaimModes: command.pipelineClaimModes }),
-        reject: (reason: unknown) => {
-          timer?.cancel();
-          reject(reason instanceof Error ? reason : classifyServerError(String(reason), reason));
-        },
-        resolve: (value: unknown) => {
-          timer?.cancel();
-          resolve(value);
-        }
-      });
-
+      this.pending.set(requestId, pendingRequest(command, { hasFlowControlCredit, laneId, timeoutMs, timer }, resolve, reject));
       this.writeQueue.write(requestId, frame);
+      if (admitted) this.writeQueue.admitted();
     });
   }
 

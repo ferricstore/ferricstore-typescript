@@ -54,7 +54,11 @@ export interface NativeAdapterOptions {
   maxPendingControlRequests?: number;
   /** Maximum requests waiting locally for native flow-control credit. */
   maxQueuedRequests?: number;
-  /** Maximum encoded request bytes waiting locally for socket backpressure. */
+  /**
+   * Encoded request bytes waiting locally behind socket backpressure (default
+   * 64 MiB). Past it, a request waits for room before it is encoded, within its
+   * timeout; `0` rejects it at once with `OverloadedError` instead.
+   */
   maxQueuedWriteBytes?: number;
   /** Native management events requested during STARTUP. */
   events?: readonly string[];

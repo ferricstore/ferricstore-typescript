@@ -311,7 +311,12 @@ awaiting responses on each connection (default `4_096`).
 
 If Node reports socket backpressure, later encoded frames wait for `drain` in a
 bounded client queue. Set `nativeOptions.maxQueuedWriteBytes` to control that
-queue (default 64 MiB, or `0` to reject subsequent writes immediately). Healthy
+queue (default 64 MiB). Once it holds that many bytes, a request waits for room,
+in order, before it is encoded, so a burst of big payloads slows down instead of
+failing and the queue never holds more than one request past the limit. The
+wait counts toward the request's timeout; a request that times out while
+waiting is `RequestTimeoutError` with `requestDisposition: "unsent"`, safe to
+retry. `0` rejects later writes at once with `OverloadedError` instead. Healthy
 socket writes still go directly to `socket.write` without entering the queue.
 
 ## Durable Queue

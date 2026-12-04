@@ -6,6 +6,16 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Changed
+
+- A request no longer fails with `OverloadedError` ("client write queue is
+  full") when `nativeOptions.maxQueuedWriteBytes` (64 MiB) of earlier requests
+  wait behind socket backpressure: it waits for room, in order, before it is
+  encoded, within its timeout, so a burst of big payloads slows down instead of
+  failing. A request that times out while waiting is a `RequestTimeoutError`
+  with `requestDisposition: "unsent"`. The queue holds at most one request past
+  the limit. `maxQueuedWriteBytes: 0` still rejects at once.
+
 ## [0.17.1] - 2026-12-04
 
 ### Fixed
