@@ -1,4 +1,4 @@
-// Large payloads: a document of about 1 MB goes through a queue and a
+// Large payloads: a document of about 500 KB goes through a queue and a
 // workflow as an ordinary payload. Reads return payloads inline up to 64 KiB
 // and leave larger ones on the server's disk; workers and workflow handlers
 // still get the whole payload, because a claim fetches the large ones by
@@ -13,7 +13,7 @@ export interface Document {
 }
 
 /** A document of `bytes` characters, well above the 64 KiB inline limit. */
-export function document(name: string, bytes = 1_000_000): Document {
+export function document(name: string, bytes = 500_000): Document {
   return { name, body: "lorem ipsum ".repeat(Math.ceil(bytes / 12)).slice(0, bytes) };
 }
 
@@ -32,7 +32,7 @@ export async function indexDocuments(
   const worker = queue.worker({ batchSize: 10, worker: "indexer-1" });
   while (words.size < docs.size) {
     const { claimed } = await worker.runOnce(async (job) => {
-      // job.payload is the whole document, even at 1 MB.
+      // job.payload is the whole document, even at 500 KB.
       const doc = job.payload as Document;
       const count = doc.body.split(" ").filter(Boolean).length;
       words.set(job.id, count);

@@ -33,7 +33,7 @@ function activities(changes: Record<string, number>, findingsPerChange: number):
 }
 
 describe("documented examples against a live server", () => {
-  it("indexes, summarizes and reads documents of about 1 MB as ordinary payloads", async () => {
+  it("indexes, summarizes and reads documents of about 500 KB as ordinary payloads", async () => {
     const flow = await integrationClient({ codec: new JsonCodec() });
     try {
       const run = suffix();
@@ -47,7 +47,7 @@ describe("documented examples against a live server", () => {
       expect(words).toEqual(new Map([...docs].map(([id, doc]) => [id, doc.body.split(" ").filter(Boolean).length])));
 
       const summary = await summarizeDocument(flow, `ts-example-summary-${run}`, document("report.txt"));
-      expect(summary).toEqual({ name: "report.txt", bytes: 1_000_000, preview: "lorem ipsum ".repeat(4).slice(0, 40) });
+      expect(summary).toEqual({ name: "report.txt", bytes: 500_000, preview: "lorem ipsum ".repeat(4).slice(0, 40) });
 
       expect(await readLargePayload(flow, `ts-example-doc-1-${run}`)).toEqual(docs.get(`ts-example-doc-1-${run}`));
     } finally {

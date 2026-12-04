@@ -343,7 +343,8 @@ await emails.worker({ batchSize: 100, concurrency: 16, worker: "email-worker-1" 
 
 ## Large Payloads
 
-Payloads up to the 16 MB request limit work like small ones. Reads return a
+Payloads up to the request limit work like small ones: 16 MB per native frame,
+and 1 MiB per HTTP request by default (`httpOptions.maxRequestBytes`). Reads return a
 payload inline up to 64 KiB and the server keeps larger ones on disk; a claim
 fetches those by reference in one extra request per batch, so queue workers
 and workflow handlers always get the whole payload:
@@ -351,7 +352,7 @@ and workflow handlers always get the whole payload:
 ```ts
 const docs = new QueueClient(flow).queue("index-documents");
 
-// About 1 MB of text.
+// About 500 KB of text.
 await docs.enqueue("doc-1", { payload: { name: "handbook.txt", body: handbookText } });
 
 await docs.worker({ worker: "indexer-1" }).run(async (job) => {
@@ -896,7 +897,7 @@ FERRICSTORE_URL=ferric://127.0.0.1:6388 npx tsx examples/tenant-sync.ts
 - [durable-queue.ts](examples/durable-queue.ts)
 - [order-workflow.ts](examples/order-workflow.ts)
 - [fanout.ts](examples/fanout.ts): fan-out to child Flows and fan-in of their results
-- [large-payloads.ts](examples/large-payloads.ts): documents of about 1 MB through a queue and a workflow
+- [large-payloads.ts](examples/large-payloads.ts): documents of about 500 KB through a queue and a workflow
 - [tenant-sync.ts](examples/tenant-sync.ts): a Temporal workflow ported to FerricFlow
 - [signals.ts](examples/signals.ts)
 - [value-refs.ts](examples/value-refs.ts)
