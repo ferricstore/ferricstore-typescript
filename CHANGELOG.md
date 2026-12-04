@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-05
+
 ### Changed
 
 - A request no longer fails with `OverloadedError` ("client write queue is
