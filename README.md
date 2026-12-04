@@ -582,8 +582,10 @@ What to expect when porting:
   per Flow, and never replayed, so a long-running Flow does not get slower to
   resume. Requests are still bounded: 16 MB per native frame by default
   (`native_max_frame_bytes`), and `get()` returns payloads inline up to 64 KiB
-  (`flow_payload_return_max_bytes`). Keep large data in object storage and
-  store a reference in a named value.
+  (`flow_payload_return_max_bytes`). The server keeps values above 64 KiB on
+  disk rather than in memory, so Flows waiting with large payloads cost disk
+  space, not RAM. Keep bulk data such as files and media in object storage
+  and store a reference in a named value.
 - **Workflows that are mostly code-shaped logic** (many sequential awaits,
   loops over awaits, deep conditional trees) fit Temporal's model better.
   Queue-shaped and multi-service state-machine workflows fit FerricFlow's.
