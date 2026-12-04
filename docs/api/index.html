@@ -248,10 +248,14 @@ set <code>FERRICSTORE_BINARY</code>.</li>
 <li>The data stays in <code>dataDir</code> across restarts. One node holds a directory at a
 time: a second start on it waits for the first, then times out
 (<code>startTimeoutMs</code>, default 30 s).</li>
-<li>The node stops with <code>close()</code> and when your process exits. <code>EmbeddedNode</code>
-starts and stops a node on its own, for a client you connect yourself.</li>
-<li>The node takes commands' <code>nowMs</code> from your process's clock;
-<code>clientClock: false</code> makes it use its own.</li>
+<li>The node stops with <code>close()</code> and when your process ends, however it ends:
+a crash, <code>kill</code> or <code>kill -9</code> included. It stops once its standard input, a
+pipe from your process, closes (ferricstore2 0.1.1 or newer; an older node
+stops on a normal exit only and may keep holding <code>dataDir</code> after a crash).
+<code>EmbeddedNode</code> starts and stops a node on its own, for a client you connect
+yourself.</li>
+<li>The node's own clock decides due times and leases, as a server's does;
+<code>clientClock: true</code> makes it take the <code>nowMs</code> commands carry, for tests.</li>
 <li>ferricstore2 serves the Flow API: queues, workflows, timers, fan-out,
 queries, named values and governance, payloads of any size. It does not
 serve the key-value, stream, pub/sub or transaction commands, nor the OpenAI

@@ -51,10 +51,12 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="clientclock"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>client<wbr/>Clock</span><a href="#clientclock" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">clientClock</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
-<div class="tsd-comment tsd-typography"><p>Whether the node takes commands' <code>nowMs</code> from this process's clock. Default <code>true</code>.</p>
+<div class="tsd-comment tsd-typography"><p>Whether the node takes the <code>nowMs</code> commands carry. Default <code>false</code>: the
+node's own clock decides due times and leases, as a server's does. This
+process and the node share the machine's clock either way.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L20">src/embedded-node.ts:20</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L24">src/embedded-node.ts:24</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="datadir"><code class="tsd-tag">Readonly</code><span>data<wbr/>Dir</span><a href="#datadir" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">dataDir</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
@@ -75,14 +77,14 @@
 <div class="tsd-comment tsd-typography"><p>How long to wait for the node to listen. Default 30 s.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L22">src/embedded-node.ts:22</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L26">src/embedded-node.ts:26</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="stoptimeoutms"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>stop<wbr/>Timeout<wbr/>Ms</span><a href="#stoptimeoutms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">stopTimeoutMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>How long <a href="../classes/EmbeddedNode.html#stop" class="tsd-kind-method">EmbeddedNode.stop</a> waits before killing the node. Default 10 s.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L24">src/embedded-node.ts:24</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L28">src/embedded-node.ts:28</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

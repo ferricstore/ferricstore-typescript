@@ -404,10 +404,14 @@ await flow.close(); // stops the node too
 - The data stays in `dataDir` across restarts. One node holds a directory at a
   time: a second start on it waits for the first, then times out
   (`startTimeoutMs`, default 30 s).
-- The node stops with `close()` and when your process exits. `EmbeddedNode`
-  starts and stops a node on its own, for a client you connect yourself.
-- The node takes commands' `nowMs` from your process's clock;
-  `clientClock: false` makes it use its own.
+- The node stops with `close()` and when your process ends, however it ends:
+  a crash, `kill` or `kill -9` included. It stops once its standard input, a
+  pipe from your process, closes (ferricstore2 0.1.1 or newer; an older node
+  stops on a normal exit only and may keep holding `dataDir` after a crash).
+  `EmbeddedNode` starts and stops a node on its own, for a client you connect
+  yourself.
+- The node's own clock decides due times and leases, as a server's does;
+  `clientClock: true` makes it take the `nowMs` commands carry, for tests.
 - ferricstore2 serves the Flow API: queues, workflows, timers, fan-out,
   queries, named values and governance, payloads of any size. It does not
   serve the key-value, stream, pub/sub or transaction commands, nor the OpenAI

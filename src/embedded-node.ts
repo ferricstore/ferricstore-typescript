@@ -16,7 +16,11 @@ export interface EmbeddedNodeOptions {
   readonly binaryPath?: string;
   /** More node flags, for example `["--shards", "4"]`. */
   readonly nodeArgs?: readonly string[];
-  /** Whether the node takes commands' `nowMs` from this process's clock. Default `true`. */
+  /**
+   * Whether the node takes the `nowMs` commands carry. Default `false`: the
+   * node's own clock decides due times and leases, as a server's does. This
+   * process and the node share the machine's clock either way.
+   */
   readonly clientClock?: boolean;
   /** How long to wait for the node to listen. Default 30 s. */
   readonly startTimeoutMs?: number;
@@ -25,6 +29,8 @@ export interface EmbeddedNodeOptions {
 }
 
 const OUTPUT_TAIL_BYTES = 16 * 1024;
+/** How long {@link EmbeddedNode.stop} waits for the node to stop on its own once its input closes. */
+const STDIN_STOP_MS = 2_000;
 const READY = /^READY port=(\d+)/mu;
 const running = new Set<ChildProcess>();
 let exitHookInstalled = false;
@@ -32,7 +38,10 @@ let exitHookInstalled = false;
 /**
  * A `ferricstore2` node this process runs as a child, on a free port of
  * 127.0.0.1, for a client to connect to. Its data lives in `dataDir` and
- * survives restarts. The node stops with {@link stop}, and with this process.
+ * survives restarts. The node stops with {@link stop}, and with this process
+ * however it ends: the node stops once its standard input, a pipe from this
+ * process, closes, which the operating system does on a crash or `kill -9`
+ * too, so it never keeps holding `dataDir` (ferricstore2 0.1.1 or newer).
  */
 export class EmbeddedNode {
   /** The URL a client connects to. */
@@ -62,10 +71,19 @@ export class EmbeddedNode {
     await mkdir(dataDir, { recursive: true });
     const args = [
       "--data-dir", dataDir, "--host", "127.0.0.1", "--port", "0",
-      "--client-clock", options.clientClock === false ? "false" : "true",
+      "--client-clock", options.clientClock === true ? "true" : "false",
       ...(options.nodeArgs ?? [])
     ];
-    const child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+    // Standard input stays open while this process lives: the node stops once
+    // it closes. An older node ignores the setting.
+    const child = spawn(binary, args, {
+      env: { ...process.env, FERRICSTORE_STOP_WITH_STDIN: "true" },
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true
+    });
+    child.stdin?.on("error", () => {
+      // The node exited first; its exit is reported through `exited`.
+    });
     track(child);
     const output = { text: "" };
     const remember = (chunk: Buffer): void => {
@@ -88,12 +106,17 @@ export class EmbeddedNode {
     return new EmbeddedNode(child, port, exited, options.stopTimeoutMs ?? 10_000);
   }
 
-  /** Stops the node: SIGTERM, then SIGKILL after the stop timeout. Safe to call twice. */
+  /**
+   * Stops the node: closes its input, which a node stops on cleanly; then
+   * SIGTERM, and SIGKILL after the stop timeout. Safe to call twice.
+   */
   async stop(): Promise<void> {
     if (this.child.exitCode != null || this.child.signalCode != null) {
       await this.exited;
       return;
     }
+    this.child.stdin?.end();
+    if (await settledWithin(this.exited, STDIN_STOP_MS)) return;
     this.child.kill("SIGTERM");
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<"late">((settle) => {
@@ -163,6 +186,19 @@ async function ready(
   } finally {
     clearTimeout(timer);
     if (onData != null) child.stdout?.off("data", onData);
+  }
+}
+
+/** Whether `promise` settles within `ms`. */
+async function settledWithin(promise: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<false>((settle) => {
+    timer = setTimeout(() => settle(false), ms);
+  });
+  try {
+    return await Promise.race([promise.then(() => true), late]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
