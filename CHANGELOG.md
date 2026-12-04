@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-04
+
 ### Fixed
 
 - Queue workers and workflow handlers got `undefined` for a payload above
