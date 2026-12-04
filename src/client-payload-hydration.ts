@@ -31,3 +31,11 @@ export async function hydrateOmittedPayloads(
     if (entry?.found === true) record.payload = entry.value;
   });
 }
+
+/** `record` with the payload its caller sent, when the record left it out. */
+export function withSentPayload(record: FlowRecord, payload: unknown): FlowRecord {
+  if (record.payloadOmitted === true && record.payload === undefined && payload !== undefined) {
+    record.payload = payload;
+  }
+  return record;
+}

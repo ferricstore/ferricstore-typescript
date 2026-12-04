@@ -376,6 +376,44 @@ omitted. Keep data beyond the request limit in object storage and pass a
 reference. [examples/large-payloads.ts](examples/large-payloads.ts) is the
 complete program: a queue, a two-state workflow and a read by reference.
 
+## Embedded Node
+
+`FerricStoreClient.embedded()` runs a ferricstore2 node as a child process of
+your application, on a free port of 127.0.0.1, with its data in a directory
+you choose. Nothing else to install or start:
+
+```bash
+npm install @ferricstore/ferricstore @ferricstore/ferricstore2
+```
+
+```ts
+import { FerricStoreClient, JsonCodec, QueueClient } from "@ferricstore/ferricstore";
+
+const flow = await FerricStoreClient.embedded({ codec: new JsonCodec(), dataDir: "./.ferricstore" });
+
+const emails = new QueueClient(flow).queue("email");
+await emails.enqueue("email-1", { payload: { template: "welcome" } });
+await emails.worker({ worker: "email-worker-1" }).runOnce(async (job) => ({ sent: true }));
+
+await flow.close(); // stops the node too
+```
+
+- `@ferricstore/ferricstore2` installs the node binary for macOS (arm64, x64)
+  and Linux (x64, arm64; glibc 2.35 or newer). Elsewhere, pass `binaryPath` or
+  set `FERRICSTORE_BINARY`.
+- The data stays in `dataDir` across restarts. One node holds a directory at a
+  time: a second start on it waits for the first, then times out
+  (`startTimeoutMs`, default 30 s).
+- The node stops with `close()` and when your process exits. `EmbeddedNode`
+  starts and stops a node on its own, for a client you connect yourself.
+- The node takes commands' `nowMs` from your process's clock;
+  `clientClock: false` makes it use its own.
+- ferricstore2 serves the Flow API: queues, workflows, timers, fan-out,
+  queries, named values and governance, payloads of any size. It does not
+  serve the key-value, stream, pub/sub or transaction commands, nor the OpenAI
+  Agents and LangGraph stores built on them; use a FerricStore server for those.
+- ferricstore2 is pre-release.
+
 ## Explicit Workflow
 
 ```ts

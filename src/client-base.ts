@@ -24,6 +24,16 @@ import { RequestNotSentError } from "./errors.js";
 import { assertAtomicKeyValueCommandSharesSlot } from "./key-slot-validation.js";
 
 const DEFAULT_FLOW_MANY_BATCH_LIMIT = 1_000;
+
+/** Resources a client stops after its executor closes, such as an embedded node. */
+const owned = new WeakMap<FerricStoreClientBase, (() => Promise<void>)[]>();
+
+/** @internal Has `client.close()` run `close` once the client's executor has closed. */
+export function ownResource(client: FerricStoreClientBase, close: () => Promise<void>): void {
+  const list = owned.get(client) ?? [];
+  list.push(close);
+  owned.set(client, list);
+}
 const DEFAULT_LEGACY_CLAIM_HYDRATION_CONCURRENCY = 16;
 
 export class FerricStoreClientBase {
@@ -81,7 +91,13 @@ export class FerricStoreClientBase {
 
   async close(): Promise<void> {
     this.closeAbortController.abort(new RequestNotSentError("FerricStore client is closed"));
-    this.closePromise ??= (async () => await this.executor.close?.())();
+    this.closePromise ??= (async () => {
+      try {
+        await this.executor.close?.();
+      } finally {
+        for (const close of owned.get(this) ?? []) await close();
+      }
+    })();
     await this.closePromise;
   }
 

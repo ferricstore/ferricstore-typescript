@@ -119,12 +119,19 @@ import {
   topologyNativeOptions
 } from "./client-native-options.js";
 import { FerricStoreProducerClient } from "./client-producer.js";
+import { embeddedClient, type EmbeddedClientOptions } from "./client-embedded.js";
+import { withSentPayload } from "./client-payload-hydration.js";
 import { snapshotClientOptions } from "./client-config.js";
 import { snapshotFencedItem, snapshotFlowManyOptions } from "./flow-many-snapshot.js";
 import { advanceClaim, runDurableStep } from "./client-durable-step.js";
 import { stepContinueArguments } from "./client-step-continue.js";
 
 export class FerricStoreClient extends FerricStoreProducerClient {
+  /** Starts a ferricstore2 node as a child of this process and connects to it; `close()` stops it. */
+  static async embedded(options: EmbeddedClientOptions): Promise<FerricStoreClient> {
+    return await embeddedClient(options, async (url, clientOptions) => await FerricStoreClient.fromUrl(url, clientOptions));
+  }
+
   static async fromUrl(url: string, options: FerricStoreClientFromUrlOptions = {}): Promise<FerricStoreClient> {
     const clientOptions = snapshotClientOptions(options);
     const scheme = new URL(url).protocol;
@@ -283,12 +290,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     appendAttributes(args, options.attributes);
     appendStateMeta(args, options.stateMeta);
     appendNamedValues(args, this.codec, options);
-    const record = await this.recordOrGet(await this.commandArgs(args), id, partitionKey);
-    // The caller sent the payload: a record that left it out gets it back.
-    if (record.payloadOmitted === true && record.payload === undefined && options.payload !== undefined) {
-      record.payload = options.payload;
-    }
-    return record;
+    return withSentPayload(await this.recordOrGet(await this.commandArgs(args), id, partitionKey), options.payload);
   }
 
   /**
