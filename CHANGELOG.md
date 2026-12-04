@@ -6,6 +6,22 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Fixed
+
+- An embedded node outlived an application that crashed or was killed
+  (`kill`, `kill -9`, a service manager's stop): it kept holding `dataDir`,
+  and the application's next start timed out. The node now runs with its
+  standard input a pipe from the application and stops once it closes, which
+  the operating system does however the application ends (ferricstore2 0.1.1
+  or newer). `EmbeddedNode.stop()` closes that pipe first, then falls back to
+  SIGTERM and SIGKILL.
+
+### Changed
+
+- `embedded()` starts the node with `--client-clock false` by default: the
+  node's clock decides due times and leases, as a server's does, instead of
+  the `nowMs` commands carry. `clientClock: true` restores the old behaviour.
+
 ## [0.17.0] - 2026-12-04
 
 ### Added

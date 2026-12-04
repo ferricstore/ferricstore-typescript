@@ -17,15 +17,23 @@ async function fakeNode(body: string): Promise<{ binary: string; dir: string }> 
   const binary = join(dir, "fake-node.mjs");
   await writeFile(
     binary,
-    `#!/usr/bin/env node\nimport { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(join(dir, "args.json"))}, JSON.stringify(process.argv.slice(2)));\n${body}\n`
+    `#!/usr/bin/env node\nimport { writeFileSync } from "node:fs";\nconst dir = ${JSON.stringify(dir)};\nwriteFileSync(${JSON.stringify(join(dir, "args.json"))}, JSON.stringify(process.argv.slice(2)));\nwriteFileSync(${JSON.stringify(join(dir, "env.json"))}, JSON.stringify({ stopWithStdin: process.env.FERRICSTORE_STOP_WITH_STDIN ?? null }));\n${body}\n`
   );
   await chmod(binary, 0o755);
   return { binary, dir };
 }
 
-const READY_AND_WAIT = `process.on("SIGTERM", () => { process.stdout.write("stopping\\n"); process.exit(0); });
+/** Stops on SIGTERM, as every node does. */
+const ON_SIGTERM = `process.on("SIGTERM", () => { writeFileSync(dir + "/stopped-by", "SIGTERM"); process.exit(0); });
 process.stdout.write("starting\\nREADY port=45678 shards=16\\n");
 setInterval(() => {}, 1_000);`;
+
+/** Also stops once its standard input closes when told to, as ferricstore2 0.1.1 does. */
+const READY_AND_WAIT = `${ON_SIGTERM}
+if (process.env.FERRICSTORE_STOP_WITH_STDIN === "true") {
+  process.stdin.on("end", () => { writeFileSync(dir + "/stopped-by", "stdin"); process.exit(0); });
+  process.stdin.resume();
+}`;
 
 describe("EmbeddedNode", () => {
   it("starts the node on a free local port and reads the port it listens on", async () => {
@@ -37,32 +45,45 @@ describe("EmbeddedNode", () => {
     expect(node.url).toBe("ferric://127.0.0.1:45678");
     const args = JSON.parse(await readFile(join(dir, "args.json"), "utf8")) as string[];
     expect(args).toEqual([
-      "--data-dir", join(dir, "data"), "--host", "127.0.0.1", "--port", "0", "--client-clock", "true"
+      "--data-dir", join(dir, "data"), "--host", "127.0.0.1", "--port", "0", "--client-clock", "false"
     ]);
+    const env = JSON.parse(await readFile(join(dir, "env.json"), "utf8")) as { stopWithStdin: string | null };
+    expect(env.stopWithStdin).toBe("true");
   });
 
   it("passes the caller's flags and its clock choice", async () => {
     const { binary, dir } = await fakeNode(READY_AND_WAIT);
     const node = await EmbeddedNode.start({
       binaryPath: binary,
-      clientClock: false,
+      clientClock: true,
       dataDir: join(dir, "data"),
       nodeArgs: ["--shards", "4"]
     });
     started.push(node);
 
     const args = JSON.parse(await readFile(join(dir, "args.json"), "utf8")) as string[];
-    expect(args.slice(-4)).toEqual(["--client-clock", "false", "--shards", "4"]);
+    expect(args.slice(-4)).toEqual(["--client-clock", "true", "--shards", "4"]);
   });
 
-  it("stops the node and reports its exit", async () => {
+  it("stops the node by closing its input, and reports its exit", async () => {
     const { binary, dir } = await fakeNode(READY_AND_WAIT);
     const node = await EmbeddedNode.start({ binaryPath: binary, dataDir: join(dir, "data") });
 
     await node.stop();
 
     await expect(node.exited).resolves.toBe(0);
+    expect(await readFile(join(dir, "stopped-by"), "utf8")).toBe("stdin");
     await node.stop();
+  });
+
+  it("stops a node that does not stop with its input by SIGTERM", async () => {
+    const { binary, dir } = await fakeNode(ON_SIGTERM);
+    const node = await EmbeddedNode.start({ binaryPath: binary, dataDir: join(dir, "data") });
+
+    await node.stop();
+
+    await expect(node.exited).resolves.toBe(0);
+    expect(await readFile(join(dir, "stopped-by"), "utf8")).toBe("SIGTERM");
   });
 
   it("fails with the node's own output when it exits before listening", async () => {
