@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-05
+
 ### Added
 
 - Flow forks (FerricStore 0.12.25+): `fork(id, { toEvent, group, arm, count, ... })`
