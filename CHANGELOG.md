@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Added
+
+- Flow forks (FerricStore 0.12.25+): `fork(id, { toEvent, group, arm, count, ... })`
+  copies a Flow as it stood at a history event into isolated runs of a fork
+  group's arm; `forkGet(group)` summarizes a group by arm and
+  `forkCancel(group)` closes it. `claimDue` and `reclaim` take `forkGroup` and
+  `forkArm` to claim one arm. Opcodes 0x0259-0x025B are in `COMMAND_OPCODES`.
+
 ## [0.17.2] - 2026-12-05
 
 ### Changed

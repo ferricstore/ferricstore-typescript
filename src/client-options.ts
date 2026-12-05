@@ -156,6 +156,10 @@ export interface ClaimDueOptions {
   includeState?: boolean;
   /** Include Flow attributes in compact job-only claims. Defaults to false to minimize wire size. */
   includeAttributes?: boolean;
+  /** Claim one arm of a fork group (server 0.12.25+); set with forkArm and without a partition. */
+  forkGroup?: string;
+  /** The fork arm to claim; set with forkGroup. */
+  forkArm?: string;
 }
 
 export interface CompleteManyOptions {

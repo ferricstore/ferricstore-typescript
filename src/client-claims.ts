@@ -101,6 +101,14 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
     appendValueReturn(args, { values: captured.values, valueMaxBytes: captured.valueMaxBytes });
     appendBool(args, "RECLAIM_EXPIRED", captured.reclaimExpired);
     append(args, "RECLAIM_RATIO", captured.reclaimRatio);
+    if ((captured.forkGroup == null) !== (captured.forkArm == null)) {
+      throw new Error("forkGroup and forkArm are set together");
+    }
+    if (captured.forkGroup != null && (captured.partitionKey != null || captured.partitionKeys != null)) {
+      throw new Error("fork claims take the fork group's partition; drop partitionKey");
+    }
+    append(args, "FORK_GROUP", captured.forkGroup);
+    append(args, "ARM", captured.forkArm);
 
     return { args, jobOnly, options: captured };
   }
@@ -188,6 +196,11 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
     }
     appendPayloadRead(args, captured.payload, captured.payloadMaxBytes);
     appendValueReturn(args, { values: captured.values, valueMaxBytes: captured.valueMaxBytes });
+    if ((captured.forkGroup == null) !== (captured.forkArm == null)) {
+      throw new Error("forkGroup and forkArm are set together");
+    }
+    append(args, "FORK_GROUP", captured.forkGroup);
+    append(args, "ARM", captured.forkArm);
     const response = await this.commandArgs(args);
     return await this.claimDueResponse(response, type, captured, jobOnly, "FLOW.RECLAIM");
   }

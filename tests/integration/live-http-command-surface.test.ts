@@ -10,7 +10,7 @@ describe.runIf(httpIntegration)("FerricStore HTTP command integration", () => {
     const commands = [...Object.keys(COMMAND_OPCODES), "FLOW.QUERY.INDEXES"]
       .filter((command, index, all) => command.startsWith("FLOW.") && all.indexOf(command) === index)
       .sort();
-    expect(commands).toHaveLength(67);
+    expect(commands).toHaveLength(70);
     expect(commands.every((command) => httpCommandDisposition(command) === "supported")).toBe(true);
     const client = await integrationClient({ codec: new RawCodec() });
     try {
