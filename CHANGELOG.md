@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-05
+
 ### Added
 
 - `EmbeddedNode` and `FerricStoreClient.embedded()` take `maxInFlightBytes`,
