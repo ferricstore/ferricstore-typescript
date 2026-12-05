@@ -31,7 +31,7 @@ The generated
 <a href="https://unpkg.com/@ferricstore/ferricstore/docs/agent-api/modules.html">agent framework API reference</a>
 covers every public adapter class and option.</p>
 <h2 id="compatibility" class="tsd-anchor-link">Compatibility<a href="#compatibility" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>TypeScript SDK <code>0.18.0</code> requires FerricStore server <code>0.11.4</code> or newer. With
+<p>TypeScript SDK <code>0.19.0</code> requires FerricStore server <code>0.11.4</code> or newer. With
 FerricStore 0.11.11 it negotiates compact Stream mode 34 for homogeneous auto-ID
 <code>XADD</code> pipelines and compact Pub/Sub mode 35 for homogeneous <code>PUBLISH</code>
 pipelines. Native wire protocol v1 and the generic fallback are unchanged.
@@ -261,6 +261,11 @@ stops on a normal exit only and may keep holding <code>dataDir</code> after a cr
 yourself.</li>
 <li>The node's own clock decides due times and leases, as a server's does;
 <code>clientClock: true</code> makes it take the <code>nowMs</code> commands carry, for tests.</li>
+<li>The node holds at most 64 MiB of requests at once (<code>maxInFlightBytes</code>; a
+server's default is 256 MiB). A request counts until its change is durable;
+past the limit, the next requests wait in your process, so a burst of big
+payloads is not held twice. It is not a limit on one payload: a request
+larger than it waits until the node holds nothing else, then goes alone.</li>
 <li>ferricstore2 serves the Flow API: queues, workflows, timers, fan-out,
 queries, named values and governance, payloads of any size. It does not
 serve the key-value, stream, pub/sub or transaction commands, nor the OpenAI

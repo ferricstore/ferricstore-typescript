@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { embeddedClient } from "../src/client-embedded.js";
 import { EmbeddedNode, embeddedBinaryPath } from "../src/index.js";
 
 const started: EmbeddedNode[] = [];
@@ -45,7 +46,8 @@ describe("EmbeddedNode", () => {
     expect(node.url).toBe("ferric://127.0.0.1:45678");
     const args = JSON.parse(await readFile(join(dir, "args.json"), "utf8")) as string[];
     expect(args).toEqual([
-      "--data-dir", join(dir, "data"), "--host", "127.0.0.1", "--port", "0", "--client-clock", "false"
+      "--data-dir", join(dir, "data"), "--host", "127.0.0.1", "--port", "0", "--client-clock", "false",
+      "--max-node-inbound-bytes", String(64 * 1024 * 1024)
     ]);
     const env = JSON.parse(await readFile(join(dir, "env.json"), "utf8")) as { stopWithStdin: string | null };
     expect(env.stopWithStdin).toBe("true");
@@ -62,7 +64,26 @@ describe("EmbeddedNode", () => {
     started.push(node);
 
     const args = JSON.parse(await readFile(join(dir, "args.json"), "utf8")) as string[];
-    expect(args.slice(-4)).toEqual(["--client-clock", "true", "--shards", "4"]);
+    expect(args.slice(-6)).toEqual([
+      "--client-clock", "true", "--max-node-inbound-bytes", String(64 * 1024 * 1024), "--shards", "4"
+    ]);
+  });
+
+  it("passes the caller's limit on request bytes in flight", async () => {
+    const { binary, dir } = await fakeNode(READY_AND_WAIT);
+    const node = await EmbeddedNode.start({ binaryPath: binary, dataDir: join(dir, "data"), maxInFlightBytes: 1_048_576 });
+    started.push(node);
+
+    const args = JSON.parse(await readFile(join(dir, "args.json"), "utf8")) as string[];
+    expect(args.slice(-2)).toEqual(["--max-node-inbound-bytes", "1048576"]);
+  });
+
+  it("refuses a limit on request bytes in flight the node cannot take", async () => {
+    for (const maxInFlightBytes of [0, 1.5, 2 ** 32]) {
+      await expect(EmbeddedNode.start({ binaryPath: "/nowhere", dataDir: "/nowhere", maxInFlightBytes })).rejects.toThrow(
+        /maxInFlightBytes must be an integer from 1 to 4294967295/
+      );
+    }
   });
 
   it("stops the node by closing its input, and reports its exit", async () => {
@@ -100,6 +121,22 @@ describe("EmbeddedNode", () => {
     await expect(
       EmbeddedNode.start({ binaryPath: binary, dataDir: join(dir, "data"), startTimeoutMs: 300 })
     ).rejects.toThrow(/not ready within 300 ms[\s\S]*another node may hold/);
+  });
+
+  it("embedded() gives the node its own options and the client the rest", async () => {
+    const { binary, dir } = await fakeNode(READY_AND_WAIT);
+    let clientOptions: object = {};
+
+    await expect(
+      embeddedClient({ binaryPath: binary, dataDir: join(dir, "data"), maxInFlightBytes: 2048 }, (_url, options) => {
+        clientOptions = options;
+        return Promise.reject(new Error("connect refused"));
+      })
+    ).rejects.toThrow("connect refused");
+
+    expect(Object.keys(clientOptions)).toEqual([]);
+    const args = JSON.parse(await readFile(join(dir, "args.json"), "utf8")) as string[];
+    expect(args.slice(-2)).toEqual(["--max-node-inbound-bytes", "2048"]);
   });
 
   it("names the package to install when no binary is found", () => {
