@@ -851,6 +851,36 @@ describe a complete policy. Pass `replace: false` when a workflow install should
 FIFO ordering is enforced by the server per `(type, state, partitionKey)`; worker
 concurrency remains available across different partitions.
 
+### Forks
+
+To rerun a step under new code without touching the run, fork it at one of its
+history events (FerricStore 0.12.25+). Forks go to an isolated lane that only
+claims naming the fork group and arm see; live claims of the type never do.
+
+```ts
+const fork = await flow.fork("page-1270", {
+  toEvent: "1764885720000-42",
+  group: "bench-lettering",
+  arm: "b",
+  count: 5,
+  partitionKey: "realm-7"
+});
+
+const jobs = await flow.claimDue("comic_page", {
+  worker: "bench-v42",
+  state: "lettering",
+  forkGroup: "bench-lettering",
+  forkArm: "b"
+});
+
+const summary = await flow.forkGet("bench-lettering"); // counts and runs by arm
+await flow.forkCancel("bench-lettering");
+```
+
+A fork's type is `<type>#fork:<group>:<arm>` and its partition is
+`__flow_fork__:<group>`; claimed forks carry it, so complete and transition work
+as usual.
+
 ## FerricStore KV And Data Structures
 
 The same client exposes typed helpers for FerricStore's Redis-compatible store commands:

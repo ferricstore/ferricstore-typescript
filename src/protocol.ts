@@ -274,6 +274,12 @@ export function buildProtocolCommand(
       "FENCING", "LEASE_MS", "NOW", "PARTITION", "RETURN"
     ]));
   }
+  if (command === "FLOW.FORK") {
+    return flow.flowCommandExecWithRouting(command, commandArgs, 1, new Set([
+      "TO_EVENT", "GROUP", "ARM", "COUNT", "PARTITION", "EXPECTED_VERSION", "RUN_AT", "TTL_MS",
+      "ATTRIBUTE", "NOW"
+    ]));
+  }
   if (command === "FLOW.REWIND") {
     return flow.flowCommandExecWithRouting(command, commandArgs, 1, new Set([
       "NOW", "PARTITION", "TO_EVENT", "EXPECT_STATE", "REASON"

@@ -202,7 +202,10 @@ export function flowClaimDuePayload(
       "MAXBYTES",
       "INCLUDE_STATE",
       "VALUE",
-      "VALUE_MAX_BYTES"
+      "VALUE_MAX_BYTES",
+      "FORK_GROUP",
+      "ARM",
+      "FORK_ARM"
     ]),
     readValues: true
   });
@@ -235,7 +238,8 @@ export function flowReclaimPayload(args: readonly CommandArgument[]): wire.Proto
   const options = parseFlowOptions(args, 1, args.length, {
     allowed: new Set([
       "STATE", "PARTITION", "PARTITIONS", "WORKER", "LEASE_MS", "LIMIT", "PRIORITY", "NOW",
-      "RETURN", "PAYLOAD", "NOPAYLOAD", "MAXBYTES", "INCLUDE_STATE", "VALUE", "VALUE_MAX_BYTES"
+      "RETURN", "PAYLOAD", "NOPAYLOAD", "MAXBYTES", "INCLUDE_STATE", "VALUE", "VALUE_MAX_BYTES",
+      "FORK_GROUP", "ARM", "FORK_ARM"
     ]),
     readValues: true
   });

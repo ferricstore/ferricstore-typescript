@@ -26,6 +26,16 @@ import {
 } from "./client-helpers.js";
 import { FlowBatchError, confirmedFlowBatchItems } from "./client-errors.js";
 import { FerricStoreFlowQueryClient } from "./client-flow-query.js";
+import {
+  flowForkArgs,
+  flowForkCancelResult,
+  flowForkGroup,
+  flowForkResult,
+  type FlowForkCancelResult,
+  type FlowForkGroup,
+  type FlowForkOptions,
+  type FlowForkResult
+} from "./flow-fork.js";
 import { executeProducerWriteWithBackpressure } from "./producer-backpressure.js";
 import {
   assertFlowPolicyGeneration,
@@ -55,6 +65,27 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
       return await this.recordOrGet(response, id, partitionKey);
     }
     return response;
+  }
+
+  /**
+   * Copies Flow `id` as it stood at history event `toEvent` into `count` isolated runs of fork
+   * group `group`'s `arm` (server 0.12.25+). The source is not changed. Claim the forks with
+   * `claimDue(type, { forkGroup, forkArm, ... })`; live claims of `type` never see them.
+   */
+  async fork(id: string, options: FlowForkOptions): Promise<FlowForkResult> {
+    return flowForkResult(await this.commandArgs(flowForkArgs(id, options)));
+  }
+
+  /** A fork group's runs by arm: each arm's type, counts by state and runs. */
+  async forkGet(group: string): Promise<FlowForkGroup> {
+    return flowForkGroup(await this.commandArgs(["FLOW.FORK.GET", group]));
+  }
+
+  /** Cancels every run of fork group `group` that is not terminal. */
+  async forkCancel(group: string, options: { reason?: string } = {}): Promise<FlowForkCancelResult> {
+    const args: CommandArgument[] = ["FLOW.FORK.CANCEL", group];
+    append(args, "REASON", options.reason);
+    return flowForkCancelResult(await this.commandArgs(args));
   }
 
   async get<TPayload = unknown>(id: string, options: {

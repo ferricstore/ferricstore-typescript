@@ -9,6 +9,7 @@ export const flowStateIdCommands = new Set([
   "FLOW.EFFECT.RESERVE",
   "FLOW.EXTEND_LEASE",
   "FLOW.FAIL",
+  "FLOW.FORK",
   "FLOW.GET",
   "FLOW.GOVERNANCE.LEDGER",
   "FLOW.HISTORY",

@@ -44,6 +44,9 @@ export function validateRawFlowClaimBlockOptions(args: readonly CommandArgument[
       case "MAXBYTES":
       case "VALUE":
       case "VALUE_MAX_BYTES":
+      case "FORK_GROUP":
+      case "ARM":
+      case "FORK_ARM":
         index += 2;
         break;
       case "STATES":

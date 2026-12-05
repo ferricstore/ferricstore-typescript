@@ -313,6 +313,15 @@ export function parseFlowOptions(
         if (!putScalar(payload, "return", args, index + 1, end)) return undefined;
         index += 2;
         break;
+      case "FORK_GROUP":
+        if (!putScalar(payload, "fork_group", args, index + 1, end)) return undefined;
+        index += 2;
+        break;
+      case "ARM":
+      case "FORK_ARM":
+        if (!putScalar(payload, "fork_arm", args, index + 1, end)) return undefined;
+        index += 2;
+        break;
       case "IDEMPOTENT":
         index = putOptionalBool(payload, "idempotent", args, index, end);
         if (index < 0) return undefined;

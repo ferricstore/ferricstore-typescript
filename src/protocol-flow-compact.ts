@@ -96,6 +96,7 @@ export function compactFlowClaimDuePayload(
   if (
     "states" in options || "now_ms" in options || "payload_max_bytes" in options ||
     "value_max_bytes" in options || "values" in options || "include_state" in options ||
+    "fork_group" in options || "fork_arm" in options ||
     options.payload === true || typeof options.worker === "undefined" ||
     !isSafeIntegerNumber(leaseMs) || !isSafeIntegerNumber(limit) ||
     !isOptionalSafeIntegerNumber(blockMs) || !isSafeIntegerNumber(reclaimRatio) ||

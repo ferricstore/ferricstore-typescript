@@ -191,6 +191,14 @@ export type { ChildGroupResults, ChildResult, ChildStatus } from "./flow-child-r
 export type { Command, CommandArgument } from "./internal.js";
 export { LeaseRenewalError } from "./worker-internal.js";
 export { COMMAND_OPCODES } from "./protocol.js";
+export type {
+  FlowForkArm,
+  FlowForkCancelResult,
+  FlowForkGroup,
+  FlowForkOptions,
+  FlowForkResult,
+  FlowForkRun
+} from "./flow-fork.js";
 export type { ProtocolCommand } from "./protocol.js";
 export {
   BloomFilterStore,
