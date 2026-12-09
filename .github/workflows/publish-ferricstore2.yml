@@ -57,33 +57,4 @@ jobs:
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Publish each package once or verify an immutable retry
-        run: |
-          publish() {
-            local dir="$1"
-            local name
-            name="$(jq -r '.name' "${dir}/package.json")"
-            local pack_json tarball local_integrity registry_output registry_status
-            pack_json="$(cd "${dir}" && npm pack --json)"
-            tarball="${dir}/$(jq -r '.[0].filename' <<<"${pack_json}")"
-            local_integrity="$(jq -r '.[0].integrity' <<<"${pack_json}")"
-            set +e
-            registry_output="$(npm view "${name}@${VERSION}" dist.integrity --json 2>&1)"
-            registry_status=$?
-            set -e
-            if [ "${registry_status}" -eq 0 ]; then
-              if [ "$(jq -r 'if type == "string" then . else empty end' <<<"${registry_output}")" != "${local_integrity}" ]; then
-                echo "npm ${name}@${VERSION} already exists with different package integrity."
-                exit 1
-              fi
-              echo "npm ${name}@${VERSION} is already published with matching integrity; skipping upload."
-            elif grep -q "E404" <<<"${registry_output}"; then
-              npm publish "${tarball}" --provenance --access public
-            else
-              echo "Unable to determine whether npm ${name}@${VERSION} already exists."
-              echo "${registry_output}"
-              exit "${registry_status}"
-            fi
-          }
-          # The platform packages first: the package depending on them goes last.
-          for dir in packages/ferricstore2-*; do publish "${dir}"; done
-          publish packages/ferricstore2
+        run: scripts/publish-ferricstore2-packages.sh "${VERSION}"

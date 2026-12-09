@@ -6,6 +6,15 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Changed
+
+- The workflow that publishes the ferricstore2 binaries publishes
+  `@ferricstore/ferricstore2` only once npm lists every platform package at
+  the new version, in both its abbreviated and its full listing. It checks
+  every 15 s for up to 20 minutes and fails, without publishing that package,
+  past the deadline. In the first minutes after a release, an install could
+  skip the platform package npm did not list yet and find no binary.
+
 ## [0.19.0] - 2026-12-05
 
 ### Added
