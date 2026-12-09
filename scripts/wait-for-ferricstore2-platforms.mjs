@@ -62,7 +62,7 @@ export async function waitForPlatforms(version, options = {}) {
 /** Whether one listing has the version; an error or another status counts as not yet. */
 async function lists(fetch, registry, { name, accept }, version) {
   try {
-    const response = await fetch(`${registry}/${name.replace("/", "%2f")}`, { headers: { accept } });
+    const response = await fetch(`${registry}/${name.replaceAll("/", "%2f")}`, { headers: { accept } });
     if (!response.ok) return false;
     const body = await response.json();
     return body?.versions?.[version] != null;
