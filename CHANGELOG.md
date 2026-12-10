@@ -6,9 +6,11 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-10
+
 ### Added
 
-- Push delivery (ferricstore2 releases after 0.2.1, which advertise
+- Push delivery (ferricstore2 0.2.2 or newer, which advertises
   `flow_push_batch_v1`): `NativeAdapter.openFlowPushSubscription({ claimCommand,
   initialCredits, maxBatch })` returns a `FlowPushSubscription`. The server
   claims for you and pushes at most as many Flows as you granted credits;
