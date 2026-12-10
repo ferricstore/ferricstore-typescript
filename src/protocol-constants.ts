@@ -11,6 +11,7 @@ export const DEFAULT_MAX_FRAME_BYTES = 16 * 1024 * 1024;
 
 export const FLAG_CUSTOM_PAYLOAD = nativeProtocol.flagCustomPayload;
 export const FLAG_COMPRESSED = nativeProtocol.flagCompressed;
+export const FLAG_NO_REPLY = 0x10;
 export const FLAG_MORE_CHUNKS = nativeProtocol.flagMoreChunks;
 
 export const STATUS_OK = nativeProtocol.statusOk;
@@ -234,6 +235,11 @@ export const OPCODES = {
   flowSignal: COMMAND_OPCODES["FLOW.SIGNAL"],
   flowCreateMany: COMMAND_OPCODES["FLOW.CREATE_MANY"],
   flowCompleteMany: COMMAND_OPCODES["FLOW.COMPLETE_MANY"],
+  flowCompleteAndClaim: 0x025c,
+  flowPushSubscribe: 0x025d,
+  flowPushCredit: 0x025e,
+  flowPushUnsubscribe: 0x025f,
+  flowPushBatch: 0x0260,
   flowTransitionMany: COMMAND_OPCODES["FLOW.TRANSITION_MANY"],
   flowRetryMany: COMMAND_OPCODES["FLOW.RETRY_MANY"],
   flowFailMany: COMMAND_OPCODES["FLOW.FAIL_MANY"],
@@ -257,6 +263,8 @@ export const COMPACT_BINARY_LIST_LIST = 0x86;
 export const COMPACT_BINARY_MAP_LIST = 0x87;
 export const COMPACT_INTEGER_LIST = 0x88;
 export const COMPACT_KV_MGET_FIXED = 0x89;
+export const COMPACT_FLOW_COMPLETE_AND_CLAIM = 0x8a;
+export const COMPACT_FLOW_PUSH_BATCH = 0x8b;
 export const COMPACT_FLOW_CREATE_MANY_REQUEST = 0x90;
 export const COMPACT_FLOW_CLAIM_DUE_REQUEST = 0x91;
 export const COMPACT_FLOW_COMPLETE_MANY_REQUEST = 0x92;
@@ -272,7 +280,11 @@ export const COMPACT_FLOW_TRANSITION_MANY_REQUEST = 0x9b;
 export const COMPACT_FLOW_TRANSITION_MANY_OK_REQUEST = 0x9c;
 export const COMPACT_FLOW_VALUE_MGET_REQUEST = 0x9d;
 export const COMPACT_FLOW_CREATE_MANY_MIXED_REQUEST = 0x9e;
+export const COMPACT_FLOW_COMPLETE_AND_CLAIM_REQUEST = 0x9f;
 export const COMPACT_FLOW_QUERY_RESULT = 0xa0;
+export const COMPACT_FLOW_PUSH_SUBSCRIBE_REQUEST = 0xa1;
+export const COMPACT_FLOW_PUSH_CREDIT_REQUEST = 0xa2;
+export const COMPACT_FLOW_PUSH_UNSUBSCRIBE_REQUEST = 0xa3;
 export const COMPACT_PIPELINE_DECODED = Symbol("ferricstore.compactPipelineDecoded");
 export const NULL_U32 = 0xffff_ffff;
 export const MIN_I64 = -9_223_372_036_854_775_808n;

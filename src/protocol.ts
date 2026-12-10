@@ -42,6 +42,9 @@ import {
 import { assertKeyValueCommandSharesSlot } from "./key-slot-validation.js";
 export { decodeValue, encodeValue } from "./protocol-value.js";
 export { decodeResponse, unwrapPipelineResponse } from "./protocol-response.js";
+export type { FlowPushBatchMessage } from "./protocol-compact-flow-response.js";
+export { buildFlowPushCreditCommand, buildFlowPushUnsubscribeCommand } from "./protocol-flow-push.js";
+import { buildCompleteAndClaimCommand, buildPushSubscribeProtocolCommand } from "./protocol-flow-push.js";
 
 export function encodeRequest(
   command: wire.ProtocolCommand,
@@ -348,6 +351,14 @@ export function buildProtocolCommand(
     throw new FerricStoreError("native pipeline could not be encoded");
   }
   return command;
+}
+
+export function tryCompleteAndClaimCommand(commands: readonly Command[], maxBodyBytes = wire.DEFAULT_MAX_FRAME_BYTES): wire.ProtocolCommand | undefined {
+  return buildCompleteAndClaimCommand(commands, buildProtocolCommand, maxBodyBytes);
+}
+
+export function buildFlowPushSubscribeCommand(subscriptionId: bigint, initialCredits: number, maxBatch: number, claimCommand: Command, maxBodyBytes = Number.MAX_SAFE_INTEGER): wire.ProtocolCommand {
+  return buildPushSubscribeProtocolCommand(subscriptionId, initialCredits, maxBatch, claimCommand, buildProtocolCommand, maxBodyBytes);
 }
 
 export function tryPipelineCommand(

@@ -1,6 +1,7 @@
 import type { Command } from "./internal.js";
 import {
   RequestFrameTooLargeError,
+  tryCompleteAndClaimCommand,
   tryPipelineCommand,
   unwrapPipelineResponse,
   type ProtocolCommand
@@ -32,21 +33,25 @@ export async function executeNativeFusedPipeline(
   maxPipelineCommands: number,
   maxRequestFrameBytes: number,
   compactStreamXAdd = true,
-  compactPubSubPublish = true
+  compactPubSubPublish = true,
+  supportsCompleteAndClaim = false
 ): Promise<unknown[] | undefined> {
   commands = snapshotPipelineCommands(commands);
   options = snapshotPipelineOptions(options) ?? options;
   if (commands.length === 0) return [];
   if (maxPipelineCommands === 0 || commands.length > maxPipelineCommands) return undefined;
   try {
-    const pipeline = tryPipelineCommand(
+    const fused = supportsCompleteAndClaim
+      ? tryCompleteAndClaimCommand(commands, maxRequestFrameBytes)
+      : undefined;
+    const command = fused ?? tryPipelineCommand(
       commands,
       maxRequestFrameBytes,
       compactStreamXAdd,
       compactPubSubPublish,
     );
-    if (pipeline == null) return undefined;
-    const response = await host.executeProtocolCommand(pipeline, laneId);
+    if (command == null) return undefined;
+    const response = await host.executeProtocolCommand(command, laneId);
     return unwrapPipelineResponse(response, options, commands.length);
   } catch (error) {
     if (error instanceof RequestFrameTooLargeError) return undefined;

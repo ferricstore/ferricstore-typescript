@@ -6,6 +6,20 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Added
+
+- Push delivery (ferricstore2 releases after 0.2.1, which advertise
+  `flow_push_batch_v1`): `NativeAdapter.openFlowPushSubscription({ claimCommand,
+  initialCredits, maxBatch })` returns a `FlowPushSubscription`. The server
+  claims for you and pushes at most as many Flows as you granted credits;
+  read batches with `next(timeoutMs)` or `for await`, add credits with
+  `grantCredits(n)` (no reply by default) and stop with `close()`, which ends
+  a `for await` loop. `supportsFlowPushDelivery()` says whether the server
+  can. Native opcodes 0x025D-0x0260.
+- A fused pipeline of `FLOW.COMPLETE_MANY` then a compact `FLOW.CLAIM_DUE`
+  goes out as one `FLOW.COMPLETE_AND_CLAIM` (0x025C) when the server
+  advertises `flow_complete_and_claim_v1`, and as before otherwise.
+
 ### Changed
 
 - The workflow that publishes the ferricstore2 binaries publishes

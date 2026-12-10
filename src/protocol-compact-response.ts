@@ -10,6 +10,11 @@ import {
   readCompactBinaryMap
 } from "./protocol-compact-collections.js";
 import * as wire from "./protocol-constants.js";
+import {
+  decodeCompactClaimJobsAt,
+  decodeCompactCompleteAndClaim,
+  decodeCompactPushBatch
+} from "./protocol-compact-flow-response.js";
 import { protocolErrorMessage } from "./protocol-error-message.js";
 import { decodeCompactFlowQueryResult } from "./protocol-flow-query-result.js";
 import { setProtocolMapEntry } from "./protocol-map-key.js";
@@ -91,6 +96,12 @@ export function tryDecodeCompactResponse(
       found: true,
       value: opcode === wire.OPCODES.pipeline ? markCompactPipelineDecoded(read.value) : read.value
     };
+  }
+  if (tag === wire.COMPACT_FLOW_COMPLETE_AND_CLAIM && supports(hints, "flow_complete_and_claim_v1", opcode)) {
+    return { found: true, value: decodeCompactCompleteAndClaim(body, budget, readCompactClaimJob, hints.compactClaimMode) };
+  }
+  if (tag === wire.COMPACT_FLOW_PUSH_BATCH && supports(hints, "flow_push_batch_v1", opcode)) {
+    return { found: true, value: decodeCompactPushBatch(body, budget, readCompactClaimJob, hints.compactClaimMode) };
   }
   if (tag === wire.COMPACT_FLOW_QUERY_RESULT && supports(hints, "flow_query_result_v1", opcode)) {
     return { found: true, value: decodeCompactFlowQueryResult(body, budget) };
@@ -247,49 +258,7 @@ function decodeCompactClaimJobs(
   requireAvailable(data, 0, 5);
   const count = data.readUInt32BE(1);
   requireCompactContainer(count, budget);
-  if (mode != null) {
-    const values: unknown[] = [];
-    let offset = 5;
-    for (let index = 0; index < count; index += 1) {
-      const read = readCompactClaimJob(data, offset, mode, budget);
-      values.push(read.value);
-      offset = read.offset;
-    }
-    if (offset !== data.byteLength) {
-      throw new FerricStoreError(`compact claim response did not match expected ${mode} mode`);
-    }
-    return values;
-  }
-  for (const candidate of ["stateAttrs", "attrs", "state", "base"] as const) {
-    const attemptBudget = { remainingItems: budget.remainingItems };
-    const decoded = tryReadCompactClaimJobs(data, 5, count, candidate, attemptBudget);
-    if (decoded?.offset === data.byteLength) {
-      budget.remainingItems = attemptBudget.remainingItems;
-      return decoded.value;
-    }
-  }
-  throw new FerricStoreError("trailing compact claim jobs bytes");
-}
-
-function tryReadCompactClaimJobs(
-  data: Buffer,
-  offset: number,
-  count: number,
-  mode: wire.CompactClaimMode,
-  budget: wire.DecodeValueBudget
-): { readonly value: unknown[]; readonly offset: number } | null {
-  try {
-    const values: unknown[] = [];
-    for (let index = 0; index < count; index += 1) {
-      const read = readCompactClaimJob(data, offset, mode, budget);
-      values.push(read.value);
-      offset = read.offset;
-    }
-    return { value: values, offset };
-  } catch (error) {
-    if (error instanceof FerricStoreError || error instanceof RangeError) return null;
-    throw error;
-  }
+  return decodeCompactClaimJobsAt(data, 5, count, budget, readCompactClaimJob, mode);
 }
 
 function readCompactClaimJob(
