@@ -10,6 +10,7 @@ export {
   type ReconnectOptions,
   type TopologyNativeAdapterOptions
 } from "./adapters.js";
+export { FlowPushSubscription, type FlowPushTransport } from "./native-push-subscription.js";
 export { httpCommandDisposition, type HTTPCommandDisposition } from "./http-command-policy.js";
 export {
   ReconnectingExecutor,

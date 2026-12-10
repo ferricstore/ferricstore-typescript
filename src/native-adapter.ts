@@ -3,37 +3,15 @@ import tls from "node:tls";
 import { Buffer } from "node:buffer";
 import { FerricStoreError, OverloadedError, RequestTimeoutError, classifyServerError, requestNotSentError } from "./errors.js";
 import { possiblySentConnectionClosedError, unsentConnectionClosedError } from "./adapter-connection-errors.js";
-import {
-  booleanResponse,
-  field,
-  setLongTimeout,
-  type Command,
-  type CommandArgument
-} from "./internal.js";
-import {
-  flowControlLimits,
-  normalizeHeartbeatInterval,
-  normalizeNonNegativeInteger,
-  normalizePositiveLimit
-} from "./native-connection.js";
+import { booleanResponse, field, setLongTimeout, type Command, type CommandArgument } from "./internal.js";
+import { flowControlLimits, normalizeHeartbeatInterval, normalizeNonNegativeInteger, normalizePositiveLimit } from "./native-connection.js";
 import { NativeFlowControl } from "./native-flow-control.js";
 import { NativeHeartbeat } from "./native-heartbeat.js";
-import {
-  DEFAULT_MAX_FRAME_BYTES,
-  OPCODES,
-  buildProtocolCommand,
-  type ProtocolCommand
-} from "./protocol.js";
+import { DEFAULT_MAX_FRAME_BYTES, OPCODES, buildProtocolCommand, type ProtocolCommand } from "./protocol.js";
+import { FlowPushRegistry, type FlowPushSubscription, type OpenFlowPushOptions } from "./native-push-subscription.js";
 import type { ExecutePipelineOptions } from "./pipeline-execution.js";
 import type { CommandExecutor, NativeAdapterOptions, NativeProtocolEvent } from "./adapter-types.js";
-import {
-  DEFAULT_MAX_CHUNK_BYTES,
-  DEFAULT_MAX_CHUNK_FRAMES,
-  DEFAULT_MAX_PENDING_CONTROL_REQUESTS,
-  DEFAULT_MAX_QUEUED_REQUESTS,
-  DEFAULT_MAX_QUEUED_WRITE_BYTES,
-  DEFAULT_MAX_RESPONSE_BYTES
-} from "./native-adapter-config.js";
+import { DEFAULT_MAX_CHUNK_BYTES, DEFAULT_MAX_CHUNK_FRAMES, DEFAULT_MAX_PENDING_CONTROL_REQUESTS, DEFAULT_MAX_QUEUED_REQUESTS, DEFAULT_MAX_QUEUED_WRITE_BYTES, DEFAULT_MAX_RESPONSE_BYTES } from "./native-adapter-config.js";
 import { bootstrapNativeAdapter } from "./native-adapter-bootstrap.js";
 import { executeNativeFusedPipeline, executeNativePipeline } from "./native-pipeline-execution.js";
 import { pendingRequest, type PendingRequest } from "./native-pending-request.js";
@@ -50,6 +28,7 @@ import { encodeNativeRequest, prepareNativeCommand } from "./native-command-prep
 export class NativeAdapter implements CommandExecutor {
   private readonly socket: net.Socket | tls.TLSSocket;
   private readonly pending = new Map<bigint, PendingRequest>();
+  private readonly pushRegistry = new FlowPushRegistry();
   private readonly flowControl: NativeFlowControl;
   private readonly closedWaiters = new Set<() => void>();
   private readonly chunkAssembler: NativeChunkAssembler;
@@ -102,7 +81,7 @@ export class NativeAdapter implements CommandExecutor {
       socket,
       normalizeNonNegativeInteger(maxQueuedWriteBytes, DEFAULT_MAX_QUEUED_WRITE_BYTES),
       () => this.closed,
-      (requestId) => this.pending.has(requestId),
+      (requestId) => this.pending.has(requestId) || this.pushRegistry.consumeNoReplyWrite(requestId),
       (requestId, error) => this.takePending(requestId)?.reject(error)
     );
     this.timeoutMs = normalizePositiveLimit(timeoutMs, 30_000);
@@ -129,6 +108,7 @@ export class NativeAdapter implements CommandExecutor {
       maxFrameBytes: normalizedMaxFrameBytes,
       maxResponseBytes: normalizedMaxResponseBytes,
       onEvent,
+      onPushBatch: (batch) => this.pushRegistry.handleBatch(batch),
       pause: () => this.socket.pause(),
       pending: this.pending,
       resume: () => this.socket.resume(),
@@ -183,6 +163,18 @@ export class NativeAdapter implements CommandExecutor {
     return await this.request(laneId == null ? command : { ...command, laneId });
   }
 
+  supportsFlowPushDelivery(): boolean {
+    return compactResponseOpcodeSupports(this.capabilities.compactResponseOpcodes, "flow_push_batch_v1", OPCODES.flowPushBatch);
+  }
+
+  async openFlowPushSubscription(options: OpenFlowPushOptions): Promise<FlowPushSubscription> {
+    if (!this.supportsFlowPushDelivery()) throw new FerricStoreError("server does not support flow_push_batch_v1");
+    return await this.pushRegistry.open(
+      (cmd, lane) => this.executeProtocolCommand(cmd, lane), options, this.writeQueue,
+      this.requestScheduler, this.timeoutMs, this.capabilities.requestFrameBytes, () => this.isUnavailable
+    );
+  }
+
   async executePipeline(commands: readonly Command[], options: ExecutePipelineOptions = {}): Promise<unknown[]> {
     return await this.executePipelineOnLane(commands, undefined, options);
   }
@@ -196,20 +188,11 @@ export class NativeAdapter implements CommandExecutor {
   }
 
   /** @internal Attempt one physical pipeline request on a topology-selected lane. */
-  async executeFusedPipelineOnLane(
-    commands: readonly Command[],
-    laneId: number | undefined,
-    options: ExecutePipelineOptions = {}
-  ): Promise<unknown[] | undefined> {
-    const supportsCompleteAndClaim = compactResponseOpcodeSupports(
-      this.capabilities.compactResponseOpcodes,
-      "flow_complete_and_claim_v1",
-      OPCODES.flowCompleteAndClaim
-    );
+  async executeFusedPipelineOnLane(commands: readonly Command[], laneId: number | undefined, options: ExecutePipelineOptions = {}): Promise<unknown[] | undefined> {
+    const supportsCompleteAndClaim = compactResponseOpcodeSupports(this.capabilities.compactResponseOpcodes, "flow_complete_and_claim_v1", OPCODES.flowCompleteAndClaim);
     return await executeNativeFusedPipeline(
       this, commands, laneId, options, this.maxPipelineCommands, this.capabilities.requestFrameBytes,
-      this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish,
-      supportsCompleteAndClaim);
+      this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish, supportsCompleteAndClaim);
   }
 
   /** @internal Execute an ordered pipeline on a topology-selected lane. */
@@ -379,6 +362,7 @@ export class NativeAdapter implements CommandExecutor {
       pending.reject(this.writeQueue.has(requestId) ? unsentError : dispatchedError);
     }
     this.pending.clear();
+    this.pushRegistry.failAll(dispatchedError);
     this.pendingControlRequests = 0;
     this.writeQueue.clear();
     this.chunkAssembler.clear();

@@ -30,6 +30,7 @@ interface NativeResponseHandlerOptions {
   readonly maxFrameBytes: number;
   readonly maxResponseBytes: number;
   readonly onEvent?: (event: NativeProtocolEvent) => unknown;
+  readonly onPushBatch?: (batch: unknown) => void;
   readonly pause: () => void;
   readonly pending: ReadonlyMap<bigint, PendingRequest>;
   readonly resume: () => void;
@@ -124,6 +125,7 @@ export class NativeResponseHandler {
         frame.opcode !== OPCODES.event
         && frame.opcode !== OPCODES.goaway
         && frame.opcode !== OPCODES.windowUpdate
+        && frame.opcode !== OPCODES.flowPushBatch
       ) {
         throw new FerricStoreError(`native protocol unsupported management opcode ${frame.opcode}`, {
           raw: frame
@@ -194,6 +196,10 @@ export class NativeResponseHandler {
     const value = decodeResponse(frame, frame.opcode, {
       compactResponseOpcodes: this.options.compactResponseOpcodes?.() ?? EMPTY_COMPACT_RESPONSE_OPCODES
     });
+    if (frame.opcode === OPCODES.flowPushBatch) {
+      this.options.onPushBatch?.(value);
+      return;
+    }
     if (frame.opcode === OPCODES.windowUpdate) this.options.applyFlowControlLimits(value);
     const event: NativeProtocolEvent = {
       flags: frame.flags,
