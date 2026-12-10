@@ -33,6 +33,7 @@ export class FlowPushSubscription {
   private readonly queue: PushQueueItem[] = [];
   private readonly waiters: PushWaiter[] = [];
   private closedState = false;
+  private closedByCaller = false;
 
   constructor(
     private readonly transport: FlowPushTransport,
@@ -99,6 +100,7 @@ export class FlowPushSubscription {
   async close(): Promise<void> {
     if (this.closedState) return;
     this.closedState = true;
+    this.closedByCaller = true;
     this.transport.unregisterFlowPushSubscription(this.subscriptionId);
     const error = new FerricStoreError("flow push subscription is closed");
     for (const waiter of this.waiters.splice(0)) {
@@ -115,9 +117,20 @@ export class FlowPushSubscription {
     }
   }
 
+  /**
+   * Yields batches until the subscription ends. Closing it with `close()` ends
+   * the loop after the batches already received; a server termination or a
+   * lost connection throws.
+   */
   async *[Symbol.asyncIterator](): AsyncGenerator<unknown[], void, unknown> {
-    while (!this.closedState || this.queue.length > 0) {
-      const batch = await this.next();
+    while (!this.closedByCaller || this.queue.length > 0) {
+      let batch: unknown[] | undefined;
+      try {
+        batch = await this.next();
+      } catch (error) {
+        if (this.closedByCaller && this.queue.length === 0) return;
+        throw error;
+      }
       if (batch != null) yield batch;
     }
   }

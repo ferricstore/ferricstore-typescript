@@ -183,4 +183,49 @@ describe("FLOW.PUSH delivery codec and subscription", () => {
     await expect(termSub.next(100)).rejects.toThrow(/REROUTE/);
     expect(termSub.closed).toBe(true);
   });
+
+  it("ends async iteration when the caller closes the subscription", async () => {
+    const transport: FlowPushTransport = {
+      executeProtocolCommand: async () => Buffer.from("OK"),
+      sendNoReplyProtocolCommand: async () => undefined,
+      unregisterFlowPushSubscription: () => undefined
+    };
+    const sub = new FlowPushSubscription(transport, 9n, 1);
+    sub.enqueue({ kind: "jobs", subscriptionId: 9n, jobs: [["f1", "p1", "t1", 1n]] });
+
+    const seen: unknown[][] = [];
+    const loop = (async () => {
+      for await (const batch of sub) {
+        seen.push(batch);
+        if (seen.length === 1) setTimeout(() => void sub.close(), 10);
+      }
+    })();
+
+    await expect(loop).resolves.toBeUndefined();
+    expect(seen).toEqual([[["f1", "p1", "t1", 1n]]]);
+  });
+
+  it("still throws from async iteration when the server ends the subscription", async () => {
+    const transport: FlowPushTransport = {
+      executeProtocolCommand: async () => Buffer.from("OK"),
+      sendNoReplyProtocolCommand: async () => undefined,
+      unregisterFlowPushSubscription: () => undefined
+    };
+    const sub = new FlowPushSubscription(transport, 10n, 1);
+    const loop = (async () => {
+      const seen: unknown[][] = [];
+      for await (const batch of sub) seen.push(batch);
+      return seen;
+    })();
+    setTimeout(() => {
+      sub.enqueue({
+        kind: "terminated",
+        subscriptionId: 10n,
+        status: 6,
+        error: new FerricStoreError("ERR native response byte limit exceeded")
+      });
+    }, 10);
+
+    await expect(loop).rejects.toThrow(/response byte limit/);
+  });
 });
