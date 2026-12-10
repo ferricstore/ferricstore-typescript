@@ -350,6 +350,52 @@ export function buildProtocolCommand(
   return command;
 }
 
+export function tryCompleteAndClaimCommand(
+  commands: readonly Command[],
+  maxBodyBytes = wire.DEFAULT_MAX_FRAME_BYTES
+): wire.ProtocolCommand | undefined {
+  if (commands.length !== 2) return undefined;
+  const first = commands[0];
+  const second = commands[1];
+  if (first == null || second == null || first.length === 0 || second.length === 0) {
+    return undefined;
+  }
+  const firstName = asText(first[0]);
+  const secondName = asText(second[0]);
+  if (
+    firstName.toUpperCase() !== "FLOW.COMPLETE_MANY" ||
+    secondName.toUpperCase() !== "FLOW.CLAIM_DUE"
+  ) {
+    return undefined;
+  }
+  const bodyLimit = normalizeEncodeLimit(maxBodyBytes);
+  const completeCmd = buildProtocolCommand(first, bodyLimit, true);
+  const claimCmd = buildProtocolCommand(second, bodyLimit, true);
+  if (
+    completeCmd.opcode !== wire.OPCODES.flowCompleteMany ||
+    claimCmd.opcode !== wire.OPCODES.flowClaimDue ||
+    completeCmd.flags !== wire.FLAG_CUSTOM_PAYLOAD ||
+    claimCmd.flags !== wire.FLAG_CUSTOM_PAYLOAD ||
+    !Buffer.isBuffer(completeCmd.payload) ||
+    !Buffer.isBuffer(claimCmd.payload)
+  ) {
+    return undefined;
+  }
+  const total = 1 + completeCmd.payload.byteLength + claimCmd.payload.byteLength;
+  if (total > bodyLimit) throw requestFrameTooLarge(bodyLimit);
+  const out = Buffer.allocUnsafe(total);
+  out.writeUInt8(wire.COMPACT_FLOW_COMPLETE_AND_CLAIM_REQUEST, 0);
+  completeCmd.payload.copy(out, 1);
+  claimCmd.payload.copy(out, 1 + completeCmd.payload.byteLength);
+  return {
+    flags: wire.FLAG_CUSTOM_PAYLOAD,
+    opcode: wire.OPCODES.flowCompleteAndClaim,
+    payload: out,
+    ...(claimCmd.compactClaimMode == null ? {} : { compactClaimMode: claimCmd.compactClaimMode }),
+    ...(claimCmd.serverBlockMs == null ? {} : { serverBlockMs: claimCmd.serverBlockMs })
+  };
+}
+
 export function tryPipelineCommand(
   commands: readonly Command[],
   maxBodyBytes = Number.MAX_SAFE_INTEGER,

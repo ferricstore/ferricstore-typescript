@@ -43,6 +43,7 @@ import { NativeResponseHandler } from "./native-response-handler.js";
 import { NativeRequestScheduler } from "./native-request-scheduler.js";
 import { NativeWriteQueue } from "./native-write-queue.js";
 import { NativeConnectionCapabilities } from "./native-connection-capabilities.js";
+import { compactResponseOpcodeSupports } from "./native-negotiation.js";
 import { nativeStartupPayload } from "./native-startup-payload.js";
 import { withFlowQueryDeadline } from "./flow-query-deadline.js";
 import { encodeNativeRequest, prepareNativeCommand } from "./native-command-preparation.js";
@@ -200,9 +201,15 @@ export class NativeAdapter implements CommandExecutor {
     laneId: number | undefined,
     options: ExecutePipelineOptions = {}
   ): Promise<unknown[] | undefined> {
+    const supportsCompleteAndClaim = compactResponseOpcodeSupports(
+      this.capabilities.compactResponseOpcodes,
+      "flow_complete_and_claim_v1",
+      OPCODES.flowCompleteAndClaim
+    );
     return await executeNativeFusedPipeline(
       this, commands, laneId, options, this.maxPipelineCommands, this.capabilities.requestFrameBytes,
-      this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish);
+      this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish,
+      supportsCompleteAndClaim);
   }
 
   /** @internal Execute an ordered pipeline on a topology-selected lane. */
