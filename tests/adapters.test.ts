@@ -62,7 +62,12 @@ test("NativeAdapter explicitly requests only compact response codecs it can deco
 
   try {
     expect((startupPayload?.compact_response_codecs as Buffer[]).map((value) => value.toString("utf8")))
-      .toEqual(["flow_query_result_v1"]);
+      .toEqual([
+        "flow_claim_jobs_v1",
+        "flow_query_result_v1",
+        "flow_record_v1",
+        "ok_list_v1"
+      ]);
   } finally {
     await adapter.close();
   }

@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Changed
+
+- `STARTUP` now negotiates `flow_claim_jobs_v1`, `flow_query_result_v1`,
+  `flow_record_v1`, and `ok_list_v1` in `compact_response_codecs` (previously
+  only `flow_query_result_v1`), enabling compact `FLOW.GET` (`0x84`),
+  `FLOW.CLAIM_DUE` (`0x80`), and batch OK-list (`0x81`) replies on servers
+  that select per-codec negotiation such as `ferricstore2`.
+
 ## [0.20.0] - 2026-12-10
 
 ### Added
