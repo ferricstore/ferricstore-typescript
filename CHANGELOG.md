@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-11
+
 ### Changed
 
 - `STARTUP` now negotiates `flow_claim_jobs_v1`, `flow_query_result_v1`,
