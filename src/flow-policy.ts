@@ -41,6 +41,8 @@ export interface FlowPolicySnapshot {
   readonly version?: string | number;
   readonly mode?: FlowStateMode;
   readonly maxActiveMs?: number;
+  /** How often a Flow may be released before it moves on, when the policy sets it. */
+  readonly maxReleases?: number;
   readonly retry: FlowPolicyRetrySnapshot;
   readonly retention: FlowPolicyRetentionSnapshot;
   readonly indexedAttributes: readonly string[];
@@ -57,9 +59,16 @@ export function assertFlowPolicyGeneration(value: unknown): asserts value is num
   }
 }
 
+export function assertMaxReleases(value: unknown): asserts value is number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 1_000_000) {
+    throw new TypeError("maxReleases must be an integer from 0 to 1,000,000");
+  }
+}
+
 export function flowPolicySnapshotFromResp(value: unknown): FlowPolicySnapshot {
   const policy = requiredRecord(value, "FLOW policy snapshot");
   const maxActiveMs = optionalPositiveInteger(field(policy, "max_active_ms"), "max_active_ms");
+  const rawMaxReleases = field(policy, "max_releases");
   const state = optionalText(field(policy, "state"), "state");
   const mode = optionalMode(field(policy, "mode"), "mode");
   const version = optionalVersion(field(policy, "version"));
@@ -74,6 +83,7 @@ export function flowPolicySnapshotFromResp(value: unknown): FlowPolicySnapshot {
     ...(version == null ? {} : { version }),
     ...(mode == null ? {} : { mode }),
     ...(maxActiveMs == null ? {} : { maxActiveMs }),
+    ...(rawMaxReleases == null ? {} : { maxReleases: nonNegativeInteger(rawMaxReleases, "max_releases") }),
     retry: retrySnapshot(field(policy, "retry"), "retry"),
     retention: retentionSnapshot(field(policy, "retention"), "retention"),
     indexedAttributes: stringArray(field(policy, "indexed_attributes"), "indexed_attributes"),

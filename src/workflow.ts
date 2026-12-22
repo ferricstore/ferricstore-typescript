@@ -8,48 +8,26 @@ import {
   type StartAndClaimOptions
 } from "./client.js";
 import {
-  type ClaimedItem,
   type FlowRecord,
   type MaxActiveMs,
   type StateMeta,
   type ValueConfig,
   type WorkerConfig
 } from "./types.js";
-import { setOwnValue, sleep, type CommandArgument } from "./internal.js";
-import {
-  LeaseRenewalGuard,
-  nextWorkerIdleSleepMs,
-  normalizeWorkflowWorkerConfig,
-  runContinuousWorkerPool,
-  workerBatchSize,
-  workerClaimBlockMs,
-  workerClaimLimit,
-  workerConcurrency,
-  workerDrainBatches,
-  workerIdleSleepMs,
-  workerLeaseMs,
-  workerMaxIdleSleepMs,
-  workerRefillStrategy,
-  workerSignalAborted
-} from "./worker-internal.js";
+import { setOwnValue, type CommandArgument } from "./internal.js";
 import { createWorkflowStateRegistration } from "./workflow-registration.js";
 import { snapshotFlowClientOptions } from "./flow-client-options.js";
 export { WorkflowContext } from "./workflow-context.js";
 export { WorkflowFlowCommands } from "./workflow-flow-commands.js";
-import { executeWorkflowJob } from "./workflow-job-execution.js";
-import { resolveWorkflowStates, type ResolvedWorkflowState } from "./workflow-utilities.js";
+import { WorkflowWorker } from "./workflow-worker.js";
+export { WorkflowWorker } from "./workflow-worker.js";
 import type {
-  ContinuousWorkflowJob,
   StateOptions,
   StateRegistration,
   WorkflowHandler,
-  WorkflowOptions,
-  WorkflowWorkerResult
+  WorkflowOptions
 } from "./workflow-types.js";
 
-type GuardedContinuousWorkflowJob = ContinuousWorkflowJob & {
-  readonly guard: LeaseRenewalGuard;
-};
 export type {
   StateOptions,
   StateRegistration,
@@ -214,210 +192,4 @@ export class Workflow {
   stateRegistration(name: string): StateRegistration | undefined {
     return this.states.get(name);
   }
-}
-
-export class WorkflowWorker {
-  readonly workflow: Workflow;
-  readonly options: WorkerConfig & { states?: string[] };
-
-  constructor(workflow: Workflow, options: WorkerConfig & { states?: string[] }) {
-    this.workflow = workflow;
-    this.options = normalizeWorkflowWorkerConfig(options);
-  }
-
-  async runOnce(): Promise<WorkflowWorkerResult> {
-    const states = this.resolveStates();
-    let claimed = 0;
-    let applied = 0;
-    let claimCalls = 0;
-    let emptyClaims = 0;
-
-    for (const { registration, stateName } of states) {
-      const leaseMs = workerLeaseMs(this.options, registration.leaseMs);
-      const concurrency = workerConcurrency(this.options);
-      for (let batch = 0; batch < workerDrainBatches(this.options); batch += 1) {
-        claimCalls += 1;
-        const jobs = await this.claimState(
-          stateName,
-          registration,
-          workerClaimLimit(this.options, this.workflow.client.flowManyBatchLimit),
-          batch === 0 && states.length === 1
-        );
-
-        if (jobs.length === 0) {
-          emptyClaims += 1;
-          break;
-        }
-
-        claimed += jobs.length;
-        const guards = jobs.map((job) => new LeaseRenewalGuard(this.workflow.client, job, leaseMs, this.options));
-        let cursor = 0;
-        let batchFailure: { error: unknown } | undefined;
-        const recordFailure = (error: unknown): void => {
-          batchFailure ??= { error };
-        };
-        const runNext = async (): Promise<void> => {
-          while (cursor < jobs.length) {
-            const index = cursor;
-            cursor += 1;
-            const job = jobs[index];
-            const guard = guards[index];
-            if (job == null || guard == null) continue;
-            try {
-              await this.applyJob(job, registration, guard);
-              applied += 1;
-            } catch (error) {
-              recordFailure(error);
-            } finally {
-              try {
-                await guard.stop();
-              } catch (error) {
-                recordFailure(error);
-              }
-            }
-          }
-        };
-        try {
-          await Promise.all(
-            Array.from({ length: Math.min(concurrency, jobs.length) }, () => runNext())
-          );
-          if (batchFailure != null) throwError(batchFailure.error);
-        } finally {
-          // A non-conforming server or custom executor can return more jobs than
-          // requested. Explicitly stop guards that were never assigned; assigned
-          // guards are stopped by runNext even when another item fails.
-          await Promise.allSettled(
-            guards.slice(cursor).map(async (guard) => await guard.stop())
-          );
-        }
-      }
-    }
-
-    return { applied, claimCalls, claimed, emptyClaims };
-  }
-
-  async run(): Promise<void> {
-    const states = this.resolveStates();
-    if (workerRefillStrategy(this.options) === "continuous") {
-      await this.runContinuously(states);
-      return;
-    }
-
-    await this.runInWaves();
-  }
-
-  private async runInWaves(): Promise<void> {
-    const idleSleepMs = workerIdleSleepMs(this.options);
-    let currentIdleSleepMs = idleSleepMs;
-    const maxIdleSleepMs = workerMaxIdleSleepMs(this.options, idleSleepMs);
-
-    while (!workerSignalAborted(this.options.signal)) {
-      const result = await this.runOnce();
-      if (result.claimed === 0) {
-        if (workerSignalAborted(this.options.signal)) break;
-        try {
-          await sleep(currentIdleSleepMs, this.options.signal);
-        } catch (error) {
-          if (!workerSignalAborted(this.options.signal)) throw error;
-          break;
-        }
-        currentIdleSleepMs = nextWorkerIdleSleepMs(currentIdleSleepMs, maxIdleSleepMs);
-      } else {
-        currentIdleSleepMs = idleSleepMs;
-      }
-    }
-  }
-
-  private async runContinuously(registrations: readonly ResolvedWorkflowState[]): Promise<void> {
-    let stateCursor = 0;
-
-    await runContinuousWorkerPool<GuardedContinuousWorkflowJob>({
-      claim: async (limit, useBlocking) => {
-        let remainingStates = registrations.length;
-        while (remainingStates > 0) {
-          remainingStates -= 1;
-          const selected = registrations[stateCursor];
-          stateCursor = registrations.length === 0 ? 0 : (stateCursor + 1) % registrations.length;
-          if (selected == null) break;
-          const leaseMs = workerLeaseMs(this.options, selected.registration.leaseMs);
-          const jobs = await this.claimState(
-            selected.stateName,
-            selected.registration,
-            limit,
-            useBlocking && registrations.length === 1
-          );
-          if (jobs.length > 0) {
-            return jobs.map((job) => ({
-              guard: new LeaseRenewalGuard(this.workflow.client, job, leaseMs, this.options),
-              job,
-              leaseMs,
-              registration: selected.registration
-            }));
-          }
-        }
-        return [];
-      },
-      concurrency: workerConcurrency(this.options),
-      handle: async ({ guard, job, registration }) => {
-        try {
-          await this.applyJob(job, registration, guard);
-        } finally {
-          await guard.stop();
-        }
-      },
-      idleSleepMs: this.options.idleSleepMs,
-      maxClaimSize: workerBatchSize(this.options, this.workflow.client.flowManyBatchLimit),
-      maxIdleSleepMs: this.options.maxIdleSleepMs,
-      refillPartialClaims: true,
-      refillDelayMs: this.options.refillDelayMs,
-      signal: this.options.signal
-    });
-  }
-
-  private resolveStates(): ResolvedWorkflowState[] {
-    return resolveWorkflowStates(
-      this.options.states ?? this.workflow.stateNames(),
-      (stateName) => this.workflow.stateRegistration(stateName)
-    );
-  }
-
-  private async claimState(
-    stateName: string,
-    registration: StateRegistration,
-    limit: number,
-    useBlocking: boolean
-  ): Promise<(FlowRecord | ClaimedItem)[]> {
-    const preferCompact = !registration.claimRecord || this.options.profile === "throughput";
-    return await this.workflow.client.claimDue(this.workflow.type, {
-      blockMs: workerClaimBlockMs(this.options, useBlocking),
-      includeState: preferCompact,
-      includeAttributes: this.options.claimAttributes,
-      jobOnly: preferCompact,
-      leaseMs: workerLeaseMs(this.options, registration.leaseMs),
-      limit,
-      nowMs: this.options.nowMs,
-      partitionKey: this.options.partitionKey,
-      partitionKeys: this.options.partitionKeys,
-      payload: this.options.claimPayload ?? registration.claimPayload,
-      priority: this.options.priority,
-      reclaimExpired: this.options.reclaimExpired,
-      reclaimRatio: this.options.reclaimRatio,
-      state: stateName,
-      valueMaxBytes: this.options.valueMaxBytes ?? registration.valueMaxBytes,
-      values: this.options.claimValues ?? registration.claimValues,
-      worker: this.options.worker ?? this.workflow.defaultWorker
-    });
-  }
-
-  private async applyJob(
-    job: FlowRecord | ClaimedItem,
-    registration: StateRegistration,
-    guard: LeaseRenewalGuard
-  ): Promise<void> {
-    await executeWorkflowJob(this.workflow, this.options, job, registration, guard);
-  }
-}
-
-function throwError(value: unknown): never {
-  throw value instanceof Error ? value : new Error("workflow worker failed", { cause: value });
 }

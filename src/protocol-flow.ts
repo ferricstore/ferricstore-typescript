@@ -25,6 +25,7 @@ export {
 import { compactFlowValueMGetPayload } from "./protocol-flow-compact-single.js";
 export { compactFlowValueMGetPayload } from "./protocol-flow-compact-single.js";
 import {
+  claimedManyItems,
   findItemToken,
   parseFlowCreateItemsExt,
   parseFlowSpawnChildren,
@@ -333,15 +334,7 @@ export function flowClaimedManyPayload(
     }
   }
 
-  const items: unknown[][] = [];
-  for (let index = 0; index < rawItems.length; index += width) {
-    if (mixed) {
-      items.push([rawItems[index], rawItems[index + 1], rawItems[index + 2], rawItems[index + 3]]);
-    } else {
-      items.push([rawItems[index], rawItems[index + 1], rawItems[index + 2]]);
-    }
-  }
-
+  const items = claimedManyItems(rawItems, width);
   const payload: Record<string, unknown> = { ...options, items };
   if (!auto && !mixed) payload.partition_key = partition;
   return { compactResponseItems: items.length, opcode, payload };

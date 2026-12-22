@@ -6,7 +6,7 @@ const ALREADY_APPLIED_BRAND = Symbol("ferricstore.alreadyApplied");
 const REPLAYED_STEP_BRAND = Symbol("ferricstore.replayedStep");
 const WAIT_FOR_CHILDREN_BRAND = Symbol("ferricstore.waitForChildren");
 
-export type Outcome = TransitionOutcome | CompleteOutcome | RetryOutcome | FailOutcome;
+export type Outcome = TransitionOutcome | CompleteOutcome | RetryOutcome | FailOutcome | ReleaseOutcome;
 
 /** A workflow handler mutation already committed with this refreshed claim. */
 export interface AlreadyAppliedOutcome {
@@ -69,6 +69,15 @@ export interface FailOutcome extends NamedValueMutation {
   readonly ttlMs?: number;
 }
 
+/** Hands the claimed Flow back with no attempt spent (ferricstore2 0.2.11+). */
+export interface ReleaseOutcome {
+  readonly kind: "release";
+  /** Why the worker hands the Flow back: 1 to 64 bytes, kept in the history. */
+  readonly reason?: string;
+  /** When the Flow is due again. At once by default. */
+  readonly runAtMs?: number;
+}
+
 /**
  * Spawns a child group and parks the parent in `waitState` in one fenced
  * command. FerricStore moves the parent to `success` or `failure` when the
@@ -106,6 +115,11 @@ export function retry(options: Omit<RetryOutcome, "kind"> = {}): RetryOutcome {
 
 export function fail(options: Omit<FailOutcome, "kind"> = {}): FailOutcome {
   return brandOutcome({ ...options, kind: "fail" });
+}
+
+/** Hand the claimed Flow back, for a reason that is the worker's and not the Flow's. */
+export function release(options: Omit<ReleaseOutcome, "kind"> = {}): ReleaseOutcome {
+  return brandOutcome({ ...options, kind: "release" });
 }
 
 export function waitForChildren(
@@ -180,7 +194,8 @@ export function isOutcome(value: unknown): value is Outcome {
   if (outcome.kind === "transition") {
     return typeof outcome.toState === "string";
   }
-  return outcome.kind === "complete" || outcome.kind === "retry" || outcome.kind === "fail";
+  return outcome.kind === "complete" || outcome.kind === "retry" || outcome.kind === "fail" ||
+    outcome.kind === "release";
 }
 
 export function isWaitForChildrenOutcome(value: unknown): value is WaitForChildrenOutcome {

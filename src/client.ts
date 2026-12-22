@@ -89,6 +89,8 @@ export type {
   LimitReleaseOptions,
   GovernanceLedgerOptions,
   CompleteOptions,
+  ReleaseManyOptions,
+  ReleaseOptions,
   RetryOptions,
   FailOptions,
   CancelOptions,

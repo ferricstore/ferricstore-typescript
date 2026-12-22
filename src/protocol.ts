@@ -4,6 +4,7 @@ import type { Command, CommandArgument } from "./internal.js";
 import { flowQueryPayload } from "./flow-query-request.js";
 
 import * as flow from "./protocol-flow.js";
+import { flowReleaseManyPayload, flowReleasePayload } from "./protocol-flow-release.js";
 import { flowSignalPayload } from "./protocol-flow-signal.js";
 import { flowPolicyGetPayload, flowPolicySetPayload } from "./protocol-flow-policy.js";
 import {
@@ -257,6 +258,8 @@ export function buildProtocolCommand(
       "VALUE", "VALUE_REF", "DROP_VALUE", "OVERRIDE_VALUE", "ATTRIBUTE_MERGE", "ATTRIBUTE_DELETE"
     ])) ?? commandExec(args);
   }
+  if (command === "FLOW.RELEASE") return flowReleasePayload(commandArgs) ?? commandExec(args);
+  if (command === "FLOW.RELEASE_MANY") return flowReleaseManyPayload(commandArgs) ?? commandExec(args);
   if (command === "FLOW.FAIL") {
     return flow.flowLeaseMutationPayload(wire.OPCODES.flowFail, commandArgs, new Set([
       "FENCING", "NOW", "PARTITION", "ERROR", "PAYLOAD", "TTL", "STATE_META",
@@ -288,28 +291,10 @@ export function buildProtocolCommand(
       "NOW", "PARTITION", "TO_EVENT", "EXPECT_STATE", "REASON"
     ]));
   }
-  if (command === "FLOW.COMPLETE_MANY") {
+  if (command === "FLOW.COMPLETE_MANY" || command === "FLOW.RETRY_MANY" || command === "FLOW.FAIL_MANY") {
     return flow.flowClaimedManyPayload(
       command,
-      wire.OPCODES.flowCompleteMany,
-      commandArgs,
-      maxBodyBytes,
-      allowCustomPayload
-    ) ?? commandExec(args);
-  }
-  if (command === "FLOW.RETRY_MANY") {
-    return flow.flowClaimedManyPayload(
-      command,
-      wire.OPCODES.flowRetryMany,
-      commandArgs,
-      maxBodyBytes,
-      allowCustomPayload
-    ) ?? commandExec(args);
-  }
-  if (command === "FLOW.FAIL_MANY") {
-    return flow.flowClaimedManyPayload(
-      command,
-      wire.OPCODES.flowFailMany,
+      wire.COMMAND_OPCODES[command],
       commandArgs,
       maxBodyBytes,
       allowCustomPayload

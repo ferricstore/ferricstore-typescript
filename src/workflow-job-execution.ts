@@ -15,14 +15,19 @@ import { applyWaitForChildren, applyWorkflowOutcome } from "./workflow-outcome-a
 import type { StateRegistration } from "./workflow-types.js";
 import { WorkerWorkflowContext } from "./workflow-worker-context.js";
 
-/** @internal Execute one workflow handler with lease-safe durable-mutation handoff. */
+/**
+ * @internal Execute one workflow handler with lease-safe durable-mutation
+ * handoff. Once the handler is done, `settle` tells whether its Flow is still
+ * this worker's; a drain may have handed it back. Answers the same.
+ */
 export async function executeWorkflowJob(
   workflow: Workflow,
   workerOptions: WorkerConfig,
   job: FlowRecord | ClaimedItem,
   registration: StateRegistration,
-  guard: LeaseRenewalGuard
-): Promise<void> {
+  guard: LeaseRenewalGuard,
+  settle: () => boolean
+): Promise<boolean> {
   guard.assertActive();
   const ctx = new WorkerWorkflowContext(workflow, job, registration.name, guard.job, {
     pause: async () => await guard.pauseForLeaseMutation(),
@@ -32,12 +37,14 @@ export async function executeWorkflowJob(
   try {
     value = await registration.handler(ctx);
   } catch (error) {
+    if (!settle()) return false;
     await guard.stop();
     if (ctx.hasUncertainMutation) throw asError(error, "durable workflow mutation result is uncertain");
     await applyHandlerError(workflow, workerOptions, ctx, registration, error);
-    return;
+    return true;
   }
 
+  if (!settle()) return false;
   await guard.stop();
   if (ctx.hasUncertainMutation) {
     throw asError(ctx.uncertainMutationFailure, "durable workflow mutation result is uncertain");
@@ -45,7 +52,7 @@ export async function executeWorkflowJob(
   if (isAlreadyAppliedOutcome(value)) {
     ctx.assertAppliedOutcome(value);
     await releaseAppliedMutation(workflow, ctx);
-    return;
+    return true;
   }
   if (isReplayedStepResult(value)) {
     await applyWorkflowOutcome(
@@ -54,19 +61,19 @@ export async function executeWorkflowJob(
       complete({ result: value.result }),
       registration.returnRecord
     );
-    return;
+    return true;
   }
   if (isOutcome(value)) {
     await applyWorkflowOutcome(workflow.client, ctx, value, registration.returnRecord);
-    return;
+    return true;
   }
   if (isWaitForChildrenOutcome(value)) {
     await applyWaitForChildren(workflow.client, ctx, value);
-    return;
+    return true;
   }
   if (ctx.hasAppliedMutation) {
     await releaseAppliedMutation(workflow, ctx);
-    return;
+    return true;
   }
   await applyWorkflowOutcome(
     workflow.client,
@@ -74,6 +81,7 @@ export async function executeWorkflowJob(
     complete({ result: value }),
     registration.returnRecord
   );
+  return true;
 }
 
 function asError(value: unknown, message: string): Error {

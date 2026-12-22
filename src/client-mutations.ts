@@ -21,7 +21,7 @@ import {
   appendStateMeta,
   assertManyPartitionMatches
 } from "./client-helpers.js";
-import { FerricStoreFlowSupportClient } from "./client-flow-support.js";
+import { FerricStoreReleaseClient } from "./client-releases.js";
 import {
   snapshotClaimedItem,
   snapshotFencedItem,
@@ -29,7 +29,7 @@ import {
 } from "./flow-many-snapshot.js";
 import type { ClaimedItem, FencedItem, FlowRecord, StateMeta } from "./types.js";
 
-export class FerricStoreMutationClient extends FerricStoreFlowSupportClient {
+export class FerricStoreMutationClient extends FerricStoreReleaseClient {
   async transition(id: string, options: TransitionOptions): Promise<FlowRecord | Buffer | unknown> {
     const currentNowMs = options.nowMs ?? nowMs();
     const partitionKey = options.partitionKey;

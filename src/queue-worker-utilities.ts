@@ -1,6 +1,7 @@
 import { FerricStoreError } from "./errors.js";
 import { completeJobsResultError } from "./client.js";
-import type { CompleteOutcome, FailOutcome, RetryOutcome } from "./outcomes.js";
+import { complete, isOutcome, type CompleteOutcome, type Outcome } from "./outcomes.js";
+import type { QueueOutcome } from "./queue-worker-outcomes.js";
 import { normalizeExceptionPolicy, type WorkerConfig } from "./types.js";
 import { unwrapPipelineResponse } from "./protocol.js";
 import { LeaseRenewalGuard } from "./worker-internal.js";
@@ -70,7 +71,17 @@ export function assertQueueCompletionSuccess(response: unknown, expectedCount: n
   if (error != null) throw error;
 }
 
-export function isBatchableComplete(outcome: CompleteOutcome | RetryOutcome | FailOutcome): outcome is CompleteOutcome {
+/** What a queue handler answered, or nothing for a plain completion, which batches with others. */
+export function queueOutcome(value: unknown, handlers: string): QueueOutcome | undefined {
+  if (value === undefined) return undefined;
+  const outcome: Outcome = isOutcome(value) ? value : complete({ result: value });
+  if (outcome.kind === "transition") {
+    throw new Error(`${handlers} cannot return transition(); use Workflow for state transitions`);
+  }
+  return isBatchableComplete(outcome) ? undefined : outcome;
+}
+
+function isBatchableComplete(outcome: QueueOutcome): outcome is CompleteOutcome {
   return (
     outcome.kind === "complete" &&
     outcome.payload === undefined &&

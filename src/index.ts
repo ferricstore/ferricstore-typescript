@@ -74,6 +74,8 @@ export {
   type ReclaimOptions,
   type RequestContext,
   type RequestContextOptions,
+  type ReleaseManyOptions,
+  type ReleaseOptions,
   type RetryOptions,
   type RunStepsItem,
   type RunStepsManyOptions,
@@ -173,6 +175,7 @@ export {
   isAlreadyAppliedOutcome,
   isOutcome,
   isWaitForChildrenOutcome,
+  release,
   retry,
   transition,
   waitForChildren,
@@ -184,6 +187,7 @@ export {
   type FailOutcome,
   type NamedValueMutation,
   type Outcome,
+  type ReleaseOutcome,
   type RetryOutcome,
   type TransitionOutcome,
   type WaitForChildrenOutcome
@@ -191,6 +195,7 @@ export {
 export type { ChildGroupResults, ChildResult, ChildStatus } from "./flow-child-results.js";
 export type { Command, CommandArgument } from "./internal.js";
 export { LeaseRenewalError } from "./worker-internal.js";
+export type { WorkerDrainOptions, WorkerDrainResult } from "./worker-drain.js";
 export { COMMAND_OPCODES } from "./protocol.js";
 export type {
   FlowForkArm,

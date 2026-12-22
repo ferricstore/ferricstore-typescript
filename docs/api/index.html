@@ -282,6 +282,7 @@ Agents and LangGraph stores built on them; use a FerricStore server for those.</
 <li><code>complete({ result })</code></li>
 <li><code>retry({ error })</code></li>
 <li><code>fail({ error })</code></li>
+<li><code>release({ reason, runAtMs })</code> (see <a href="#shutting-down-and-handing-back">Shutting Down And Handing Back</a>)</li>
 <li><code>waitForChildren(children, { waitState, success, failure })</code> (see <a href="#fan-out-and-fan-in">Fan-Out And Fan-In</a>)</li>
 </ul>
 <p>FerricFlow does not replay TypeScript handler code. Workers claim a durable state, run normal code, then write the next state through the FerricFlow API.</p>
@@ -363,6 +364,39 @@ results were already confirmed; the original failure remains available as
 unchanged; all fenced mutation APIs accept the exported <code>FencingToken</code> type,
 and native compact claim and batch paths preserve its signed 64-bit value
 exactly.</p>
+<h2 id="shutting-down-and-handing-back" class="tsd-anchor-link">Shutting Down And Handing Back<a href="#shutting-down-and-handing-back" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>drain()</code> stops a worker and hands back what it does not finish, so another
+worker takes it at once instead of after the lease:</p>
+<pre><code class="ts"><span class="hl-6">const</span><span class="hl-1"> </span><span class="hl-7">worker</span><span class="hl-1"> = </span><span class="hl-5">queue</span><span class="hl-1">.</span><span class="hl-0">worker</span><span class="hl-1">({ </span><span class="hl-5">concurrency:</span><span class="hl-1"> </span><span class="hl-9">8</span><span class="hl-1"> });</span><br/><span class="hl-6">const</span><span class="hl-1"> </span><span class="hl-7">running</span><span class="hl-1"> = </span><span class="hl-5">worker</span><span class="hl-1">.</span><span class="hl-0">run</span><span class="hl-1">(</span><span class="hl-5">handler</span><span class="hl-1">);</span><br/><br/><span class="hl-5">process</span><span class="hl-1">.</span><span class="hl-0">once</span><span class="hl-1">(</span><span class="hl-2">&quot;SIGTERM&quot;</span><span class="hl-1">, </span><span class="hl-6">async</span><span class="hl-1"> () </span><span class="hl-6">=&gt;</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-6">const</span><span class="hl-1"> { </span><span class="hl-7">released</span><span class="hl-1">, </span><span class="hl-7">timedOut</span><span class="hl-1"> } = </span><span class="hl-4">await</span><span class="hl-1"> </span><span class="hl-5">worker</span><span class="hl-1">.</span><span class="hl-0">drain</span><span class="hl-1">({ </span><span class="hl-5">timeoutMs:</span><span class="hl-1"> </span><span class="hl-9">25_000</span><span class="hl-1">, </span><span class="hl-5">reason:</span><span class="hl-1"> </span><span class="hl-2">&quot;deploy&quot;</span><span class="hl-1"> });</span><br/><span class="hl-1">  </span><span class="hl-5">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-2">`</span><span class="hl-6">${</span><span class="hl-5">released</span><span class="hl-6">}</span><span class="hl-2"> jobs handed back</span><span class="hl-6">${</span><span class="hl-5">timedOut</span><span class="hl-11"> </span><span class="hl-1">?</span><span class="hl-11"> </span><span class="hl-2">&quot;, some handlers cut short&quot;</span><span class="hl-11"> </span><span class="hl-1">:</span><span class="hl-11"> </span><span class="hl-2">&quot;&quot;</span><span class="hl-6">}</span><span class="hl-2">`</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-4">await</span><span class="hl-1"> </span><span class="hl-5">client</span><span class="hl-1">.</span><span class="hl-0">close</span><span class="hl-1">();</span><br/><span class="hl-1">});</span><br/><span class="hl-4">await</span><span class="hl-1"> </span><span class="hl-5">running</span><span class="hl-1">;</span>
+</code><button type="button">Copy</button></pre>
+
+<ul>
+<li>No more Flows are claimed.</li>
+<li>Claimed Flows whose handler has not started are released at once.</li>
+<li>Running handlers may finish until <code>timeoutMs</code> (25 seconds by default, under
+the 30 that Kubernetes gives).</li>
+<li>After that, finished Flows are completed and the others are released.
+JavaScript cannot stop a handler, so it runs on, but nothing it still sends
+for its Flow is taken. The promise of <code>run()</code> ends with its last handler.</li>
+</ul>
+<p>A release spends no attempt. Queue and workflow workers both have <code>drain()</code>, and
+a drained worker can run again. Do not await <code>drain()</code> inside a handler: it
+waits for that handler.</p>
+<p>A handler hands its own Flow back with <code>release()</code>. Use it when the worker is the
+reason, not the Flow:</p>
+<pre><code class="ts"><span class="hl-5">workflow</span><span class="hl-1">.</span><span class="hl-0">state</span><span class="hl-1">(</span><span class="hl-2">&quot;render&quot;</span><span class="hl-1">, </span><span class="hl-6">async</span><span class="hl-1"> (</span><span class="hl-5">ctx</span><span class="hl-1">) </span><span class="hl-6">=&gt;</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-4">if</span><span class="hl-1"> (!</span><span class="hl-5">gpu</span><span class="hl-1">.</span><span class="hl-0">available</span><span class="hl-1">()) </span><span class="hl-4">return</span><span class="hl-1"> </span><span class="hl-0">release</span><span class="hl-1">({ </span><span class="hl-5">reason:</span><span class="hl-1"> </span><span class="hl-2">&quot;gpu lost&quot;</span><span class="hl-1">, </span><span class="hl-5">runAtMs:</span><span class="hl-1"> </span><span class="hl-5">Date</span><span class="hl-1">.</span><span class="hl-0">now</span><span class="hl-1">() + </span><span class="hl-9">5_000</span><span class="hl-1"> });</span><br/><span class="hl-1">  </span><span class="hl-4">return</span><span class="hl-1"> </span><span class="hl-0">complete</span><span class="hl-1">({ </span><span class="hl-5">result:</span><span class="hl-1"> </span><span class="hl-4">await</span><span class="hl-1"> </span><span class="hl-5">gpu</span><span class="hl-1">.</span><span class="hl-0">render</span><span class="hl-1">(</span><span class="hl-5">ctx</span><span class="hl-1">.</span><span class="hl-5">payload</span><span class="hl-1">) });</span><br/><span class="hl-1">});</span>
+</code><button type="button">Copy</button></pre>
+
+<p><code>reason</code> is 1 to 64 bytes and kept in the history. Without <code>runAtMs</code> the Flow is
+due at once. A Flow may be released 100 times before it moves on; after that a
+release counts as a retry, so a Flow that stops every worker still ends. Set
+another limit with <code>client.installPolicy(type, { maxReleases })</code>, and read the
+count as <code>record.releases</code>. Outside a handler there are <code>client.release()</code> and
+<code>client.releaseMany()</code>.</p>
+<p>This needs ferricstore2 0.2.11 or newer. In a group of nodes, run
+<code>CLUSTER.UPGRADE FINALIZE</code> once every node has that version. Another server
+refuses the release: <code>drain()</code> then rejects after it completed what was
+finished, and the other Flows wait for their lease to end.</p>
 <h2 id="fan-out-and-fan-in" class="tsd-anchor-link">Fan-Out And Fan-In<a href="#fan-out-and-fan-in" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>A handler fans out by returning <code>waitForChildren()</code>. FerricStore creates the
 child Flows and parks the parent in <code>waitState</code> in one fenced command, so the
@@ -707,6 +741,7 @@ or any <code>FLOW.GET</code> hydration per operation:</p>
 <li><a href="#large-payloads"><span>Large <wbr/>Payloads</span></a></li>
 <li><a href="#embedded-node"><span>Embedded <wbr/>Node</span></a></li>
 <li><a href="#explicit-workflow"><span>Explicit <wbr/>Workflow</span></a></li>
+<li><a href="#shutting-down-and-handing-back"><span>Shutting <wbr/>Down <wbr/>And <wbr/>Handing <wbr/>Back</span></a></li>
 <li><a href="#fan-out-and-fan-in"><span>Fan-<wbr/>Out <wbr/>And <wbr/>Fan-<wbr/>In</span></a></li>
 <li><a href="#coming-from-temporal"><span>Coming <wbr/>From <wbr/>Temporal</span></a></li>
 <li><a href="#testing-workflows"><span>Testing <wbr/>Workflows</span></a></li>

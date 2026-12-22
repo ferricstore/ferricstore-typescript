@@ -13,6 +13,7 @@ export const flowStateIdCommands = new Set([
   "FLOW.GET",
   "FLOW.GOVERNANCE.LEDGER",
   "FLOW.HISTORY",
+  "FLOW.RELEASE",
   "FLOW.RETRY",
   "FLOW.REWIND",
   "FLOW.SIGNAL",

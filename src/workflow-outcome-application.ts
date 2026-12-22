@@ -25,6 +25,16 @@ export async function applyWorkflowOutcome(
     case "retry":
       await applyRetry(client, ctx, outcome, returnRecord);
       return;
+    case "release":
+      await client.release(ctx.id, {
+        fencingToken: ctx.fencingToken,
+        leaseToken: ctx.leaseToken,
+        partitionKey: ctx.partitionKey,
+        reason: outcome.reason,
+        returnRecord,
+        runAtMs: outcome.runAtMs
+      });
+      return;
     case "fail":
       await applyFail(client, ctx, outcome, returnRecord);
       return;

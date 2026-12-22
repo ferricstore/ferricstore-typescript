@@ -39,6 +39,7 @@ import {
 import { executeProducerWriteWithBackpressure } from "./producer-backpressure.js";
 import {
   assertFlowPolicyGeneration,
+  assertMaxReleases,
   flowPolicySnapshotFromResp,
   type FlowPolicySnapshot
 } from "./flow-policy.js";
@@ -223,6 +224,8 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     }
     append(args, "INDEXED_STATE_META", options.indexedStateMeta);
     append(args, "MAX_ACTIVE_MS", options.maxActiveMs);
+    if (options.maxReleases != null) assertMaxReleases(options.maxReleases);
+    append(args, "MAX_RELEASES", options.maxReleases);
     if (options.state == null) append(args, "RETENTION_TTL_MS", options.retentionTtlMs);
     append(args, "STATE", options.state);
     appendPolicyMode(args, options.state, options.mode);

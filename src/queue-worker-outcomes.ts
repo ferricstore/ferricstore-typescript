@@ -1,4 +1,4 @@
-import { fail, retry, type CompleteOutcome, type FailOutcome, type RetryOutcome } from "./outcomes.js";
+import { fail, retry, type CompleteOutcome, type FailOutcome, type ReleaseOutcome, type RetryOutcome } from "./outcomes.js";
 import type { Queue, QueueJob } from "./queue.js";
 import { normalizeExceptionPolicy, type WorkerConfig } from "./types.js";
 import {
@@ -8,7 +8,7 @@ import {
 } from "./queue-worker-utilities.js";
 import { workerBatchSize, workerErrorPayload } from "./worker-internal.js";
 
-type QueueOutcome = CompleteOutcome | RetryOutcome | FailOutcome;
+export type QueueOutcome = CompleteOutcome | RetryOutcome | FailOutcome | ReleaseOutcome;
 
 export async function applyQueueOutcome(queue: Queue, job: QueueJob, outcome: QueueOutcome): Promise<void> {
   if (outcome.kind === "retry") {
@@ -26,6 +26,16 @@ export async function applyQueueOutcome(queue: Queue, job: QueueJob, outcome: Qu
       stateMeta: outcome.stateMeta,
       valueRefs: outcome.valueRefs,
       values: outcome.values
+    });
+    return;
+  }
+  if (outcome.kind === "release") {
+    await queue.client.release(job.id, {
+      fencingToken: job.fencingToken,
+      leaseToken: job.leaseToken,
+      partitionKey: job.partitionKey,
+      reason: outcome.reason,
+      runAtMs: outcome.runAtMs
     });
     return;
   }
@@ -93,6 +103,13 @@ export async function applyQueueBatchOutcome(
           values: outcome.values
         });
         assertQueueManyMutationSuccess(response, batch.length, "FLOW.RETRY_MANY");
+      } else if (outcome.kind === "release") {
+        const response = await queue.client.releaseMany(commonQueuePartition(batch), batch, {
+          independent,
+          reason: outcome.reason,
+          runAtMs: outcome.runAtMs
+        });
+        assertQueueManyMutationSuccess(response, batch.length, "FLOW.RELEASE_MANY");
       } else if (outcome.kind === "fail") {
         const response = await queue.client.failMany(commonQueuePartition(batch), batch, {
           attributesDelete: outcome.attributesDelete,

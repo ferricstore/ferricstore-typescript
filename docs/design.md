@@ -2,13 +2,14 @@
 
 FerricFlow is centered on durable state-machine records.
 
-The TypeScript SDK keeps that visible. A workflow has a `type`, `id`, current `state`, payload/value refs, lease/fencing data, retry metadata, history, and terminal status. Workers claim a state, execute normal TypeScript code, then explicitly write one of four outcomes:
+The TypeScript SDK keeps that visible. A workflow has a `type`, `id`, current `state`, payload/value refs, lease/fencing data, retry metadata, history, and terminal status. Workers claim a state, execute normal TypeScript code, then explicitly write one of five outcomes:
 
 ```ts
 return transition("charged");
 return complete({ result: { ok: true } });
 return retry({ error: "rate limited" });
 return fail({ error: "bad input" });
+return release({ reason: "spot" });
 ```
 
 ## What The SDK Does
