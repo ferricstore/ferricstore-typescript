@@ -10,7 +10,10 @@ export const commandsAddedInServer0_12 = new Set<string>([
   // FerricStore 0.12.25.
   "FLOW.FORK",
   "FLOW.FORK.GET",
-  "FLOW.FORK.CANCEL"
+  "FLOW.FORK.CANCEL",
+  // ferricstore2 0.2.11.
+  "FLOW.RELEASE",
+  "FLOW.RELEASE_MANY"
 ]);
 
 // The SDK opcode table must equal the server's, apart from 0.12.0 commands the

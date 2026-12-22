@@ -61,6 +61,7 @@ Legend:
 | `FLOW.EXTEND_LEASE` | Done |
 | `FLOW.TRANSITION`, `FLOW.TRANSITION_MANY` | Done |
 | `FLOW.COMPLETE`, `FLOW.COMPLETE_MANY` | Done |
+| `FLOW.RELEASE`, `FLOW.RELEASE_MANY` | Done |
 | `FLOW.RETRY`, `FLOW.RETRY_MANY` | Done |
 | `FLOW.FAIL`, `FLOW.FAIL_MANY` | Done |
 | `FLOW.CANCEL`, `FLOW.CANCEL_MANY` | Done |
@@ -96,7 +97,7 @@ Legend:
 | `WorkflowClient.workflow` | Done | Explicit state-machine workflow builder. |
 | `Workflow.start`, `start_many` | Done | `start`, `startMany`. |
 | `state(...)` registration | Done | TS uses `workflow.state(name, handler, opts)`. |
-| Outcomes `transition`, `complete`, `retry`, `fail` | Done | Same conceptual model. |
+| Outcomes `transition`, `complete`, `retry`, `fail`, `release` | Done | Same conceptual model. |
 | `WorkflowContext.flow.*` helpers | Done | Current-flow helper surface exists. |
 | Lazy value refs | Done | `ctx.value`, `ctx.valueMany`. |
 | Spawn children / fanout | Done | `ctx.flow.spawnChildren`. |

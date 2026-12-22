@@ -29,6 +29,8 @@ export interface QueueWorkerResult {
   completed: number;
   retried: number;
   failed: number;
+  /** Flows a handler handed back with `release()`. What a drain hands back is in its own result. */
+  released: number;
 }
 
 export class QueueClient {

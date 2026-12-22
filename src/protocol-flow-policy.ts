@@ -69,6 +69,13 @@ export function flowPolicySetPayload(
       core.setOwnValue(payload, "max_active_ms", maxActiveMs);
       continue;
     }
+    if (token === "MAX_RELEASES") {
+      if (target !== payload) return undefined;
+      const maxReleases = integerOption(value);
+      if (maxReleases == null) return undefined;
+      core.setOwnValue(payload, "max_releases", maxReleases);
+      continue;
+    }
     if (token === "INDEXED_STATE_META") {
       if (target !== payload || !isBinaryArgument(value)) return undefined;
       core.setOwnValue(payload, "indexed_state_meta", value);

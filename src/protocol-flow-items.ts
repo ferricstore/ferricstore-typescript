@@ -129,3 +129,12 @@ export function parseNamedCountMap(
   }
   return { next: index, value };
 }
+
+/** @internal Split the claimed items of a many command, `width` arguments each. */
+export function claimedManyItems(rawItems: readonly CommandArgument[], width: number): CommandArgument[][] {
+  const items: CommandArgument[][] = [];
+  for (let index = 0; index < rawItems.length; index += width) {
+    items.push(rawItems.slice(index, index + width));
+  }
+  return items;
+}

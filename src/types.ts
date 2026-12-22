@@ -156,6 +156,8 @@ export interface FlowRecord<TPayload = unknown> {
   rootFlowId?: string;
   correlationId?: string;
   maxActiveMs?: number;
+  /** How often workers handed the Flow back since it last moved on, when they did. */
+  releases?: number;
   /** A terminal Flow's decoded result, when the read returned it (for example `get(id, { full: true })`). */
   result?: unknown;
   error?: unknown;
@@ -246,6 +248,7 @@ export function flowRecordFromResp<TPayload = unknown>(
     field(value, "max_active_ms"),
     "FLOW record max_active_ms"
   );
+  const releases = field(value, "releases");
   const result = field(value, "result");
   const rawError = field(value, "error");
   const error = flowError(rawError, codec);
@@ -266,6 +269,7 @@ export function flowRecordFromResp<TPayload = unknown>(
     rootFlowId: optionalResponseString(field(value, "root_flow_id"), "FLOW record root_flow_id"),
     correlationId: optionalResponseString(field(value, "correlation_id"), "FLOW record correlation_id"),
     ...(maxActiveMs == null ? {} : { maxActiveMs }),
+    ...(releases == null ? {} : { releases: optionalResponseInteger(releases, "FLOW record releases") }),
     ...(result == null ? {} : { result: decodePayload(codec, result) }),
     ...(error == null ? {} : { error }),
     ...(failureReason == null ? {} : { failureReason }),

@@ -117,7 +117,7 @@ export function flowRoutingData(name: string, args: readonly CommandArgument[]):
     return flowRoutingResult(flowLogicalPartitionRoutingKey(scope));
   }
 
-  if (name === "FLOW.CREATE_MANY" || name === "FLOW.COMPLETE_MANY" || name === "FLOW.TRANSITION_MANY" || name === "FLOW.RETRY_MANY" || name === "FLOW.FAIL_MANY" || name === "FLOW.CANCEL_MANY") {
+  if (name === "FLOW.CREATE_MANY" || name === "FLOW.COMPLETE_MANY" || name === "FLOW.TRANSITION_MANY" || name === "FLOW.RETRY_MANY" || name === "FLOW.RELEASE_MANY" || name === "FLOW.FAIL_MANY" || name === "FLOW.CANCEL_MANY") {
     const partition = flowArgs[0];
     if (typeof partition === "string" && partition.toUpperCase() !== "AUTO" && partition.toUpperCase() !== "MIXED") {
       return flowRoutingResult(flowLogicalPartitionRoutingKey(partition));

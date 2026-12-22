@@ -6,6 +6,20 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Added
+
+- Release (ferricstore2 0.2.11 or newer): `client.release(id, ...)` and
+  `client.releaseMany(partitionKey, jobs, ...)` hand claimed Flows back with no
+  attempt spent, due at once or at `runAtMs`, with an optional `reason` for the
+  history. Queue and workflow handlers may return
+  `release({ reason, runAtMs })`. `installPolicy(type, { maxReleases })` limits
+  how often, and `FlowRecord.releases` counts them. Native opcodes 0x0261 and
+  0x0262.
+- `worker.drain({ timeoutMs, reason })` on queue and workflow workers: no more
+  claims, waiting Flows released at once, running handlers may finish, and at
+  the timeout the finished ones are completed and the rest released.
+- `QueueWorkerResult.released` counts the Flows handlers handed back.
+
 ## [0.21.0] - 2026-12-11
 
 ### Changed

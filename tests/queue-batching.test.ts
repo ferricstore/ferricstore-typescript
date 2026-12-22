@@ -198,7 +198,7 @@ describe("Queue batching and asynchronous completion", () => {
     });
 
     expect(seen).toEqual([["email-1", "email-2"]]);
-    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, retried: 0 });
+    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, released: 0, retried: 0 });
     expect(executor.calls).toHaveLength(2);
     expect(executor.calls[1]?.[0]).toBe("FLOW.COMPLETE_MANY");
   });
@@ -220,7 +220,7 @@ describe("Queue batching and asynchronous completion", () => {
       worker: "worker-1"
     }).runBatchOnce(() => retry({ error: "try later", runAtMs: 500 }));
 
-    expect(result).toEqual({ claimed: 2, completed: 0, failed: 0, retried: 2 });
+    expect(result).toEqual({ claimed: 2, completed: 0, failed: 0, released: 0, retried: 2 });
     expect(executor.calls.map((call) => call[0])).toEqual([
       "FLOW.CLAIM_DUE",
       "FLOW.RETRY_MANY"
@@ -256,7 +256,7 @@ describe("Queue batching and asynchronous completion", () => {
       throw new Error("batch failed");
     });
 
-    expect(result).toEqual({ claimed: 2, completed: 0, failed: 2, retried: 0 });
+    expect(result).toEqual({ claimed: 2, completed: 0, failed: 2, released: 0, retried: 0 });
     expect(executor.calls.map((call) => call[0])).toEqual([
       "FLOW.CLAIM_DUE",
       "FLOW.FAIL_MANY"

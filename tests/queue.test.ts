@@ -80,7 +80,7 @@ describe("Queue", () => {
       return fail({ error: "bad address" });
     });
 
-    expect(result).toEqual({ claimed: 2, completed: 0, failed: 1, retried: 1 });
+    expect(result).toEqual({ claimed: 2, completed: 0, failed: 1, released: 0, retried: 1 });
     expect(executor.calls.at(1)?.[0]).toBe("FLOW.RETRY");
     expect(executor.calls.at(2)?.[0]).toBe("FLOW.FAIL");
   });
@@ -94,7 +94,7 @@ describe("Queue", () => {
       () => undefined,
       ["tenant-a"],
       { claimCredit: 0 }
-    )).resolves.toEqual({ claimed: 0, completed: 0, failed: 0, retried: 0 });
+    )).resolves.toEqual({ claimed: 0, completed: 0, failed: 0, released: 0, retried: 0 });
     expect(executor.calls).toEqual([]);
   });
 
@@ -135,7 +135,7 @@ describe("Queue", () => {
       throw new Error("raw handler failed");
     });
 
-    expect(result).toEqual({ claimed: 1, completed: 0, failed: 0, retried: 1 });
+    expect(result).toEqual({ claimed: 1, completed: 0, failed: 0, released: 0, retried: 1 });
     const retryCall = executor.calls.find((call) => call[0] === "FLOW.RETRY");
     const errorIndex = retryCall?.indexOf("ERROR") ?? -1;
     expect(JSON.parse((retryCall?.[errorIndex + 1] as Buffer).toString("utf8"))).toEqual({
@@ -199,7 +199,7 @@ describe("Queue", () => {
       worker: "worker-1"
     }).runOnce(() => undefined);
 
-    expect(result).toEqual({ claimed: 1_001, completed: 1_001, failed: 0, retried: 0 });
+    expect(result).toEqual({ claimed: 1_001, completed: 1_001, failed: 0, released: 0, retried: 0 });
     expect(claimLimits).toEqual([1_000]);
     expect(completionBatchSizes).toEqual([1_000, 1]);
   });
@@ -234,6 +234,7 @@ describe("Queue", () => {
       claimed: 3,
       completed: 3,
       failed: 0,
+      released: 0,
       retried: 0
     });
 
@@ -1024,7 +1025,7 @@ describe("Queue", () => {
       worker: "worker-1"
     }).runOnce(() => undefined);
 
-    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, retried: 0 });
+    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, released: 0, retried: 0 });
     expect(executor.calls[0]).toContain("RETURN");
     expect(executor.calls[0]).toContain("JOBS_COMPACT");
     expect(executor.calls[0]).toContain("NOPAYLOAD");

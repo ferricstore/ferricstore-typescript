@@ -216,6 +216,11 @@ export interface FlowPolicyOptions {
   retentionTtlMs?: number;
   /** Type-level maximum active lifetime for newly created Flows. */
   maxActiveMs?: MaxActiveMs;
+  /**
+   * How often a Flow may be released before it moves on, 0 to 1,000,000
+   * (100 when unset). A release past it counts as a retry. ferricstore2 0.2.11+.
+   */
+  maxReleases?: number;
   /** Type-level attribute names projected for Flow queries. An empty array clears the index list. */
   indexedAttributes?: readonly string[];
   indexedStateMeta?: string;
@@ -335,6 +340,27 @@ export interface CompleteOptions extends LeaseMutationOptions {
 
 export interface RetryOptions extends LeaseMutationOptions {
   error?: unknown;
+  runAtMs?: number;
+}
+
+export interface ReleaseOptions {
+  fencingToken: FencingToken;
+  leaseToken: Buffer;
+  nowMs?: number;
+  partitionKey?: string;
+  /** Why the worker hands the Flow back: 1 to 64 bytes, kept in the history. */
+  reason?: string;
+  returnRecord?: boolean;
+  /** When the Flow is due again. At once by default. */
+  runAtMs?: number;
+}
+
+export interface ReleaseManyOptions {
+  independent?: boolean;
+  nowMs?: number;
+  /** Why the worker hands the Flows back: 1 to 64 bytes, kept in the history. */
+  reason?: string;
+  /** When the Flows are due again. At once by default. */
   runAtMs?: number;
 }
 

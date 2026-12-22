@@ -471,6 +471,7 @@ Handlers return explicit durable outcomes:
 - `complete({ result })`
 - `retry({ error })`
 - `fail({ error })`
+- `release({ reason, runAtMs })` (see [Shutting Down And Handing Back](#shutting-down-and-handing-back))
 - `waitForChildren(children, { waitState, success, failure })` (see [Fan-Out And Fan-In](#fan-out-and-fan-in))
 
 FerricFlow does not replay TypeScript handler code. Workers claim a durable state, run normal code, then write the next state through the FerricFlow API.
@@ -577,6 +578,57 @@ Flow fencing tokens remain `number` values while safe and are returned as
 unchanged; all fenced mutation APIs accept the exported `FencingToken` type,
 and native compact claim and batch paths preserve its signed 64-bit value
 exactly.
+
+## Shutting Down And Handing Back
+
+`drain()` stops a worker and hands back what it does not finish, so another
+worker takes it at once instead of after the lease:
+
+```ts
+const worker = queue.worker({ concurrency: 8 });
+const running = worker.run(handler);
+
+process.once("SIGTERM", async () => {
+  const { released, timedOut } = await worker.drain({ timeoutMs: 25_000, reason: "deploy" });
+  console.log(`${released} jobs handed back${timedOut ? ", some handlers cut short" : ""}`);
+  await client.close();
+});
+await running;
+```
+
+- No more Flows are claimed.
+- Claimed Flows whose handler has not started are released at once.
+- Running handlers may finish until `timeoutMs` (25 seconds by default, under
+  the 30 that Kubernetes gives).
+- After that, finished Flows are completed and the others are released.
+  JavaScript cannot stop a handler, so it runs on, but nothing it still sends
+  for its Flow is taken. The promise of `run()` ends with its last handler.
+
+A release spends no attempt. Queue and workflow workers both have `drain()`, and
+a drained worker can run again. Do not await `drain()` inside a handler: it
+waits for that handler.
+
+A handler hands its own Flow back with `release()`. Use it when the worker is the
+reason, not the Flow:
+
+```ts
+workflow.state("render", async (ctx) => {
+  if (!gpu.available()) return release({ reason: "gpu lost", runAtMs: Date.now() + 5_000 });
+  return complete({ result: await gpu.render(ctx.payload) });
+});
+```
+
+`reason` is 1 to 64 bytes and kept in the history. Without `runAtMs` the Flow is
+due at once. A Flow may be released 100 times before it moves on; after that a
+release counts as a retry, so a Flow that stops every worker still ends. Set
+another limit with `client.installPolicy(type, { maxReleases })`, and read the
+count as `record.releases`. Outside a handler there are `client.release()` and
+`client.releaseMany()`.
+
+This needs ferricstore2 0.2.11 or newer. In a group of nodes, run
+`CLUSTER.UPGRADE FINALIZE` once every node has that version. Another server
+refuses the release: `drain()` then rejects after it completed what was
+finished, and the other Flows wait for their lease to end.
 
 ## Fan-Out And Fan-In
 
