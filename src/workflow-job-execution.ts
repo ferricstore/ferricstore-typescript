@@ -26,12 +26,17 @@ export async function executeWorkflowJob(
   job: FlowRecord | ClaimedItem,
   registration: StateRegistration,
   guard: LeaseRenewalGuard,
-  settle: () => boolean
+  settle: () => boolean,
+  onStoppedRotation?: (rotated: ClaimedItem) => void
 ): Promise<boolean> {
   guard.assertActive();
   const ctx = new WorkerWorkflowContext(workflow, job, registration.name, guard.job, {
     pause: async () => await guard.pauseForLeaseMutation(),
-    resume: (refreshed) => guard.resumeWith(refreshed)
+    resume: (refreshed) => {
+      if (guard.resumeWith(refreshed) === "rotated") {
+        onStoppedRotation?.(guard.job);
+      }
+    }
   });
   let value: unknown;
   try {

@@ -3,11 +3,17 @@ import type { CommandArgument } from "./internal.js";
 import { denseCommandArgumentTail } from "./protocol-array-validation.js";
 import * as core from "./protocol-core.js";
 import * as wire from "./protocol-constants.js";
-import { compactManyRequestTag } from "./protocol-flow-compact-common.js";
+import {
+  compactListEncodedLength,
+  compactManyRequestTag,
+  writeCompactBinaryList
+} from "./protocol-flow-compact-common.js";
 import { findItemToken } from "./protocol-flow-items.js";
 import { parseFlowOptions } from "./protocol-flow-options.js";
 export { compactManyRequestTag } from "./protocol-flow-compact-common.js";
 export { compactFlowTransitionManyPayload } from "./protocol-flow-compact-transition.js";
+
+const MAX_PREFER_WINDOW_MS = 4_294_967_295;
 
 export function compactFlowCreateManyPayload(
   partition: string,
@@ -103,7 +109,7 @@ export function compactFlowClaimDuePayload(
   const windowMs = options.prefer_window_ms;
   if (
     (prefers && (!allowPreference || preferred == null)) ||
-    !isOptionalSafeIntegerNumber(windowMs) ||
+    !(windowMs == null || (isSafeIntegerNumber(windowMs) && windowMs > 0 && windowMs <= MAX_PREFER_WINDOW_MS)) ||
     "states" in options || "now_ms" in options || "payload_max_bytes" in options ||
     "value_max_bytes" in options || "values" in options || "include_state" in options ||
     "fork_group" in options || "fork_arm" in options ||
@@ -116,64 +122,54 @@ export function compactFlowClaimDuePayload(
   const returnMode = core.compactClaimReturnMode(options.return);
   if (returnMode == null) return undefined;
   const partitionKeys = Array.isArray(options.partition_keys) ? options.partition_keys : undefined;
-  if (partitionKeys != null && partitionKeys.length > 0xffff_ffff) return undefined;
-  let total = 1
-    + core.compactBinaryEncodedLength(type)
-    + core.compactOptionalBinaryEncodedLength(options.state)
-    + core.compactBinaryEncodedLength(options.worker)
-    + 8 + 8 + 8 + 1 + 8 + 8 + 1;
+  if (
+    (partitionKeys != null && partitionKeys.length > 0xffff_ffff) ||
+    (preferred != null && preferred.length > 0xffff_ffff)
+  ) return undefined;
+  const typeLen = core.compactBinaryByteLength(type);
+  const stateLen = options.state == null ? 0 : core.compactBinaryByteLength(options.state);
+  const workerLen = core.compactBinaryByteLength(options.worker);
+  const partKeyLen = partitionKeys == null && options.partition_key != null
+    ? core.compactBinaryByteLength(options.partition_key)
+    : 0;
+  let total = 55 + typeLen + stateLen + workerLen;
   if (partitionKeys != null) {
-    total += 5;
-    for (let index = 0; index < partitionKeys.length; index += 1) {
-      if (!Object.hasOwn(partitionKeys, index)) throw new TypeError("PARTITIONS values must be dense");
-      total += core.compactBinaryEncodedLength(partitionKeys[index]);
-    }
-  } else if (options.partition_key != null) {
-    total += 1 + core.compactBinaryEncodedLength(options.partition_key);
+    total += 5 + compactListEncodedLength(partitionKeys, "PARTITIONS");
   } else {
-    total += 1;
+    total += options.partition_key == null ? 1 : 5 + partKeyLen;
   }
-  if (preferred != null) {
-    total += 12;
-    for (const name of preferred) total += core.compactBinaryEncodedLength(name);
-  }
+  if (preferred != null) total += 12 + compactListEncodedLength(preferred, "PREFER_PARTITIONS");
   core.assertCompactPayloadFits(total, maxBodyBytes);
 
   const out = Buffer.allocUnsafe(total);
   let offset = 0;
   out.writeUInt8(wire.COMPACT_FLOW_CLAIM_DUE_REQUEST, offset++);
-  offset = core.writeBinary(out, offset, core.toBuffer(type));
-  offset = core.writeOptionalBinary(out, offset, options.state == null ? null : core.toBuffer(options.state));
-  offset = core.writeBinary(out, offset, core.toBuffer(options.worker));
+  offset = core.writeBinaryValue(out, offset, type, typeLen);
+  offset = core.writeOptionalBinaryValue(out, offset, options.state, stateLen);
+  offset = core.writeBinaryValue(out, offset, options.worker, workerLen);
   out.writeBigInt64BE(BigInt(leaseMs), offset);
-  offset += 8;
-  out.writeBigInt64BE(BigInt(limit), offset);
-  offset += 8;
-  out.writeBigInt64BE(core.optionalI64(blockMs), offset);
-  offset += 8;
-  out.writeUInt8(options.reclaim_expired === false ? 0 : 1, offset++);
-  out.writeBigInt64BE(BigInt(reclaimRatio), offset);
-  offset += 8;
-  out.writeBigInt64BE(core.optionalI64(priority), offset);
-  offset += 8;
-  out.writeUInt8(returnMode, offset++);
+  out.writeBigInt64BE(BigInt(limit), offset + 8);
+  out.writeBigInt64BE(core.optionalI64(blockMs), offset + 16);
+  out.writeUInt8(options.reclaim_expired === false ? 0 : 1, offset + 24);
+  out.writeBigInt64BE(BigInt(reclaimRatio), offset + 25);
+  out.writeBigInt64BE(core.optionalI64(priority), offset + 33);
+  out.writeUInt8(returnMode, offset + 41);
+  offset += 42;
   const mode = preferred == null ? 0 : wire.COMPACT_CLAIM_PREFERENCE;
   if (partitionKeys != null) {
     out.writeUInt8(mode | 2, offset++);
     out.writeUInt32BE(partitionKeys.length, offset);
-    offset += 4;
-    for (const key of partitionKeys) offset = core.writeBinary(out, offset, core.toBuffer(key));
+    offset = writeCompactBinaryList(out, offset + 4, partitionKeys);
   } else if (options.partition_key != null) {
     out.writeUInt8(mode | 1, offset++);
-    offset = core.writeBinary(out, offset, core.toBuffer(options.partition_key));
+    offset = core.writeBinaryValue(out, offset, options.partition_key, partKeyLen);
   } else {
     out.writeUInt8(mode, offset++);
   }
   if (preferred != null) {
     out.writeBigInt64BE(windowMs == null ? -1n : BigInt(windowMs), offset);
     out.writeUInt32BE(preferred.length, offset + 8);
-    offset += 12;
-    for (const name of preferred) offset = core.writeBinary(out, offset, core.toBuffer(name));
+    writeCompactBinaryList(out, offset + 12, preferred);
   }
   return { flags: wire.FLAG_CUSTOM_PAYLOAD, opcode: wire.OPCODES.flowClaimDue, payload: out };
 }

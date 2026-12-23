@@ -107,6 +107,51 @@ export function workerClaimBlockMs(options: WorkerConfig, useBlocking: boolean):
   return blockMs === 0 ? abortPollMs : Math.min(blockMs, abortPollMs);
 }
 
+/**
+ * Execute a blocking claim bounded by `abortPollMs` so `drain()` can wake it
+ * promptly. One-shot callers (`singleSlice === false`) repeat capped slices up
+ * to `options.blockMs` (or indefinitely when `blockMs === 0`) until work
+ * arrives or `stopped()` becomes true.
+ */
+export async function claimWithDrainableBlock<T>(
+  options: WorkerConfig,
+  useBlocking: boolean,
+  singleSlice: boolean,
+  stopped: () => boolean,
+  claimSlice: (blockMs: number | undefined) => Promise<T[]>
+): Promise<T[]> {
+  if (!useBlocking || options.blockMs == null) {
+    return await claimSlice(undefined);
+  }
+  validateFlowBlockMs(options.blockMs);
+  const configuredBlockMs = options.blockMs;
+  const firstSlice = workerClaimBlockMs(options, true);
+  if (
+    singleSlice ||
+    firstSlice == null ||
+    (configuredBlockMs > 0 && configuredBlockMs <= firstSlice)
+  ) {
+    return await claimSlice(firstSlice);
+  }
+
+  let remainingMs = configuredBlockMs;
+  for (;;) {
+    const sliceMs = configuredBlockMs === 0 ? firstSlice : Math.min(remainingMs, firstSlice);
+    const startedAt = Date.now();
+    const items = await claimSlice(sliceMs);
+    if (items.length > 0 || stopped()) {
+      return items;
+    }
+    if (configuredBlockMs > 0) {
+      const elapsedMs = Math.max(0, Date.now() - startedAt);
+      remainingMs -= Math.max(elapsedMs, sliceMs);
+      if (remainingMs <= 0) {
+        return items;
+      }
+    }
+  }
+}
+
 export function workerMaxIdleSleepMs(options: WorkerConfig, idleSleepMs = workerIdleSleepMs(options)): number {
   return Math.max(idleSleepMs, nonNegativeDuration(options.maxIdleSleepMs, 5_000));
 }

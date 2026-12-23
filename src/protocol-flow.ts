@@ -178,7 +178,8 @@ export function flowCreateManyPayload(
 export function flowClaimDuePayload(
   args: readonly CommandArgument[],
   maxBodyBytes: number,
-  allowCompact: boolean
+  allowCompact: boolean,
+  claimPreference = false
 ): wire.ProtocolCommand | undefined {
   if (args.length < 1) return undefined;
   validateRawFlowClaimBlockOptions(args);
@@ -222,7 +223,7 @@ export function flowClaimDuePayload(
     return withFlowPartitionRouting(fallback, options);
   }
   const compact = allowCompact
-    ? compactFlowClaimDuePayload(args[0], options, maxBodyBytes)
+    ? compactFlowClaimDuePayload(args[0], options, maxBodyBytes, claimPreference)
     : undefined;
   const compactClaimMode = core.compactClaimResponseMode(options.return);
   const serverBlockMs = typeof options.block_ms === "number" && options.block_ms >= 0

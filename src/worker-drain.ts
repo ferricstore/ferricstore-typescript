@@ -3,6 +3,7 @@ import type { FerricStoreClient } from "./client.js";
 import { FlowNotFoundError, FlowWrongStateError, StaleLeaseError } from "./errors.js";
 import { setLongTimeout } from "./internal.js";
 import { unwrapPipelineResponse } from "./protocol.js";
+import type { ClaimedItem } from "./types.js";
 import type { LeaseRenewalGuard } from "./worker-lease-guard.js";
 
 /** Under the 30 seconds that Kubernetes and most spot notices give. */
@@ -36,6 +37,11 @@ export class HeldJob {
 /** What a worker holds and runs, so that a drain can hand it back. */
 export class WorkerDrain {
   private readonly active = new Set<Promise<unknown>>();
+  private composed?: {
+    readonly controller: AbortController;
+    readonly own: AbortSignal;
+    readonly signal: AbortSignal;
+  };
   private controller = new AbortController();
   private current?: Promise<WorkerDrainResult>;
   private failure?: { readonly error: unknown };
@@ -53,7 +59,13 @@ export class WorkerDrain {
 
   /** Aborted by a drain, and by the worker's own signal when it has one. */
   signal(own?: AbortSignal): AbortSignal {
-    return own == null ? this.controller.signal : AbortSignal.any([own, this.controller.signal]);
+    if (own == null) return this.controller.signal;
+    if (this.composed?.controller === this.controller && this.composed.own === own) {
+      return this.composed.signal;
+    }
+    const signal = AbortSignal.any([own, this.controller.signal]);
+    this.composed = { controller: this.controller, own, signal };
+    return signal;
   }
 
   /** Run one claiming operation, or answer `idle` while the worker drains. */
@@ -62,6 +74,7 @@ export class WorkerDrain {
     if (this.phase === "drained") {
       if (this.active.size > 0) throw new Error("the drained worker still has handlers running");
       this.controller = new AbortController();
+      this.composed = undefined;
       this.phase = "open";
     }
     const running = operation();
@@ -69,7 +82,11 @@ export class WorkerDrain {
     try {
       return await running;
     } finally {
-      this.active.delete(running);
+      try {
+        await this.waitForLateReleases();
+      } finally {
+        this.active.delete(running);
+      }
     }
   }
 
@@ -103,9 +120,21 @@ export class WorkerDrain {
     return true;
   }
 
+  /** Best-effort release for a lease rotated after drain stopped its guard. */
+  releaseRotated(job: ClaimedItem): void {
+    const reason = this.reason ?? "drain";
+    const releasing = this.releaseRotatedJob(job, reason)
+      .catch((error: unknown) => {
+        if (this.phase === "draining") this.failure ??= { error };
+      })
+      .finally(() => this.releases.delete(releasing));
+    this.releases.add(releasing);
+  }
+
   async drain(
     options: WorkerDrainOptions,
-    complete: (answered: readonly HeldJob[]) => Promise<void>
+    complete: (answered: readonly HeldJob[]) => Promise<void>,
+    flush?: () => Promise<void>
   ): Promise<WorkerDrainResult> {
     const timeoutMs = options.timeoutMs ?? DEFAULT_DRAIN_TIMEOUT_MS;
     if (!Number.isFinite(timeoutMs) || timeoutMs < 0) {
@@ -114,7 +143,7 @@ export class WorkerDrain {
     const reason = options.reason ?? "drain";
     assertReleaseReason(reason);
     if (this.current != null) return await this.current;
-    this.current = this.run(timeoutMs, reason, complete);
+    this.current = this.run(timeoutMs, reason, complete, flush);
     try {
       return await this.current;
     } finally {
@@ -125,7 +154,8 @@ export class WorkerDrain {
   private async run(
     timeoutMs: number,
     reason: string,
-    complete: (answered: readonly HeldJob[]) => Promise<void>
+    complete: (answered: readonly HeldJob[]) => Promise<void>,
+    flush?: () => Promise<void>
   ): Promise<WorkerDrainResult> {
     this.phase = "draining";
     this.reason = reason;
@@ -145,6 +175,13 @@ export class WorkerDrain {
       this.release(running);
     }
     while (this.releases.size > 0) await Promise.all(this.releases);
+    if (flush != null) {
+      try {
+        await flush();
+      } catch (error) {
+        this.failure ??= { error };
+      }
+    }
     this.phase = "drained";
     this.throwFailure();
     return { released: this.released, timedOut };
@@ -172,6 +209,26 @@ export class WorkerDrain {
         })
         .finally(() => this.releases.delete(releasing));
       this.releases.add(releasing);
+    }
+  }
+
+  private async waitForLateReleases(): Promise<void> {
+    while (this.phase === "drained" && this.releases.size > 0) {
+      await Promise.all([...this.releases]);
+    }
+  }
+
+  private async releaseRotatedJob(job: ClaimedItem, reason: string): Promise<void> {
+    const response = await this.client.releaseMany(undefined, [job], {
+      independent: true,
+      reason
+    });
+    for (const result of unwrapPipelineResponse(response, { throwOnItemError: false }, 1)) {
+      if (!(result instanceof Error)) {
+        if (this.phase === "draining") this.released += 1;
+      } else if (!leaseGone(result)) {
+        throw result;
+      }
     }
   }
 

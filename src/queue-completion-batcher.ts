@@ -1,7 +1,11 @@
 import { completeJobsResultError, type ClaimDueOptions } from "./client.js";
 import type { Queue, QueueJob } from "./queue.js";
 import type { WorkerConfig } from "./types.js";
-import { workerClaimPreference } from "./claim-preference.js";
+import {
+  snapshotPreferredPartitions,
+  validatePreferWindow,
+  workerClaimPreference
+} from "./claim-preference.js";
 import {
   LeaseRenewalGuard,
   type ContinuousWorkerHandleResult,
@@ -22,6 +26,7 @@ export function queueClaimOptions(
   queue: Queue,
   options: WorkerConfig,
   overrides: {
+    readonly blockMs?: number;
     readonly limit?: number;
     readonly partitionKey?: string;
     readonly partitionKeys?: string[];
@@ -33,7 +38,9 @@ export function queueClaimOptions(
   const narrowed = overrides.partitionKey != null || overrides.partitionKeys != null;
   const { partitionKey, partitionKeys } = narrowed ? overrides : options;
   return {
-    blockMs: workerClaimBlockMs(options, overrides.useBlocking !== false),
+    blockMs: overrides.useBlocking === false
+      ? undefined
+      : overrides.blockMs ?? workerClaimBlockMs(options, true),
     includeState: false,
     includeAttributes: options.claimAttributes,
     jobOnly: compact,
@@ -60,6 +67,7 @@ export class QueueCompletionBatcher {
   private readonly inFlight = new Set<Promise<void>>();
   private readonly pending: ContinuousQueueCompletion[] = [];
   private closed = false;
+  private firstError?: { readonly error: unknown };
   private refillEnabled: boolean;
   private scheduled?: NodeJS.Immediate;
 
@@ -89,16 +97,28 @@ export class QueueCompletionBatcher {
     this.refillEnabled = false;
   }
 
-  async close(): Promise<void> {
-    this.closed = true;
-    if (this.scheduled != null) {
-      clearImmediate(this.scheduled);
-      this.scheduled = undefined;
-    }
+  async flush(throwOnError = false): Promise<void> {
+    this.disableRefill();
     while (this.pending.length > 0 || this.inFlight.size > 0) {
+      if (this.scheduled != null) {
+        clearImmediate(this.scheduled);
+        this.scheduled = undefined;
+      }
       this.pump(true);
       await Promise.all([...this.inFlight]);
     }
+    if (throwOnError && this.firstError != null) {
+      throw this.firstError.error;
+    }
+  }
+
+  async close(): Promise<void> {
+    this.closed = true;
+    await this.flush(false);
+  }
+
+  private recordError(error: unknown): void {
+    this.firstError ??= { error };
   }
 
   private schedulePartialFlush(): void {
@@ -132,46 +152,88 @@ export class QueueCompletionBatcher {
       const entry = entries[index];
       const result = stopped[index];
       if (entry == null || result == null) continue;
-      if (result.status === "rejected") entry.reject(result.reason);
-      else ready.push(entry);
+      if (result.status === "rejected") {
+        this.recordError(result.reason);
+        entry.reject(result.reason);
+      } else ready.push(entry);
     }
     if (ready.length === 0) return;
 
     let claimed: QueueJob[] = [];
-    let operationError: Error | undefined;
+    let operationError: unknown;
+    let hasOperationError = false;
+    let replacementClaim: ClaimDueOptions | undefined;
+    let preferenceError: unknown;
+    let hasPreferenceError = false;
+    if (this.refillEnabled && !this.closed && !workerSignalAborted(this.options.signal)) {
+      try {
+        replacementClaim = queueClaimOptions(this.queue, this.options, {
+          limit: ready.length,
+          useBlocking: false
+        });
+        if (replacementClaim.preferPartitions != null) {
+          replacementClaim = {
+            ...replacementClaim,
+            preferPartitions: snapshotPreferredPartitions(replacementClaim.preferPartitions)
+          };
+        }
+        validatePreferWindow(replacementClaim.preferPartitions, replacementClaim.preferWindowMs);
+      } catch (error) {
+        this.disableRefill();
+        preferenceError = error;
+        hasPreferenceError = true;
+      }
+    }
+
     try {
-      if (this.refillEnabled && !this.closed && !workerSignalAborted(this.options.signal)) {
+      if (replacementClaim != null) {
         const result = await this.queue.client.completeJobsAndClaimJobs(
           ready.map((entry) => entry.job),
           this.queue.type,
-          queueClaimOptions(this.queue, this.options, { limit: ready.length, useBlocking: false }),
+          replacementClaim,
           { independent: this.options.completeIndependent ?? true }
         );
         claimed = result.claimed;
-        operationError = result.completionError ?? result.claimError;
+        const error = result.completionError ?? result.claimError;
+        if (error != null) {
+          operationError = error;
+          hasOperationError = true;
+        }
       } else {
         const response = await this.queue.client.completeJobs(ready.map((entry) => entry.job), {
           independent: this.options.completeIndependent ?? true,
           returnOkOnSuccess: true
         });
-        operationError = completeJobsResultError(response, ready.length);
+        const error = completeJobsResultError(response, ready.length);
+        if (error != null) {
+          operationError = error;
+          hasOperationError = true;
+        }
       }
     } catch (error) {
       this.disableRefill();
+      this.recordError(error);
       for (const entry of ready) entry.reject(error);
       return;
     }
 
-    if (operationError != null) this.disableRefill();
+    if (!hasOperationError && hasPreferenceError) {
+      operationError = preferenceError;
+      hasOperationError = true;
+    }
+    if (hasOperationError) {
+      this.disableRefill();
+      this.recordError(operationError);
+    }
     for (let index = 0; index < ready.length; index += 1) {
       const entry = ready[index];
       if (entry == null) continue;
-      if (index === 0 && (claimed.length > 0 || operationError != null)) {
+      if (index === 0 && (claimed.length > 0 || hasOperationError)) {
         entry.resolve({
           ...(claimed.length === 0 ? {} : { items: claimed }),
-          ...(operationError == null ? {} : { error: operationError })
+          ...(hasOperationError ? { error: operationError } : {})
         });
-      } else if (operationError != null) entry.resolve({ error: operationError });
+      } else if (hasOperationError) entry.resolve({ error: operationError });
       else entry.resolve();
     }
   }

@@ -63,11 +63,22 @@ export class LeaseRenewalGuard {
     this.assertActive();
   }
 
-  resumeWith(job: ClaimedItem): void {
+  /**
+   * Hand renewal back after a lease-rotating write. When a drain already
+   * stopped this guard while the write was in flight, update `job` without
+   * restarting renewal and report `"rotated"` if the lease or fence changed.
+   */
+  resumeWith(job: ClaimedItem): "active" | "rotated" | "stopped" {
+    if (this.state === "stopped") {
+      if (!leaseRotated(this.currentJob, job)) return "stopped";
+      this.currentJob = snapshotLeasedJob(job);
+      return "rotated";
+    }
     if (this.state !== "paused") throw new Error("lease renewal guard is not paused");
     this.currentJob = snapshotLeasedJob(job);
     this.state = "active";
     this.startRenewal();
+    return "active";
   }
 
   private cancelRenewal(): void {
@@ -123,6 +134,11 @@ function snapshotLeasedJob(job: LeasedJob): ClaimedItem {
     });
   }
   return snapshot;
+}
+
+function leaseRotated(previous: ClaimedItem, next: ClaimedItem): boolean {
+  return !next.leaseToken.equals(previous.leaseToken) ||
+    BigInt(next.fencingToken) !== BigInt(previous.fencingToken);
 }
 
 function positiveInteger(value: number | undefined, fallback: number): number {

@@ -9,10 +9,11 @@ import {
 /** Prepare a command before registering it as pending on a connection. */
 export function prepareNativeCommand(
   args: readonly CommandArgument[],
-  maxFrameBytes: number
+  maxFrameBytes: number,
+  claimPreference = false
 ): ProtocolCommand {
   try {
-    return buildProtocolCommand(args, maxFrameBytes);
+    return buildProtocolCommand(args, maxFrameBytes, true, claimPreference);
   } catch (error) {
     throw requestNotSentError(error);
   }

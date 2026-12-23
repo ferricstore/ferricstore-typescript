@@ -45,7 +45,9 @@ export function workerClaimPreference(
 ): ClaimPreference {
   const { preferPartitions, preferWindowMs } = worker;
   const asked = typeof preferPartitions === "function" ? preferPartitions() : preferPartitions;
-  const partitions = within == null ? asked : asked?.filter((partition) => within.includes(partition));
+  if (asked == null) return {};
+  const validated = typeof preferPartitions === "function" ? snapshotPreferredPartitions(asked) : asked;
+  const partitions = within == null ? validated : validated.filter((partition) => within.includes(partition));
   // A function may have nothing to prefer right now.
-  return partitions == null || partitions.length === 0 ? {} : { preferPartitions: partitions, preferWindowMs };
+  return partitions.length === 0 ? {} : { preferPartitions: partitions, preferWindowMs };
 }
