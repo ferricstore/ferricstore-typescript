@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-23
+
 ### Added
 
 - Release (ferricstore2 0.2.11 or newer): `client.release(id, ...)` and
@@ -32,6 +34,20 @@ The format is based on Keep a Changelog, and this project follows semver once it
 - `QueueWorker.runBatchOnceForPartitionKeys` on a worker with its own
   `partitionKey` or `partitionKeys` claims the partitions it is given. It threw
   "partitionKey and partitionKeys are mutually exclusive".
+- Pre-release hardening for worker drain, claim preferences, and compact wire
+  encoding (#124):
+  - Blocking worker claims (`blockMs: 0` or large `blockMs`) now bound poll
+    slices against the drain signal so `drain()` wakes promptly while one-shot
+    `runOnce()` and `runBatchOnce()` preserve their configured `blockMs` budget.
+  - `QueueWorker.drain()` flushes pending and in-flight completion batches
+    (including on drain timeout, surfacing batcher completion errors), and
+    `WorkflowWorker` stops scanning remaining states and triggers best-effort
+    release of rotated leases on drain timeout.
+  - Dynamic `preferPartitions` callback errors no longer prevent completing
+    already-finished jobs in `QueueCompletionBatcher`, invalid `preferWindowMs`
+    values are rejected instead of encoding as the 60,000 ms default, and
+    standalone preferred `FLOW.CLAIM_DUE` uses compact `0x91` /
+    `flow_claim_jobs_v1` encoding on `ferricstore2` 0.2.12+ servers.
 
 ## [0.21.0] - 2026-12-11
 
