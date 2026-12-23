@@ -1,7 +1,9 @@
 import { Buffer } from "node:buffer";
 import { FerricStoreError } from "./errors.js";
-import type { Command } from "./internal.js";
+import type { Command, CommandArgument } from "./internal.js";
 import * as wire from "./protocol-constants.js";
+import { compactFlowClaimDuePayload } from "./protocol-flow-compact.js";
+import { isPlainObject } from "./protocol-flow-options.js";
 import { asText, normalizeEncodeLimit, requestFrameTooLarge } from "./protocol-core.js";
 
 export type ProtocolCommandBuilder = (
@@ -10,10 +12,29 @@ export type ProtocolCommandBuilder = (
   allowCompactFlow: boolean
 ) => wire.ProtocolCommand;
 
+function prefersPartitions(claim: wire.ProtocolCommand): boolean {
+  return claim.opcode === wire.OPCODES.flowClaimDue
+    && isPlainObject(claim.payload)
+    && "prefer_partitions" in claim.payload;
+}
+
+/** The compact form of a claim that prefers partitions, for a server that reads it. */
+function withCompactPreference(
+  claim: wire.ProtocolCommand,
+  maxBodyBytes: number,
+  claimPreference: boolean
+): wire.ProtocolCommand {
+  if (!claimPreference || !prefersPartitions(claim)) return claim;
+  const { type, ...options } = claim.payload as Record<string, unknown>;
+  const compact = compactFlowClaimDuePayload(type as CommandArgument, options, maxBodyBytes, true);
+  return compact == null ? claim : { ...claim, ...compact };
+}
+
 export function buildCompleteAndClaimCommand(
   commands: readonly Command[],
   buildCommand: ProtocolCommandBuilder,
-  maxBodyBytes = wire.DEFAULT_MAX_FRAME_BYTES
+  maxBodyBytes = wire.DEFAULT_MAX_FRAME_BYTES,
+  claimPreference = false
 ): wire.ProtocolCommand | undefined {
   if (commands.length !== 2) return undefined;
   const first = commands[0];
@@ -31,7 +52,7 @@ export function buildCompleteAndClaimCommand(
   }
   const bodyLimit = normalizeEncodeLimit(maxBodyBytes);
   const completeCmd = buildCommand(first, bodyLimit, true);
-  const claimCmd = buildCommand(second, bodyLimit, true);
+  const claimCmd = withCompactPreference(buildCommand(second, bodyLimit, true), bodyLimit, claimPreference);
   if (
     completeCmd.opcode !== wire.OPCODES.flowCompleteMany ||
     claimCmd.opcode !== wire.OPCODES.flowClaimDue ||
@@ -64,7 +85,8 @@ export function buildPushSubscribeProtocolCommand(
   maxBatch: number,
   claimCommand: Command,
   buildCommand: ProtocolCommandBuilder,
-  maxBodyBytes = Number.MAX_SAFE_INTEGER
+  maxBodyBytes = Number.MAX_SAFE_INTEGER,
+  claimPreference = false
 ): wire.ProtocolCommand {
   if (subscriptionId <= 0n || subscriptionId > wire.MAX_U64) {
     throw new RangeError("subscriptionId must be a positive u64");
@@ -76,7 +98,12 @@ export function buildPushSubscribeProtocolCommand(
     throw new RangeError("maxBatch must be a positive u32 integer");
   }
   const bodyLimit = normalizeEncodeLimit(maxBodyBytes);
-  const claimCmd = buildCommand(claimCommand, bodyLimit, true);
+  const claimCmd = withCompactPreference(buildCommand(claimCommand, bodyLimit, true), bodyLimit, claimPreference);
+  if (!claimPreference && prefersPartitions(claimCmd)) {
+    throw new FerricStoreError(
+      "server does not support PREFER_PARTITIONS; it needs ferricstore2 0.2.12 or newer"
+    );
+  }
   if (
     claimCmd.opcode !== wire.OPCODES.flowClaimDue ||
     claimCmd.flags !== wire.FLAG_CUSTOM_PAYLOAD ||

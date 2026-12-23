@@ -206,7 +206,9 @@ export function flowClaimDuePayload(
       "VALUE_MAX_BYTES",
       "FORK_GROUP",
       "ARM",
-      "FORK_ARM"
+      "FORK_ARM",
+      "PREFER_PARTITIONS",
+      "PREFER_WINDOW_MS"
     ]),
     readValues: true
   });
@@ -240,7 +242,7 @@ export function flowReclaimPayload(args: readonly CommandArgument[]): wire.Proto
     allowed: new Set([
       "STATE", "PARTITION", "PARTITIONS", "WORKER", "LEASE_MS", "LIMIT", "PRIORITY", "NOW",
       "RETURN", "PAYLOAD", "NOPAYLOAD", "MAXBYTES", "INCLUDE_STATE", "VALUE", "VALUE_MAX_BYTES",
-      "FORK_GROUP", "ARM", "FORK_ARM"
+      "FORK_GROUP", "ARM", "FORK_ARM", "PREFER_PARTITIONS", "PREFER_WINDOW_MS"
     ]),
     readValues: true
   });

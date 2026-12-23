@@ -83,17 +83,27 @@ export function compactFlowCreateManyPayload(
   return { flags: wire.FLAG_CUSTOM_PAYLOAD, opcode: wire.OPCODES.flowCreateMany, payload: out };
 }
 
+/**
+ * A claim that prefers partitions is left to the map form, which an older server
+ * refuses by the option's name, unless `allowPreference` says this one reads it.
+ */
 export function compactFlowClaimDuePayload(
   type: CommandArgument,
   options: Record<string, unknown>,
-  maxBodyBytes: number
+  maxBodyBytes: number,
+  allowPreference = false
 ): wire.ProtocolCommand | undefined {
   const leaseMs = options.lease_ms;
   const limit = options.limit;
   const blockMs = options.block_ms;
   const reclaimRatio = options.reclaim_ratio ?? 25;
   const priority = options.priority;
+  const prefers = "prefer_partitions" in options || "prefer_window_ms" in options;
+  const preferred = Array.isArray(options.prefer_partitions) ? options.prefer_partitions : undefined;
+  const windowMs = options.prefer_window_ms;
   if (
+    (prefers && (!allowPreference || preferred == null)) ||
+    !isOptionalSafeIntegerNumber(windowMs) ||
     "states" in options || "now_ms" in options || "payload_max_bytes" in options ||
     "value_max_bytes" in options || "values" in options || "include_state" in options ||
     "fork_group" in options || "fork_arm" in options ||
@@ -123,6 +133,10 @@ export function compactFlowClaimDuePayload(
   } else {
     total += 1;
   }
+  if (preferred != null) {
+    total += 12;
+    for (const name of preferred) total += core.compactBinaryEncodedLength(name);
+  }
   core.assertCompactPayloadFits(total, maxBodyBytes);
 
   const out = Buffer.allocUnsafe(total);
@@ -143,16 +157,23 @@ export function compactFlowClaimDuePayload(
   out.writeBigInt64BE(core.optionalI64(priority), offset);
   offset += 8;
   out.writeUInt8(returnMode, offset++);
+  const mode = preferred == null ? 0 : wire.COMPACT_CLAIM_PREFERENCE;
   if (partitionKeys != null) {
-    out.writeUInt8(2, offset++);
+    out.writeUInt8(mode | 2, offset++);
     out.writeUInt32BE(partitionKeys.length, offset);
     offset += 4;
     for (const key of partitionKeys) offset = core.writeBinary(out, offset, core.toBuffer(key));
   } else if (options.partition_key != null) {
-    out.writeUInt8(1, offset++);
-    core.writeBinary(out, offset, core.toBuffer(options.partition_key));
+    out.writeUInt8(mode | 1, offset++);
+    offset = core.writeBinary(out, offset, core.toBuffer(options.partition_key));
   } else {
-    out.writeUInt8(0, offset);
+    out.writeUInt8(mode, offset++);
+  }
+  if (preferred != null) {
+    out.writeBigInt64BE(windowMs == null ? -1n : BigInt(windowMs), offset);
+    out.writeUInt32BE(preferred.length, offset + 8);
+    offset += 12;
+    for (const name of preferred) offset = core.writeBinary(out, offset, core.toBuffer(name));
   }
   return { flags: wire.FLAG_CUSTOM_PAYLOAD, opcode: wire.OPCODES.flowClaimDue, payload: out };
 }

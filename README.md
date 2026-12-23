@@ -579,6 +579,39 @@ unchanged; all fenced mutation APIs accept the exported `FencingToken` type,
 and native compact claim and batch paths preserve its signed 64-bit value
 exactly.
 
+## Preferring Partitions
+
+A worker that is quicker with some work than with other, such as a GPU worker
+with a model loaded, can take that work first (ferricstore2 0.2.12 or newer):
+
+```ts
+let loaded = ["model:llama"];
+
+const worker = queue.worker({
+  partitionKey: "ANY",
+  preferPartitions: () => loaded,
+  preferWindowMs: 60_000
+});
+```
+
+`preferPartitions` is a list, best first, or a function the worker calls before
+each claim. A claim that is already waiting on the server keeps the list it was
+sent with.
+
+- When the preferred partitions have no due Flow, the claim takes the oldest of
+  the others.
+- A preference orders Flows of one priority; a higher priority still goes first.
+- No Flow is passed over for one that fell due `preferWindowMs` or more after
+  it. The server's default is 60,000.
+- A claim prefers at most 16 partitions, and only ones it takes from: use
+  `partitionKey: "ANY"` or list them in `partitionKeys`. The server refuses
+  others. An empty list prefers nothing.
+
+Queue and workflow workers take both options, and so do `claimDue`, `claimJobs`,
+`reclaim` and `completeJobsAndClaimJobs`. The claim command of a push
+subscription takes `"PREFER_PARTITIONS", 2, "a", "b"` and
+`"PREFER_WINDOW_MS", 60_000`. Older servers refuse a claim that prefers.
+
 ## Shutting Down And Handing Back
 
 `drain()` stops a worker and hands back what it does not finish, so another

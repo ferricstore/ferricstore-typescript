@@ -5,6 +5,8 @@ import { field } from "./internal.js";
 export type CompactResponseOpcodes = ReadonlyMap<string, ReadonlySet<number>>;
 
 export interface NativeNegotiation {
+  /** The server takes the Flows of preferred partitions first (ferricstore2 0.2.12+). */
+  readonly claimPreference: boolean;
   readonly compactResponseOpcodes: CompactResponseOpcodes;
   readonly compactPubSubPublish: boolean;
   readonly compactStreamXAdd: boolean;
@@ -35,6 +37,7 @@ export function nativeNegotiation(value: unknown): NativeNegotiation {
   const schemas = requiredMap(field(capabilities, "schemas"), "HELLO schemas");
   const maxResponseBytes = positiveSafeInteger(field(limits, "max_response_bytes"));
   return {
+    claimPreference: field(capabilities, "claim_preference") === true,
     compactResponseOpcodes: parseCompactResponseOpcodes(
       field(responseCodecs, "compact_response_opcodes")
     ),

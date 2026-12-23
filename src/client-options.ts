@@ -160,6 +160,17 @@ export interface ClaimDueOptions {
   forkGroup?: string;
   /** The fork arm to claim; set with forkGroup. */
   forkArm?: string;
+  /**
+   * Partitions to take Flows from first, best first; the others follow once
+   * those have none due. At most 16, each one the claim takes from (ferricstore2
+   * 0.2.12+). An empty list prefers nothing.
+   */
+  preferPartitions?: readonly string[];
+  /**
+   * No Flow is passed over for a preferred one that fell due this many
+   * milliseconds or more after it. The server's default is 60,000.
+   */
+  preferWindowMs?: number;
 }
 
 export interface CompleteManyOptions {

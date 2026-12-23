@@ -194,6 +194,7 @@ export class FlowPushRegistry {
     scheduler: NativeRequestScheduler,
     timeoutMs: number,
     maxFrameBytes: number,
+    claimPreference: boolean,
     isUnavailable: () => boolean
   ): Promise<FlowPushSubscription> {
     const transport: FlowPushTransport = {
@@ -210,7 +211,8 @@ export class FlowPushRegistry {
       options.initialCredits,
       options.maxBatch,
       options.claimCommand,
-      maxFrameBytes
+      maxFrameBytes,
+      claimPreference
     );
     const subscription = new FlowPushSubscription(transport, subscriptionId, laneId);
     this.subscriptions.set(subscriptionId, subscription);

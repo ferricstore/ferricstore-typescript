@@ -1,3 +1,5 @@
+import type { PreferredPartitions } from "./claim-preference.js";
+
 export type ExceptionPolicy = "retry" | "fail" | "raise";
 export type BackoffKind = "fixed" | "linear" | "exponential";
 export type WorkerProfile = "latency" | "throughput";
@@ -47,6 +49,17 @@ export interface WorkerConfig {
   nowMs?: number;
   partitionKey?: string;
   partitionKeys?: string[];
+  /**
+   * Partitions to take Flows from first, best first: a list, or a function
+   * asked before each claim. Each must be one the worker claims from
+   * (ferricstore2 0.2.12+). An empty list prefers nothing.
+   */
+  preferPartitions?: PreferredPartitions;
+  /**
+   * No Flow is passed over for a preferred one that fell due this many
+   * milliseconds or more after it. The server's default is 60,000.
+   */
+  preferWindowMs?: number;
   reclaimExpired?: boolean;
   reclaimRatio?: number;
   claimPayload?: boolean;

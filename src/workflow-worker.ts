@@ -1,4 +1,5 @@
 import type { ClaimedItem, FlowRecord, WorkerConfig } from "./types.js";
+import { workerClaimPreference } from "./claim-preference.js";
 import { sleep } from "./internal.js";
 import { WorkerDrain, type HeldJob, type WorkerDrainOptions, type WorkerDrainResult } from "./worker-drain.js";
 import {
@@ -253,7 +254,8 @@ export class WorkflowWorker {
       state: stateName,
       valueMaxBytes: this.options.valueMaxBytes ?? registration.valueMaxBytes,
       values: this.options.claimValues ?? registration.claimValues,
-      worker: this.options.worker ?? this.workflow.defaultWorker
+      worker: this.options.worker ?? this.workflow.defaultWorker,
+      ...workerClaimPreference(this.options)
     });
   }
 

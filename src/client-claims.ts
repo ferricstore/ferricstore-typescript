@@ -28,6 +28,7 @@ import {
   hydrateClaimedRecords,
   snapshotClaimOptions
 } from "./client-claim-hydration.js";
+import { appendClaimPreference } from "./claim-preference.js";
 import { validatePipelineResponse } from "./adapters.js";
 import { FerricStoreMutationClient } from "./client-mutations.js";
 import {
@@ -101,6 +102,7 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
     appendValueReturn(args, { values: captured.values, valueMaxBytes: captured.valueMaxBytes });
     appendBool(args, "RECLAIM_EXPIRED", captured.reclaimExpired);
     append(args, "RECLAIM_RATIO", captured.reclaimRatio);
+    appendClaimPreference(args, captured);
     if ((captured.forkGroup == null) !== (captured.forkArm == null)) {
       throw new Error("forkGroup and forkArm are set together");
     }
@@ -196,6 +198,7 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
     }
     appendPayloadRead(args, captured.payload, captured.payloadMaxBytes);
     appendValueReturn(args, { values: captured.values, valueMaxBytes: captured.valueMaxBytes });
+    appendClaimPreference(args, captured);
     if ((captured.forkGroup == null) !== (captured.forkArm == null)) {
       throw new Error("forkGroup and forkArm are set together");
     }

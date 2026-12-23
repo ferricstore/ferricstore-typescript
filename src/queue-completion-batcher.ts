@@ -1,6 +1,7 @@
 import { completeJobsResultError, type ClaimDueOptions } from "./client.js";
 import type { Queue, QueueJob } from "./queue.js";
 import type { WorkerConfig } from "./types.js";
+import { workerClaimPreference } from "./claim-preference.js";
 import {
   LeaseRenewalGuard,
   type ContinuousWorkerHandleResult,
@@ -28,6 +29,9 @@ export function queueClaimOptions(
   } = {}
 ): ClaimDueOptions {
   const compact = options.claimPayload === false;
+  // A claim of some partitions replaces the worker's own scope.
+  const narrowed = overrides.partitionKey != null || overrides.partitionKeys != null;
+  const { partitionKey, partitionKeys } = narrowed ? overrides : options;
   return {
     blockMs: workerClaimBlockMs(options, overrides.useBlocking !== false),
     includeState: false,
@@ -36,8 +40,8 @@ export function queueClaimOptions(
     leaseMs: workerLeaseMs(options),
     limit: overrides.limit ?? workerBatchSize(options, queue.client.flowManyBatchLimit),
     nowMs: options.nowMs,
-    partitionKey: overrides.partitionKey ?? options.partitionKey,
-    partitionKeys: overrides.partitionKeys ?? options.partitionKeys,
+    partitionKey,
+    partitionKeys,
     payload: compact ? false : true,
     priority: options.priority,
     reclaimExpired: options.reclaimExpired,
@@ -45,7 +49,8 @@ export function queueClaimOptions(
     state: queue.state,
     valueMaxBytes: options.valueMaxBytes,
     values: options.claimValues,
-    worker: options.worker ?? queue.defaultWorker
+    worker: options.worker ?? queue.defaultWorker,
+    ...workerClaimPreference(options, narrowed ? partitionKeys ?? [partitionKey ?? ""] : undefined)
   };
 }
 

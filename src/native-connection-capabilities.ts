@@ -16,6 +16,7 @@ export interface AppliedNativeCapabilities {
 
 /** Connection-local HELLO capabilities and pre-auth request-size enforcement. */
 export class NativeConnectionCapabilities {
+  claimPreference = false;
   compactResponseOpcodes: CompactResponseOpcodes = EMPTY_COMPACT_RESPONSE_OPCODES;
   compactPubSubPublish = false;
   compactStreamXAdd = false;
@@ -31,6 +32,7 @@ export class NativeConnectionCapabilities {
   apply(value: unknown): AppliedNativeCapabilities {
     const limits = startupLimits(value);
     const negotiation = nativeNegotiation(value);
+    this.claimPreference = negotiation.claimPreference;
     this.compactResponseOpcodes = negotiation.compactResponseOpcodes;
     this.compactPubSubPublish = negotiation.compactPubSubPublish;
     this.compactStreamXAdd = negotiation.compactStreamXAdd;

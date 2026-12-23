@@ -11,6 +11,7 @@ export {
   type TopologyNativeAdapterOptions
 } from "./adapters.js";
 export { FlowPushSubscription, type FlowPushTransport, type OpenFlowPushOptions } from "./native-push-subscription.js";
+export type { PreferredPartitions } from "./claim-preference.js";
 export { httpCommandDisposition, type HTTPCommandDisposition } from "./http-command-policy.js";
 export {
   ReconnectingExecutor,

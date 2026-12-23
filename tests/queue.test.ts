@@ -99,6 +99,25 @@ describe("Queue", () => {
   });
 
   it.each([
+    { partitionKey: "ANY" },
+    { partitionKeys: ["tenant-a", "tenant-b", "tenant-c"] }
+  ])("claims only the partitions it is asked for, whatever its own are: %o", async (own) => {
+    const executor = new FakeExecutor([[], []]);
+    const queue = new QueueClient(new FerricStoreClient(executor)).queue("email");
+    const worker = queue.worker({ leaseRenewal: false, worker: "worker-1", ...own });
+
+    await worker.runBatchOnceForPartitionKeys(() => undefined, ["tenant-a"]);
+    await worker.runBatchOnceForPartitionKeys(() => undefined, ["tenant-a", "tenant-b"]);
+
+    const [one, two] = executor.calls;
+    expect(one).toEqual(expect.arrayContaining(["PARTITION", "tenant-a"]));
+    expect(one).not.toContain("PARTITIONS");
+    expect(two).toEqual(expect.arrayContaining(["PARTITIONS", 2, "tenant-a", "tenant-b"]));
+    expect(two).not.toContain("PARTITION");
+    expect(two).not.toContain("tenant-c");
+  });
+
+  it.each([
     ["omits", undefined, false],
     ["includes", true, true]
   ])("%s handler stack traces in persisted errors when configured", async (_name, includeErrorStack, hasStack) => {

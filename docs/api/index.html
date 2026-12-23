@@ -364,6 +364,29 @@ results were already confirmed; the original failure remains available as
 unchanged; all fenced mutation APIs accept the exported <code>FencingToken</code> type,
 and native compact claim and batch paths preserve its signed 64-bit value
 exactly.</p>
+<h2 id="preferring-partitions" class="tsd-anchor-link">Preferring Partitions<a href="#preferring-partitions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>A worker that is quicker with some work than with other, such as a GPU worker
+with a model loaded, can take that work first (ferricstore2 0.2.12 or newer):</p>
+<pre><code class="ts"><span class="hl-6">let</span><span class="hl-1"> </span><span class="hl-5">loaded</span><span class="hl-1"> = [</span><span class="hl-2">&quot;model:llama&quot;</span><span class="hl-1">];</span><br/><br/><span class="hl-6">const</span><span class="hl-1"> </span><span class="hl-7">worker</span><span class="hl-1"> = </span><span class="hl-5">queue</span><span class="hl-1">.</span><span class="hl-0">worker</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-5">partitionKey:</span><span class="hl-1"> </span><span class="hl-2">&quot;ANY&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">preferPartitions</span><span class="hl-5">:</span><span class="hl-1"> () </span><span class="hl-6">=&gt;</span><span class="hl-1"> </span><span class="hl-5">loaded</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-5">preferWindowMs:</span><span class="hl-1"> </span><span class="hl-9">60_000</span><br/><span class="hl-1">});</span>
+</code><button type="button">Copy</button></pre>
+
+<p><code>preferPartitions</code> is a list, best first, or a function the worker calls before
+each claim. A claim that is already waiting on the server keeps the list it was
+sent with.</p>
+<ul>
+<li>When the preferred partitions have no due Flow, the claim takes the oldest of
+the others.</li>
+<li>A preference orders Flows of one priority; a higher priority still goes first.</li>
+<li>No Flow is passed over for one that fell due <code>preferWindowMs</code> or more after
+it. The server's default is 60,000.</li>
+<li>A claim prefers at most 16 partitions, and only ones it takes from: use
+<code>partitionKey: &quot;ANY&quot;</code> or list them in <code>partitionKeys</code>. The server refuses
+others. An empty list prefers nothing.</li>
+</ul>
+<p>Queue and workflow workers take both options, and so do <code>claimDue</code>, <code>claimJobs</code>,
+<code>reclaim</code> and <code>completeJobsAndClaimJobs</code>. The claim command of a push
+subscription takes <code>&quot;PREFER_PARTITIONS&quot;, 2, &quot;a&quot;, &quot;b&quot;</code> and
+<code>&quot;PREFER_WINDOW_MS&quot;, 60_000</code>. Older servers refuse a claim that prefers.</p>
 <h2 id="shutting-down-and-handing-back" class="tsd-anchor-link">Shutting Down And Handing Back<a href="#shutting-down-and-handing-back" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>drain()</code> stops a worker and hands back what it does not finish, so another
 worker takes it at once instead of after the lease:</p>
@@ -741,6 +764,7 @@ or any <code>FLOW.GET</code> hydration per operation:</p>
 <li><a href="#large-payloads"><span>Large <wbr/>Payloads</span></a></li>
 <li><a href="#embedded-node"><span>Embedded <wbr/>Node</span></a></li>
 <li><a href="#explicit-workflow"><span>Explicit <wbr/>Workflow</span></a></li>
+<li><a href="#preferring-partitions"><span>Preferring <wbr/>Partitions</span></a></li>
 <li><a href="#shutting-down-and-handing-back"><span>Shutting <wbr/>Down <wbr/>And <wbr/>Handing <wbr/>Back</span></a></li>
 <li><a href="#fan-out-and-fan-in"><span>Fan-<wbr/>Out <wbr/>And <wbr/>Fan-<wbr/>In</span></a></li>
 <li><a href="#coming-from-temporal"><span>Coming <wbr/>From <wbr/>Temporal</span></a></li>
