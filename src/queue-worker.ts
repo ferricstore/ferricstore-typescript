@@ -11,6 +11,7 @@ import {
 } from "./queue-worker-utilities.js";
 import {
   LeaseRenewalGuard,
+  claimWithDrainableBlock,
   runContinuousWorkerPool,
   type ContinuousWorkerHandleResult,
   workerBatchSize,
@@ -19,7 +20,8 @@ import {
   workerDrainBatches,
   workerErrorPayload,
   workerLeaseMs,
-  workerRefillStrategy
+  workerRefillStrategy,
+  workerSignalAborted
 } from "./worker-internal.js";
 import { applyQueueBatchOutcome, applyQueueException, applyQueueOutcome, type QueueOutcome } from "./queue-worker-outcomes.js";
 import { QueuePendingCompletions } from "./queue-pending-completions.js";
@@ -63,42 +65,37 @@ export class QueueWorker {
   }
 
   async runOnce(handler: QueueHandler): Promise<QueueWorkerResult> {
-    return await this.holding.track(async () => await this.claimAndHandle(handler), emptyResult());
+    return await this.holding.track(async () => await this.claimAndHandle(handler, false), emptyResult());
   }
 
-  private async claimAndHandle(handler: QueueHandler): Promise<QueueWorkerResult> {
-    const result: QueueWorkerResult = {
-      claimed: 0,
-      completed: await this.pendingCompletions.drain(false),
-      failed: 0,
-      released: 0,
-      retried: 0
-    };
+  private async claimAndHandle(handler: QueueHandler, singleSlice: boolean): Promise<QueueWorkerResult> {
+    const result = emptyResult(await this.pendingCompletions.drain(false));
     for (let batch = 0; batch < workerDrainBatches(this.options); batch += 1) {
       if (this.holding.draining) break;
-      const next = await this.runHandlerClaimOnce(handler, batch === 0);
+      const next = await this.runHandlerClaimOnce(handler, batch === 0, singleSlice);
       result.claimed += next.claimed;
       result.completed += next.completed;
       result.failed += next.failed;
       result.released += next.released;
       result.retried += next.retried;
-      if (next.claimed === 0) {
-        break;
-      }
+      if (next.claimed === 0) break;
     }
     return result;
   }
 
-  private async runHandlerClaimOnce(handler: QueueHandler, useBlocking: boolean): Promise<QueueWorkerResult> {
+  private async runHandlerClaimOnce(
+    handler: QueueHandler,
+    useBlocking: boolean,
+    singleSlice: boolean
+  ): Promise<QueueWorkerResult> {
     const leaseMs = workerLeaseMs(this.options);
     const jobs = await this.claimJobs({
       limit: workerClaimLimit(this.options, this.queue.client.flowManyBatchLimit),
+      singleSlice,
       useBlocking
     });
     const result: QueueWorkerResult = { claimed: jobs.length, completed: 0, failed: 0, released: 0, retried: 0 };
-    if (jobs.length === 0) {
-      return result;
-    }
+    if (jobs.length === 0) return result;
     const completions: HeldJob[] = [];
     const concurrency = workerConcurrency(this.options);
     const held = this.holding.hold(
@@ -139,9 +136,7 @@ export class QueueWorker {
       const stopped = await stopQueueBatchGuards(completionJobs, completionGuards);
       await this.flushCompletions(stopped.jobs, result);
       const failed = handlers.find((handler): handler is PromiseRejectedResult => handler.status === "rejected");
-      if (failed != null) {
-        throw failed.reason;
-      }
+      if (failed != null) throw failed.reason;
       if (stopped.error != null) throw stopped.error;
       return result;
     } finally {
@@ -195,9 +190,7 @@ export class QueueWorker {
     const completed = await this.pendingCompletions.drain(false);
     const jobs = await this.claimJobs(claimOptions);
     const result: QueueWorkerResult = { claimed: jobs.length, completed, failed: 0, released: 0, retried: 0 };
-    if (jobs.length === 0) {
-      return result;
-    }
+    if (jobs.length === 0) return result;
     const leaseMs = workerLeaseMs(this.options);
     const guards = jobs.map((job) => new LeaseRenewalGuard(this.queue.client, job, leaseMs, this.options));
     const held = this.holding.hold(guards);
@@ -228,15 +221,7 @@ export class QueueWorker {
         await this.flushCompletions(stopped.jobs, result);
       } else {
         await applyQueueBatchOutcome(this.queue, this.options, stopped.jobs, outcome);
-        if (outcome.kind === "retry") {
-          result.retried += stopped.jobs.length;
-        } else if (outcome.kind === "fail") {
-          result.failed += stopped.jobs.length;
-        } else if (outcome.kind === "release") {
-          result.released += stopped.jobs.length;
-        } else {
-          result.completed += stopped.jobs.length;
-        }
+        recordOutcomeCount(result, outcome, stopped.jobs.length);
       }
       if (stopped.error != null) throw stopped.error;
       return result;
@@ -254,8 +239,14 @@ export class QueueWorker {
       await this.runContinuously(handler);
       return;
     }
-
-    await runQueueWorkerInWaves(this, handler, this.drainable());
+    await runQueueWorkerInWaves(
+      {
+        flush: async () => await this.flush(),
+        runOnce: async (itemHandler) => await this.claimAndHandle(itemHandler, true)
+      },
+      handler,
+      this.drainable()
+    );
   }
 
   private async runContinuously(handler: QueueHandler): Promise<void> {
@@ -265,7 +256,9 @@ export class QueueWorker {
     this.activeBatcher = completionBatcher;
     try {
       await runContinuousWorkerPool<GuardedQueueJob>({
-        claim: async (limit, useBlocking) => this.holdContinuousJobs(await this.claimJobs({ limit, useBlocking })),
+        claim: async (limit, useBlocking) => this.holdContinuousJobs(
+          await this.claimJobs({ limit, singleSlice: true, useBlocking })
+        ),
         concurrency: workerConcurrency(this.options),
         handle: async ({ held, job }) => {
           if (!this.holding.start(held)) return;
@@ -295,10 +288,21 @@ export class QueueWorker {
     }
   }
 
-  private async claimJobs(options: BatchClaimOptions & { readonly useBlocking?: boolean } = {}): Promise<QueueJob[]> {
-    return await this.queue.client.claimDue(
-      this.queue.type,
-      queueClaimOptions(this.queue, this.drainable(), options)
+  private async claimJobs(
+    options: BatchClaimOptions & { readonly singleSlice?: boolean; readonly useBlocking?: boolean } = {}
+  ): Promise<QueueJob[]> {
+    const claimConfig = this.options.signal == null
+      ? { ...this.options, signal: this.holding.signal() }
+      : this.options;
+    return await claimWithDrainableBlock(
+      claimConfig,
+      options.useBlocking !== false,
+      options.singleSlice === true,
+      () => this.holding.draining || workerSignalAborted(this.options.signal),
+      async (blockMs) => await this.queue.client.claimDue(
+        this.queue.type,
+        queueClaimOptions(this.queue, claimConfig, { ...options, blockMs, useBlocking: blockMs != null })
+      )
     );
   }
 
@@ -335,10 +339,7 @@ export class QueueWorker {
 
     await guard.stop();
     await applyQueueOutcome(this.queue, guard.job, outcome);
-    if (outcome.kind === "retry") result.retried += 1;
-    else if (outcome.kind === "fail") result.failed += 1;
-    else if (outcome.kind === "release") result.released += 1;
-    else result.completed += 1;
+    recordOutcomeCount(result, outcome, 1);
     return "settled";
   }
 
@@ -411,7 +412,7 @@ export class QueueWorker {
       await this.flushCompletions(stopped.jobs, emptyResult());
     } finally {
       try {
-        await this.activeBatcher?.flush();
+        await this.activeBatcher?.flush(true);
       } finally {
         await this.flush();
       }
@@ -431,6 +432,13 @@ interface BatchClaimOptions {
   readonly partitionKeys?: string[];
 }
 
-function emptyResult(): QueueWorkerResult {
-  return { claimed: 0, completed: 0, failed: 0, released: 0, retried: 0 };
+function emptyResult(completed = 0): QueueWorkerResult {
+  return { claimed: 0, completed, failed: 0, released: 0, retried: 0 };
+}
+
+function recordOutcomeCount(result: QueueWorkerResult, outcome: QueueOutcome, count: number): void {
+  if (outcome.kind === "retry") result.retried += count;
+  else if (outcome.kind === "fail") result.failed += count;
+  else if (outcome.kind === "release") result.released += count;
+  else result.completed += count;
 }

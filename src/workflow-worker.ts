@@ -4,11 +4,11 @@ import { sleep } from "./internal.js";
 import { WorkerDrain, type HeldJob, type WorkerDrainOptions, type WorkerDrainResult } from "./worker-drain.js";
 import {
   LeaseRenewalGuard,
+  claimWithDrainableBlock,
   nextWorkerIdleSleepMs,
   normalizeWorkflowWorkerConfig,
   runContinuousWorkerPool,
   workerBatchSize,
-  workerClaimBlockMs,
   workerClaimLimit,
   workerConcurrency,
   workerDrainBatches,
@@ -53,12 +53,12 @@ export class WorkflowWorker {
 
   async runOnce(): Promise<WorkflowWorkerResult> {
     return await this.holding.track(
-      async () => await this.claimAndApply(),
+      async () => await this.claimAndApply(false),
       { applied: 0, claimCalls: 0, claimed: 0, emptyClaims: 0 }
     );
   }
 
-  private async claimAndApply(): Promise<WorkflowWorkerResult> {
+  private async claimAndApply(singleSlice: boolean): Promise<WorkflowWorkerResult> {
     const states = this.resolveStates();
     let claimed = 0;
     let applied = 0;
@@ -75,7 +75,8 @@ export class WorkflowWorker {
           stateName,
           registration,
           workerClaimLimit(this.options, this.workflow.client.flowManyBatchLimit),
-          batch === 0 && states.length === 1
+          batch === 0 && states.length === 1,
+          singleSlice
         );
 
         if (jobs.length === 0) {
@@ -155,7 +156,7 @@ export class WorkflowWorker {
     const signal = this.holding.signal(this.options.signal);
 
     while (!workerSignalAborted(signal)) {
-      const result = await this.runOnce();
+      const result = await this.claimAndApply(true);
       if (result.claimed === 0) {
         if (workerSignalAborted(signal)) break;
         try {
@@ -188,7 +189,8 @@ export class WorkflowWorker {
             selected.stateName,
             selected.registration,
             limit,
-            useBlocking && registrations.length === 1
+            useBlocking && registrations.length === 1,
+            true
           );
           if (jobs.length > 0) {
             const held = this.holding.hold(
@@ -235,32 +237,39 @@ export class WorkflowWorker {
     stateName: string,
     registration: StateRegistration,
     limit: number,
-    useBlocking: boolean
+    useBlocking: boolean,
+    singleSlice = false
   ): Promise<(FlowRecord | ClaimedItem)[]> {
     const preferCompact = !registration.claimRecord || this.options.profile === "throughput";
-    return await this.workflow.client.claimDue(this.workflow.type, {
-      blockMs: workerClaimBlockMs(
-        { ...this.options, signal: this.holding.signal(this.options.signal) },
-        useBlocking
-      ),
-      includeState: preferCompact,
-      includeAttributes: this.options.claimAttributes,
-      jobOnly: preferCompact,
-      leaseMs: workerLeaseMs(this.options, registration.leaseMs),
-      limit,
-      nowMs: this.options.nowMs,
-      partitionKey: this.options.partitionKey,
-      partitionKeys: this.options.partitionKeys,
-      payload: this.options.claimPayload ?? registration.claimPayload,
-      priority: this.options.priority,
-      reclaimExpired: this.options.reclaimExpired,
-      reclaimRatio: this.options.reclaimRatio,
-      state: stateName,
-      valueMaxBytes: this.options.valueMaxBytes ?? registration.valueMaxBytes,
-      values: this.options.claimValues ?? registration.claimValues,
-      worker: this.options.worker ?? this.workflow.defaultWorker,
-      ...workerClaimPreference(this.options)
-    });
+    const claimConfig = this.options.signal == null
+      ? { ...this.options, signal: this.holding.signal() }
+      : this.options;
+    return await claimWithDrainableBlock(
+      claimConfig,
+      useBlocking,
+      singleSlice,
+      () => this.holding.draining || workerSignalAborted(this.options.signal),
+      async (blockMs) => await this.workflow.client.claimDue(this.workflow.type, {
+        blockMs,
+        includeState: preferCompact,
+        includeAttributes: this.options.claimAttributes,
+        jobOnly: preferCompact,
+        leaseMs: workerLeaseMs(this.options, registration.leaseMs),
+        limit,
+        nowMs: this.options.nowMs,
+        partitionKey: this.options.partitionKey,
+        partitionKeys: this.options.partitionKeys,
+        payload: this.options.claimPayload ?? registration.claimPayload,
+        priority: this.options.priority,
+        reclaimExpired: this.options.reclaimExpired,
+        reclaimRatio: this.options.reclaimRatio,
+        state: stateName,
+        valueMaxBytes: this.options.valueMaxBytes ?? registration.valueMaxBytes,
+        values: this.options.claimValues ?? registration.claimValues,
+        worker: this.options.worker ?? this.workflow.defaultWorker,
+        ...workerClaimPreference(this.options)
+      })
+    );
   }
 
   private async applyJob(

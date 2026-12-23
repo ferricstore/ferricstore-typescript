@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FerricStoreClient, QueueClient, WorkflowClient } from "../src/index.js";
 import type { CommandExecutor } from "../src/adapters.js";
 import type { Command, CommandArgument } from "../src/internal.js";
+import { WorkerDrain } from "../src/worker-drain.js";
 
 /** Claims each batch once, and remembers what became of every Flow. */
 class Server implements CommandExecutor {
@@ -753,5 +754,239 @@ describe("WorkflowWorker.runContinuously stops claiming remaining states when dr
       states: ["s1", "s2", "s3"]
     }).run();
     expect(claimedStates).toEqual(["s1"]);
+  });
+});
+
+describe("WorkerDrain.signal caching and zero AbortSignal.any allocation per poll", () => {
+  it("caches composed signal per (own, controller) and resets after drain restart", async () => {
+    const anySpy = vi.spyOn(AbortSignal, "any");
+    const drain = new WorkerDrain(new FerricStoreClient(new Server([])));
+    const own = new AbortController();
+
+    const first = drain.signal(own.signal);
+    for (let index = 0; index < 10; index += 1) {
+      expect(drain.signal(own.signal)).toBe(first);
+    }
+    expect(anySpy).toHaveBeenCalledTimes(1);
+    expect(first.aborted).toBe(false);
+
+    await drain.drain({}, async () => undefined);
+    expect(first.aborted).toBe(true);
+
+    // Restarting via track() rotates the internal controller and allocates one fresh signal.
+    await drain.track(async () => {
+      const restarted = drain.signal(own.signal);
+      expect(restarted).not.toBe(first);
+      expect(restarted.aborted).toBe(false);
+      expect(drain.signal(own.signal)).toBe(restarted);
+    }, undefined);
+    expect(anySpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not allocate AbortSignal.any during claimJobs or claimState polls", async () => {
+    const anySpy = vi.spyOn(AbortSignal, "any");
+    const own = new AbortController();
+    const queue = new QueueClient(new FerricStoreClient(new Server([]))).queue("email");
+    const qWorker = queue.worker({ ...base, blockMs: 50, signal: own.signal });
+    const workflow = new WorkflowClient(new FerricStoreClient(new Server([]))).workflow({ type: "order" });
+    workflow.state("queued", () => undefined, { claimPayload: false, claimRecord: false });
+    const wWorker = workflow.worker({ ...base, blockMs: 50, signal: own.signal });
+
+    for (let index = 0; index < 5; index += 1) {
+      await qWorker.runOnce(() => undefined);
+      await wWorker.runOnce();
+    }
+    expect(anySpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("continuous drain timeout surfaces QueueCompletionBatcher failures", () => {
+  it("surfaces completion failure during continuous drain timeout while still releasing running jobs", async () => {
+    const server = new Server([["a", "b"]]);
+    server.completeError = new Error("connection lost");
+    const worker = queueWorker(server, { batchSize: 10, concurrency: 2, refillStrategy: "continuous" });
+    const stuck = gate();
+    const started = gate();
+    let count = 0;
+    const running = worker.run(async (job) => {
+      count += 1;
+      if (count === 2) started.open();
+      if (job.id === "b") await stuck.opened;
+    });
+    await started.opened;
+
+    await expect(worker.drain({ timeoutMs: 20 })).rejects.toThrow("connection lost");
+    expect(server.released).toEqual(["b"]);
+
+    stuck.open();
+    await expect(running).rejects.toThrow("connection lost");
+  });
+
+  it("surfaces guard-stop lease renewal failure during continuous drain timeout", async () => {
+    const released: string[] = [];
+    const renewFailed = gate();
+    const jobAFinished = gate();
+    const stuck = gate();
+    let claims = 0;
+    const executor: CommandExecutor = {
+      async executeCommand(...args: CommandArgument[]): Promise<unknown> {
+        if (args[0] === "FLOW.CLAIM_DUE") {
+          claims += 1;
+          return claims === 1
+            ? [
+                ["a", "tenant", Buffer.from("lease-a"), 1, "queued"],
+                ["b", "tenant", Buffer.from("lease-b"), 1, "queued"]
+              ]
+            : [];
+        }
+        if (args[0] === "FLOW.EXTEND_LEASE") {
+          if (args[1] === "a") {
+            renewFailed.open();
+            throw new Error("ERR stale flow lease");
+          }
+          return Buffer.from("OK");
+        }
+        if (args[0] === "FLOW.RELEASE_MANY") {
+          released.push(...items(args));
+          return items(args).map(() => Buffer.from("OK"));
+        }
+        return Buffer.from("OK");
+      }
+    };
+    const worker = new QueueClient(new FerricStoreClient(executor)).queue("email").worker({
+      ...base,
+      batchSize: 10,
+      concurrency: 2,
+      leaseMs: 100,
+      leaseRenewal: true,
+      leaseRenewIntervalMs: 10,
+      refillStrategy: "continuous"
+    });
+    const running = worker.run(async (job) => {
+      if (job.id === "a") {
+        await renewFailed.opened;
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        jobAFinished.open();
+        return;
+      }
+      await stuck.opened;
+    });
+    await jobAFinished.opened;
+
+    await expect(worker.drain({ timeoutMs: 20 })).rejects.toThrow(/lease renewal failed/u);
+    expect(released).toEqual(["b"]);
+
+    stuck.open();
+    await expect(running).rejects.toThrow(/lease renewal failed/u);
+  });
+});
+
+describe("one-shot runOnce / runBatchOnce preserves full blockMs across abortPollMs slices", () => {
+  it("loops capped slices until work arrives or full blockMs budget is spent", async () => {
+    const blocks: number[] = [];
+    const executor: CommandExecutor = {
+      async executeCommand(...args: CommandArgument[]): Promise<unknown> {
+        if (args[0] === "FLOW.CLAIM_DUE") {
+          const blockMs = Number(args[args.indexOf("BLOCK") + 1]);
+          blocks.push(blockMs);
+          if (blocks.length === 3) {
+            return [["a", "tenant", Buffer.from("lease-a"), 1, "queued"]];
+          }
+          return [];
+        }
+        return Buffer.from("OK");
+      }
+    };
+    const worker = new QueueClient(new FerricStoreClient(executor)).queue("email").worker({
+      ...base,
+      abortPollMs: 25,
+      blockMs: 90
+    });
+    const res = await worker.runOnce(() => undefined);
+    expect(res).toMatchObject({ claimed: 1, completed: 1 });
+    expect(blocks).toEqual([25, 25, 25]);
+
+    // Exhausting full blockMs budget when no jobs arrive slices cleanly to total=70ms.
+    blocks.length = 0;
+    const emptyExecutor: CommandExecutor = {
+      async executeCommand(...args: CommandArgument[]): Promise<unknown> {
+        if (args[0] === "FLOW.CLAIM_DUE") {
+          blocks.push(Number(args[args.indexOf("BLOCK") + 1]));
+          return [];
+        }
+        return Buffer.from("OK");
+      }
+    };
+    const batchWorker = new QueueClient(new FerricStoreClient(emptyExecutor)).queue("email").worker({
+      ...base,
+      abortPollMs: 25,
+      blockMs: 70
+    });
+    const emptyBatch = await batchWorker.runBatchOnce(() => undefined);
+    expect(emptyBatch.claimed).toBe(0);
+    expect(blocks).toEqual([25, 25, 20]);
+
+    // WorkflowWorker.runOnce also slices across full blockMs budget.
+    blocks.length = 0;
+    let wfCalls = 0;
+    const wfExecutor: CommandExecutor = {
+      async executeCommand(...args: CommandArgument[]): Promise<unknown> {
+        if (args[0] === "FLOW.CLAIM_DUE") {
+          wfCalls += 1;
+          blocks.push(Number(args[args.indexOf("BLOCK") + 1]));
+          return wfCalls === 3 ? [["wf-1", "tenant", Buffer.from("lease-1"), 1, "queued"]] : [];
+        }
+        return Buffer.from("OK");
+      }
+    };
+    const workflow = new WorkflowClient(new FerricStoreClient(wfExecutor)).workflow({ type: "order" });
+    workflow.state("queued", () => undefined, { claimPayload: false, claimRecord: false });
+    const wfResult = await workflow.worker({ ...base, abortPollMs: 25, blockMs: 90 }).runOnce();
+    expect(wfResult).toMatchObject({ applied: 1, claimed: 1 });
+    expect(blocks).toEqual([25, 25, 25]);
+  });
+
+  it("loops indefinitely for one-shot blockMs=0 and still wakes promptly on drain()", async () => {
+    for (const kind of ["queue", "workflow"] as const) {
+      let slices = 0;
+      const twoSlices = gate();
+      const executor: CommandExecutor = {
+        async executeCommand(...args: CommandArgument[]): Promise<unknown> {
+          if (args[0] === "FLOW.CLAIM_DUE") {
+            const blockMs = Number(args[args.indexOf("BLOCK") + 1]);
+            expect(blockMs).toBe(20);
+            slices += 1;
+            if (slices === 2) twoSlices.open();
+            await new Promise((resolve) => setTimeout(resolve, blockMs));
+            return [];
+          }
+          return Buffer.from("OK");
+        }
+      };
+
+      if (kind === "queue") {
+        const worker = new QueueClient(new FerricStoreClient(executor)).queue("email").worker({
+          ...base,
+          abortPollMs: 20,
+          blockMs: 0
+        });
+        const running = worker.runOnce(() => undefined);
+        await twoSlices.opened;
+        const drainResult = await worker.drain({ timeoutMs: 250 });
+        expect(drainResult).toEqual({ released: 0, timedOut: false });
+        expect((await running).claimed).toBe(0);
+        expect(slices).toBeGreaterThanOrEqual(2);
+      } else {
+        const workflow = new WorkflowClient(new FerricStoreClient(executor)).workflow({ type: "order" });
+        workflow.state("queued", () => undefined, { claimPayload: false, claimRecord: false });
+        const worker = workflow.worker({ ...base, abortPollMs: 20, blockMs: 0 });
+        const running = worker.runOnce();
+        await twoSlices.opened;
+        const drainResult = await worker.drain({ timeoutMs: 250 });
+        expect(drainResult).toEqual({ released: 0, timedOut: false });
+        expect((await running).claimed).toBe(0);
+        expect(slices).toBeGreaterThanOrEqual(2);
+      }
+    }
   });
 });

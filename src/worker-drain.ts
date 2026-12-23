@@ -37,6 +37,11 @@ export class HeldJob {
 /** What a worker holds and runs, so that a drain can hand it back. */
 export class WorkerDrain {
   private readonly active = new Set<Promise<unknown>>();
+  private composed?: {
+    readonly controller: AbortController;
+    readonly own: AbortSignal;
+    readonly signal: AbortSignal;
+  };
   private controller = new AbortController();
   private current?: Promise<WorkerDrainResult>;
   private failure?: { readonly error: unknown };
@@ -54,7 +59,13 @@ export class WorkerDrain {
 
   /** Aborted by a drain, and by the worker's own signal when it has one. */
   signal(own?: AbortSignal): AbortSignal {
-    return own == null ? this.controller.signal : AbortSignal.any([own, this.controller.signal]);
+    if (own == null) return this.controller.signal;
+    if (this.composed?.controller === this.controller && this.composed.own === own) {
+      return this.composed.signal;
+    }
+    const signal = AbortSignal.any([own, this.controller.signal]);
+    this.composed = { controller: this.controller, own, signal };
+    return signal;
   }
 
   /** Run one claiming operation, or answer `idle` while the worker drains. */
@@ -63,6 +74,7 @@ export class WorkerDrain {
     if (this.phase === "drained") {
       if (this.active.size > 0) throw new Error("the drained worker still has handlers running");
       this.controller = new AbortController();
+      this.composed = undefined;
       this.phase = "open";
     }
     const running = operation();

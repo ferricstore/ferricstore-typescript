@@ -26,6 +26,7 @@ export function queueClaimOptions(
   queue: Queue,
   options: WorkerConfig,
   overrides: {
+    readonly blockMs?: number;
     readonly limit?: number;
     readonly partitionKey?: string;
     readonly partitionKeys?: string[];
@@ -37,7 +38,9 @@ export function queueClaimOptions(
   const narrowed = overrides.partitionKey != null || overrides.partitionKeys != null;
   const { partitionKey, partitionKeys } = narrowed ? overrides : options;
   return {
-    blockMs: workerClaimBlockMs(options, overrides.useBlocking !== false),
+    blockMs: overrides.useBlocking === false
+      ? undefined
+      : overrides.blockMs ?? workerClaimBlockMs(options, true),
     includeState: false,
     includeAttributes: options.claimAttributes,
     jobOnly: compact,
@@ -64,6 +67,7 @@ export class QueueCompletionBatcher {
   private readonly inFlight = new Set<Promise<void>>();
   private readonly pending: ContinuousQueueCompletion[] = [];
   private closed = false;
+  private firstError?: { readonly error: unknown };
   private refillEnabled: boolean;
   private scheduled?: NodeJS.Immediate;
 
@@ -93,7 +97,7 @@ export class QueueCompletionBatcher {
     this.refillEnabled = false;
   }
 
-  async flush(): Promise<void> {
+  async flush(throwOnError = false): Promise<void> {
     this.disableRefill();
     while (this.pending.length > 0 || this.inFlight.size > 0) {
       if (this.scheduled != null) {
@@ -103,11 +107,18 @@ export class QueueCompletionBatcher {
       this.pump(true);
       await Promise.all([...this.inFlight]);
     }
+    if (throwOnError && this.firstError != null) {
+      throw this.firstError.error;
+    }
   }
 
   async close(): Promise<void> {
     this.closed = true;
-    await this.flush();
+    await this.flush(false);
+  }
+
+  private recordError(error: unknown): void {
+    this.firstError ??= { error };
   }
 
   private schedulePartialFlush(): void {
@@ -141,8 +152,10 @@ export class QueueCompletionBatcher {
       const entry = entries[index];
       const result = stopped[index];
       if (entry == null || result == null) continue;
-      if (result.status === "rejected") entry.reject(result.reason);
-      else ready.push(entry);
+      if (result.status === "rejected") {
+        this.recordError(result.reason);
+        entry.reject(result.reason);
+      } else ready.push(entry);
     }
     if (ready.length === 0) return;
 
@@ -199,6 +212,7 @@ export class QueueCompletionBatcher {
       }
     } catch (error) {
       this.disableRefill();
+      this.recordError(error);
       for (const entry of ready) entry.reject(error);
       return;
     }
@@ -207,7 +221,10 @@ export class QueueCompletionBatcher {
       operationError = preferenceError;
       hasOperationError = true;
     }
-    if (hasOperationError) this.disableRefill();
+    if (hasOperationError) {
+      this.disableRefill();
+      this.recordError(operationError);
+    }
     for (let index = 0; index < ready.length; index += 1) {
       const entry = ready[index];
       if (entry == null) continue;
