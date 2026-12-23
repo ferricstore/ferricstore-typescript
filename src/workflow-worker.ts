@@ -178,6 +178,7 @@ export class WorkflowWorker {
       claim: async (limit, useBlocking) => {
         let remainingStates = registrations.length;
         while (remainingStates > 0) {
+          if (this.holding.draining || workerSignalAborted(this.options.signal)) break;
           remainingStates -= 1;
           const selected = registrations[stateCursor];
           stateCursor = registrations.length === 0 ? 0 : (stateCursor + 1) % registrations.length;
@@ -238,7 +239,10 @@ export class WorkflowWorker {
   ): Promise<(FlowRecord | ClaimedItem)[]> {
     const preferCompact = !registration.claimRecord || this.options.profile === "throughput";
     return await this.workflow.client.claimDue(this.workflow.type, {
-      blockMs: workerClaimBlockMs(this.options, useBlocking),
+      blockMs: workerClaimBlockMs(
+        { ...this.options, signal: this.holding.signal(this.options.signal) },
+        useBlocking
+      ),
       includeState: preferCompact,
       includeAttributes: this.options.claimAttributes,
       jobOnly: preferCompact,
@@ -265,7 +269,13 @@ export class WorkflowWorker {
     held: HeldJob
   ): Promise<boolean> {
     return await executeWorkflowJob(
-      this.workflow, this.options, job, registration, held.guard, () => this.holding.settle(held)
+      this.workflow,
+      this.options,
+      job,
+      registration,
+      held.guard,
+      () => this.holding.settle(held),
+      (rotated) => this.holding.releaseRotated(rotated)
     );
   }
 }

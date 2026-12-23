@@ -113,7 +113,8 @@ export function tryDecodeFrame(
 export function buildProtocolCommand(
   args: readonly CommandArgument[],
   maxBodyBytes = Number.MAX_SAFE_INTEGER,
-  allowCustomPayload = true
+  allowCustomPayload = true,
+  claimPreference = false
 ): wire.ProtocolCommand {
   if (args.length === 0) {
     throw new FerricStoreError("command requires at least one argument");
@@ -241,7 +242,7 @@ export function buildProtocolCommand(
     return flow.flowCreateManyPayload(commandArgs, maxBodyBytes, allowCustomPayload) ?? commandExec(args);
   }
   if (command === "FLOW.CLAIM_DUE") {
-    return flow.flowClaimDuePayload(commandArgs, maxBodyBytes, allowCustomPayload) ?? commandExec(args);
+    return flow.flowClaimDuePayload(commandArgs, maxBodyBytes, allowCustomPayload, claimPreference) ?? commandExec(args);
   }
   if (command === "FLOW.RECLAIM") {
     return flow.flowReclaimPayload(commandArgs) ?? commandExec(args);

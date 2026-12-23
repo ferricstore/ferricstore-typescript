@@ -146,17 +146,17 @@ export class NativeAdapter implements CommandExecutor {
   }
 
   async executeCommandArgs(args: readonly CommandArgument[]): Promise<unknown> {
-    const command = prepareNativeCommand(args, this.capabilities.requestFrameBytes);
-    return await this.request(command);
+    return await this.request(
+      prepareNativeCommand(args, this.capabilities.requestFrameBytes, this.capabilities.claimPreference)
+    );
   }
 
   /** @internal Execute raw command arguments on a topology-selected lane. */
-  async executeCommandOnLane(
-    args: readonly CommandArgument[],
-    laneId: number
-  ): Promise<unknown> {
-    const command = prepareNativeCommand(args, this.capabilities.requestFrameBytes);
-    return await this.executeProtocolCommand(command, laneId);
+  async executeCommandOnLane(args: readonly CommandArgument[], laneId: number): Promise<unknown> {
+    return await this.executeProtocolCommand(
+      prepareNativeCommand(args, this.capabilities.requestFrameBytes, this.capabilities.claimPreference),
+      laneId
+    );
   }
 
   async executeProtocolCommand(command: ProtocolCommand, laneId?: number): Promise<unknown> {

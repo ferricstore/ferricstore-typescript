@@ -1,7 +1,9 @@
+import type { AddressInfo } from "node:net";
 import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
 import {
   FerricStoreClient,
+  NativeAdapter,
   QueueClient,
   WorkflowClient,
   complete,
@@ -11,18 +13,28 @@ import {
   type WorkerConfig
 } from "../src/index.js";
 import type { CommandArgument } from "../src/internal.js";
+import { prepareNativeCommand } from "../src/native-command-preparation.js";
 import { NativeConnectionCapabilities } from "../src/native-connection-capabilities.js";
 import { executeNativeFusedPipeline } from "../src/native-pipeline-execution.js";
 import {
+  COMPACT_FLOW_CLAIM_DUE_REQUEST,
+  COMPACT_FLOW_CLAIM_JOBS,
   COMPACT_FLOW_COMPLETE_AND_CLAIM_REQUEST,
   FLAG_CUSTOM_PAYLOAD,
   OPCODES,
   buildFlowPushSubscribeCommand,
   buildProtocolCommand,
+  tryCompleteAndClaimCommand,
   type ProtocolCommand
 } from "../src/protocol.js";
 import { flowRoutingData } from "../src/topology-routing.js";
-import { v010Startup } from "./adapter-test-support.js";
+import {
+  NO_RESPONSE,
+  responseFrameFromBody,
+  startCountingServer,
+  type TestRequest,
+  v010Startup
+} from "./adapter-test-support.js";
 import { FakeExecutor } from "./fake-executor.js";
 
 const PREFER = { preferPartitions: ["warm", "next"], preferWindowMs: 5_000 };
@@ -223,6 +235,141 @@ describe("a preference on the native protocol", () => {
     capabilities.apply(startup);
     expect(capabilities.claimPreference).toBe(true);
   });
+
+  it("encodes standalone preferred FLOW.CLAIM_DUE compactly when claimPreference is enabled and as a map otherwise", () => {
+    const claim = [...TEXT_CLAIM, ...PREFERENCE] as CommandArgument[];
+    const expectedCompact = compactClaim(0x81, bin("ANY"), i64(5_000), u32(2), bin("warm", "next"));
+
+    const compact = buildProtocolCommand(claim, 1 << 20, true, true);
+    expect(compact).toMatchObject({
+      compactClaimMode: "base",
+      flags: FLAG_CUSTOM_PAYLOAD,
+      opcode: OPCODES.flowClaimDue
+    });
+    expect(compact.payload).toEqual(expectedCompact);
+    expect((compact.payload as Buffer).readUInt8(0)).toBe(COMPACT_FLOW_CLAIM_DUE_REQUEST);
+
+    const preparedCompact = prepareNativeCommand(claim, 1 << 20, true);
+    expect(preparedCompact.flags).toBe(FLAG_CUSTOM_PAYLOAD);
+    expect(preparedCompact.payload).toEqual(expectedCompact);
+
+    const fallback = buildProtocolCommand(claim, 1 << 20, true, false);
+    expect(fallback.flags).toBeUndefined();
+    expect(fallback.opcode).toBe(OPCODES.flowClaimDue);
+    expect(fallback.payload).toMatchObject({
+      partition_key: "ANY",
+      prefer_partitions: ["warm", "next"],
+      prefer_window_ms: 5_000
+    });
+
+    const preparedFallback = prepareNativeCommand(claim, 1 << 20, false);
+    expect(preparedFallback.flags).toBeUndefined();
+    expect(preparedFallback.payload).toEqual(fallback.payload);
+
+    // UTF-8 multi-byte partition names encode exact byte lengths without throwaway buffers.
+    const utf8Claim = [...TEXT_CLAIM, "PREFER_PARTITIONS", 1, "eu-α-🔥", "PREFER_WINDOW_MS", 1] as CommandArgument[];
+    const utf8Compact = buildProtocolCommand(utf8Claim, 1 << 20, true, true);
+    expect(utf8Compact.flags).toBe(FLAG_CUSTOM_PAYLOAD);
+    expect(utf8Compact.payload).toEqual(
+      compactClaim(0x81, bin("ANY"), i64(1), u32(1), u32(Buffer.byteLength("eu-α-🔥")), Buffer.from("eu-α-🔥"))
+    );
+  });
+
+  it("never encodes negative, zero, or oversized PREFER_WINDOW_MS into compact 0x91", () => {
+    for (const invalidWindow of [-5, -1, 0, 4_294_967_296]) {
+      const claim = [
+        ...TEXT_CLAIM, "PREFER_PARTITIONS", 1, "warm", "PREFER_WINDOW_MS", invalidWindow
+      ] as CommandArgument[];
+      const standalone = buildProtocolCommand(claim, 1 << 20, true, true);
+      expect(standalone.flags).toBeUndefined();
+      expect(standalone.opcode).toBe(OPCODES.flowClaimDue);
+      expect(standalone.payload).toMatchObject({
+        prefer_partitions: ["warm"],
+        prefer_window_ms: invalidWindow
+      });
+      expect(tryCompleteAndClaimCommand([COMPLETE, claim], 1 << 20, true)).toBeUndefined();
+      expect(() => buildFlowPushSubscribeCommand(1n, 1, 1, claim, 1 << 20, true)).toThrow(
+        /compact FLOW\.CLAIM_DUE/u
+      );
+    }
+
+    const maxValid = buildProtocolCommand(
+      [...TEXT_CLAIM, "PREFER_PARTITIONS", 1, "warm", "PREFER_WINDOW_MS", 4_294_967_295],
+      1 << 20,
+      true,
+      true
+    );
+    expect(maxValid.flags).toBe(FLAG_CUSTOM_PAYLOAD);
+    expect(maxValid.payload).toEqual(
+      compactClaim(0x81, bin("ANY"), i64(4_294_967_295), u32(1), bin("warm"))
+    );
+  });
+
+  it("uses compact 0x91 and flow_claim_jobs_v1 on NativeAdapter when server advertises claim_preference", async () => {
+    const runWithCapability = async (claimPreference: boolean): Promise<{
+      readonly items: ClaimedItem[];
+      readonly request: TestRequest | undefined;
+    }> => {
+      let captured: TestRequest | undefined;
+      const server = await startCountingServer((request, socket) => {
+        if (request.opcode === OPCODES.startup) {
+          return {
+            capabilities: {
+              claim_preference: claimPreference,
+              response_codecs: {
+                compact_response_opcodes: { flow_claim_jobs_v1: [OPCODES.flowClaimDue] }
+              }
+            }
+          };
+        }
+        if (request.opcode === OPCODES.flowClaimDue) {
+          captured = request;
+          if ((request.flags & FLAG_CUSTOM_PAYLOAD) !== 0) {
+            const body = Buffer.concat([
+              Buffer.from([0, 0, COMPACT_FLOW_CLAIM_JOBS]),
+              u32(1),
+              bin("job-1"),
+              bin("warm"),
+              bin("lease-1"),
+              i64(7)
+            ]);
+            socket.write(
+              responseFrameFromBody(request.opcode, request.laneId, request.requestId, body, FLAG_CUSTOM_PAYLOAD)
+            );
+            return NO_RESPONSE;
+          }
+          return [["job-1", "warm", Buffer.from("lease-1"), 7]];
+        }
+        return "OK";
+      }, { fragmentResponses: false });
+
+      const port = (server.address() as AddressInfo).port;
+      const adapter = await NativeAdapter.fromUrl(`ferric://127.0.0.1:${port}`);
+      try {
+        const client = new FerricStoreClient(adapter);
+        const items = await client.claimJobs("t", { ...CLAIM, ...PREFER, limit: 10, state: "queued" });
+        return { items, request: captured };
+      } finally {
+        await adapter.close();
+      }
+    };
+
+    const modern = await runWithCapability(true);
+    expect(modern.request?.flags).toBe(FLAG_CUSTOM_PAYLOAD);
+    expect(Buffer.isBuffer(modern.request?.payload)).toBe(true);
+    expect((modern.request?.payload as Buffer).readUInt8(0)).toBe(COMPACT_FLOW_CLAIM_DUE_REQUEST);
+    expect(modern.items).toHaveLength(1);
+    expect(modern.items[0]).toMatchObject({ fencingToken: 7, id: "job-1", partitionKey: "warm" });
+
+    const legacy = await runWithCapability(false);
+    expect(legacy.request?.flags).toBe(0);
+    expect(Buffer.isBuffer(legacy.request?.payload)).toBe(false);
+    expect(legacy.request?.payload).toMatchObject({
+      prefer_partitions: [Buffer.from("warm"), Buffer.from("next")],
+      prefer_window_ms: 5_000
+    });
+    expect(legacy.items).toHaveLength(1);
+  });
 });
 
 /** Answers claims with the queued batches and writes down what each one preferred. */
@@ -329,4 +476,58 @@ describe("a worker that prefers partitions", () => {
     await worker.runOnce();
     expect(log.preferred()).toEqual(ASKED_EACH_TIME);
   });
+
+  it.each<[string, () => readonly string[], RegExp]>([
+    ["throws an error", () => {
+      throw new Error("preference provider failed");
+    }, /preference provider failed/u],
+    ["returns an empty partition name", () => [""], /preferPartitions/u],
+    ["returns a non-array value", () => "warm" as unknown as readonly string[], /preferPartitions/u]
+  ])(
+    "still completes already-finished jobs when dynamic preferPartitions %s during refill",
+    async (_label, badPreference, expectedError) => {
+      const completed: string[] = [];
+      let claimCalls = 0;
+      let preferenceCalls = 0;
+      const executor = new FakeExecutor();
+      executor.executeCommandArgs = async (args: readonly CommandArgument[]): Promise<unknown> => {
+        if (args[0] === "FLOW.CLAIM_DUE") {
+          claimCalls += 1;
+          return claimCalls === 1
+            ? [
+                ["a", "ANY", Buffer.from("lease-a"), 1],
+                ["b", "ANY", Buffer.from("lease-b"), 1]
+              ]
+            : [];
+        }
+        if (args[0] === "FLOW.COMPLETE_MANY") {
+          const raw = args.slice(args.indexOf("ITEMS") + 1);
+          const width = args[1] === "MIXED" ? 4 : 3;
+          for (let index = 0; index < raw.length; index += width) {
+            const id = raw[index];
+            completed.push(Buffer.isBuffer(id) ? id.toString("utf8") : typeof id === "string" ? id : "");
+          }
+          return Buffer.from("OK");
+        }
+        return Buffer.from("OK");
+      };
+
+      const worker = new QueueClient(new FerricStoreClient(executor)).queue("t").worker({
+        ...QUIET,
+        batchSize: 2,
+        concurrency: 2,
+        partitionKey: "ANY",
+        preferPartitions: () => {
+          preferenceCalls += 1;
+          if (preferenceCalls === 1) return ["warm"];
+          return badPreference();
+        },
+        refillStrategy: "continuous"
+      });
+
+      await expect(worker.run(() => undefined)).rejects.toThrow(expectedError);
+      expect(completed.sort()).toEqual(["a", "b"]);
+      expect(claimCalls).toBe(1);
+    }
+  );
 });

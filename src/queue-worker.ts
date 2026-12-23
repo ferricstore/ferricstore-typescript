@@ -34,6 +34,7 @@ interface GuardedQueueJob {
 export class QueueWorker {
   readonly queue: Queue;
   readonly options: WorkerConfig;
+  private activeBatcher?: QueueCompletionBatcher;
   private readonly holding: WorkerDrain;
   private readonly pendingCompletions: QueuePendingCompletions;
 
@@ -54,7 +55,11 @@ export class QueueWorker {
    * taken. Needs ferricstore2 0.2.11 or newer.
    */
   async drain(options: WorkerDrainOptions = {}): Promise<WorkerDrainResult> {
-    return await this.holding.drain(options, async (answered) => await this.completeAnswered(answered));
+    return await this.holding.drain(
+      options,
+      async (answered) => await this.completeAnswered(answered),
+      async () => { await this.flush(); }
+    );
   }
 
   async runOnce(handler: QueueHandler): Promise<QueueWorkerResult> {
@@ -257,6 +262,7 @@ export class QueueWorker {
     await this.flush();
     const options = this.drainable();
     const completionBatcher = new QueueCompletionBatcher(this.queue, options);
+    this.activeBatcher = completionBatcher;
     try {
       await runContinuousWorkerPool<GuardedQueueJob>({
         claim: async (limit, useBlocking) => this.holdContinuousJobs(await this.claimJobs({ limit, useBlocking })),
@@ -280,27 +286,19 @@ export class QueueWorker {
         signal: options.signal
       });
     } finally {
-      await completionBatcher.close();
+      try {
+        await completionBatcher.close();
+      } finally {
+        if (this.activeBatcher === completionBatcher) this.activeBatcher = undefined;
+      }
       await this.flush();
     }
   }
 
-  private async claimJobs(
-    options: {
-      readonly useBlocking?: boolean;
-      readonly limit?: number;
-      readonly partitionKey?: string;
-      readonly partitionKeys?: string[];
-    } = {}
-  ): Promise<QueueJob[]> {
+  private async claimJobs(options: BatchClaimOptions & { readonly useBlocking?: boolean } = {}): Promise<QueueJob[]> {
     return await this.queue.client.claimDue(
       this.queue.type,
-      queueClaimOptions(this.queue, this.options, {
-        limit: options.limit,
-        partitionKey: options.partitionKey,
-        partitionKeys: options.partitionKeys,
-        useBlocking: options.useBlocking
-      })
+      queueClaimOptions(this.queue, this.drainable(), options)
     );
   }
 
@@ -337,15 +335,10 @@ export class QueueWorker {
 
     await guard.stop();
     await applyQueueOutcome(this.queue, guard.job, outcome);
-    if (outcome.kind === "retry") {
-      result.retried += 1;
-    } else if (outcome.kind === "fail") {
-      result.failed += 1;
-    } else if (outcome.kind === "release") {
-      result.released += 1;
-    } else {
-      result.completed += 1;
-    }
+    if (outcome.kind === "retry") result.retried += 1;
+    else if (outcome.kind === "fail") result.failed += 1;
+    else if (outcome.kind === "release") result.released += 1;
+    else result.completed += 1;
     return "settled";
   }
 
@@ -417,7 +410,11 @@ export class QueueWorker {
     try {
       await this.flushCompletions(stopped.jobs, emptyResult());
     } finally {
-      await this.flush();
+      try {
+        await this.activeBatcher?.flush();
+      } finally {
+        await this.flush();
+      }
     }
     if (stopped.error != null) throw stopped.error;
   }

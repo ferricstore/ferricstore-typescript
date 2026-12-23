@@ -1,7 +1,11 @@
 import { completeJobsResultError, type ClaimDueOptions } from "./client.js";
 import type { Queue, QueueJob } from "./queue.js";
 import type { WorkerConfig } from "./types.js";
-import { workerClaimPreference } from "./claim-preference.js";
+import {
+  snapshotPreferredPartitions,
+  validatePreferWindow,
+  workerClaimPreference
+} from "./claim-preference.js";
 import {
   LeaseRenewalGuard,
   type ContinuousWorkerHandleResult,
@@ -89,16 +93,21 @@ export class QueueCompletionBatcher {
     this.refillEnabled = false;
   }
 
-  async close(): Promise<void> {
-    this.closed = true;
-    if (this.scheduled != null) {
-      clearImmediate(this.scheduled);
-      this.scheduled = undefined;
-    }
+  async flush(): Promise<void> {
+    this.disableRefill();
     while (this.pending.length > 0 || this.inFlight.size > 0) {
+      if (this.scheduled != null) {
+        clearImmediate(this.scheduled);
+        this.scheduled = undefined;
+      }
       this.pump(true);
       await Promise.all([...this.inFlight]);
     }
+  }
+
+  async close(): Promise<void> {
+    this.closed = true;
+    await this.flush();
   }
 
   private schedulePartialFlush(): void {
@@ -138,23 +147,55 @@ export class QueueCompletionBatcher {
     if (ready.length === 0) return;
 
     let claimed: QueueJob[] = [];
-    let operationError: Error | undefined;
+    let operationError: unknown;
+    let hasOperationError = false;
+    let replacementClaim: ClaimDueOptions | undefined;
+    let preferenceError: unknown;
+    let hasPreferenceError = false;
+    if (this.refillEnabled && !this.closed && !workerSignalAborted(this.options.signal)) {
+      try {
+        replacementClaim = queueClaimOptions(this.queue, this.options, {
+          limit: ready.length,
+          useBlocking: false
+        });
+        if (replacementClaim.preferPartitions != null) {
+          replacementClaim = {
+            ...replacementClaim,
+            preferPartitions: snapshotPreferredPartitions(replacementClaim.preferPartitions)
+          };
+        }
+        validatePreferWindow(replacementClaim.preferPartitions, replacementClaim.preferWindowMs);
+      } catch (error) {
+        this.disableRefill();
+        preferenceError = error;
+        hasPreferenceError = true;
+      }
+    }
+
     try {
-      if (this.refillEnabled && !this.closed && !workerSignalAborted(this.options.signal)) {
+      if (replacementClaim != null) {
         const result = await this.queue.client.completeJobsAndClaimJobs(
           ready.map((entry) => entry.job),
           this.queue.type,
-          queueClaimOptions(this.queue, this.options, { limit: ready.length, useBlocking: false }),
+          replacementClaim,
           { independent: this.options.completeIndependent ?? true }
         );
         claimed = result.claimed;
-        operationError = result.completionError ?? result.claimError;
+        const error = result.completionError ?? result.claimError;
+        if (error != null) {
+          operationError = error;
+          hasOperationError = true;
+        }
       } else {
         const response = await this.queue.client.completeJobs(ready.map((entry) => entry.job), {
           independent: this.options.completeIndependent ?? true,
           returnOkOnSuccess: true
         });
-        operationError = completeJobsResultError(response, ready.length);
+        const error = completeJobsResultError(response, ready.length);
+        if (error != null) {
+          operationError = error;
+          hasOperationError = true;
+        }
       }
     } catch (error) {
       this.disableRefill();
@@ -162,16 +203,20 @@ export class QueueCompletionBatcher {
       return;
     }
 
-    if (operationError != null) this.disableRefill();
+    if (!hasOperationError && hasPreferenceError) {
+      operationError = preferenceError;
+      hasOperationError = true;
+    }
+    if (hasOperationError) this.disableRefill();
     for (let index = 0; index < ready.length; index += 1) {
       const entry = ready[index];
       if (entry == null) continue;
-      if (index === 0 && (claimed.length > 0 || operationError != null)) {
+      if (index === 0 && (claimed.length > 0 || hasOperationError)) {
         entry.resolve({
           ...(claimed.length === 0 ? {} : { items: claimed }),
-          ...(operationError == null ? {} : { error: operationError })
+          ...(hasOperationError ? { error: operationError } : {})
         });
-      } else if (operationError != null) entry.resolve({ error: operationError });
+      } else if (hasOperationError) entry.resolve({ error: operationError });
       else entry.resolve();
     }
   }
