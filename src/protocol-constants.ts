@@ -271,6 +271,8 @@ export const COMPACT_FLOW_COMPLETE_AND_CLAIM = 0x8a;
 export const COMPACT_FLOW_PUSH_BATCH = 0x8b;
 export const COMPACT_FLOW_CREATE_MANY_REQUEST = 0x90;
 export const COMPACT_FLOW_CLAIM_DUE_REQUEST = 0x91;
+/** Set in a compact claim's partition mode: a window and the preferred partitions follow. */
+export const COMPACT_CLAIM_PREFERENCE = 0x80;
 export const COMPACT_FLOW_COMPLETE_MANY_REQUEST = 0x92;
 export const COMPACT_FLOW_COMPLETE_MANY_OK_REQUEST = 0x93;
 export const COMPACT_PIPELINE_REQUEST = 0x94;

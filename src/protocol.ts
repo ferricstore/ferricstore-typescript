@@ -338,12 +338,12 @@ export function buildProtocolCommand(
   return command;
 }
 
-export function tryCompleteAndClaimCommand(commands: readonly Command[], maxBodyBytes = wire.DEFAULT_MAX_FRAME_BYTES): wire.ProtocolCommand | undefined {
-  return buildCompleteAndClaimCommand(commands, buildProtocolCommand, maxBodyBytes);
+export function tryCompleteAndClaimCommand(commands: readonly Command[], maxBodyBytes = wire.DEFAULT_MAX_FRAME_BYTES, claimPreference = false): wire.ProtocolCommand | undefined {
+  return buildCompleteAndClaimCommand(commands, buildProtocolCommand, maxBodyBytes, claimPreference);
 }
 
-export function buildFlowPushSubscribeCommand(subscriptionId: bigint, initialCredits: number, maxBatch: number, claimCommand: Command, maxBodyBytes = Number.MAX_SAFE_INTEGER): wire.ProtocolCommand {
-  return buildPushSubscribeProtocolCommand(subscriptionId, initialCredits, maxBatch, claimCommand, buildProtocolCommand, maxBodyBytes);
+export function buildFlowPushSubscribeCommand(subscriptionId: bigint, initialCredits: number, maxBatch: number, claimCommand: Command, maxBodyBytes = Number.MAX_SAFE_INTEGER, claimPreference = false): wire.ProtocolCommand {
+  return buildPushSubscribeProtocolCommand(subscriptionId, initialCredits, maxBatch, claimCommand, buildProtocolCommand, maxBodyBytes, claimPreference);
 }
 
 export function tryPipelineCommand(

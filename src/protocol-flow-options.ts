@@ -140,11 +140,13 @@ export function parseFlowOptions(
         if (!putScalar(payload, "partition_key", args, index + 1, end)) return undefined;
         index += 2;
         break;
-      case "PARTITIONS": {
+      case "PARTITIONS":
+      case "PREFER_PARTITIONS": {
         if (!hasOwnCommandArgument(args, index + 1, end, "Flow options")) return undefined;
         const count = core.safeIntegerNumberArg(args[index + 1]);
         if (!Number.isInteger(count) || count < 0 || index + 2 + count > end) return undefined;
-        payload.partition_keys = denseCommandArgumentSlice(args, index + 2, count, "PARTITIONS");
+        const field = token === "PARTITIONS" ? "partition_keys" : "prefer_partitions";
+        payload[field] = denseCommandArgumentSlice(args, index + 2, count, token);
         index += 2 + count;
         break;
       }
@@ -299,6 +301,10 @@ export function parseFlowOptions(
         break;
       case "RECLAIM_RATIO":
         if (!putNumber(payload, "reclaim_ratio", args, index + 1, end)) return undefined;
+        index += 2;
+        break;
+      case "PREFER_WINDOW_MS":
+        if (!putNumber(payload, "prefer_window_ms", args, index + 1, end)) return undefined;
         index += 2;
         break;
       case "MAXBYTES":

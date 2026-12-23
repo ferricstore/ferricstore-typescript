@@ -171,7 +171,8 @@ export class NativeAdapter implements CommandExecutor {
     if (!this.supportsFlowPushDelivery()) throw new FerricStoreError("server does not support flow_push_batch_v1");
     return await this.pushRegistry.open(
       (cmd, lane) => this.executeProtocolCommand(cmd, lane), options, this.writeQueue,
-      this.requestScheduler, this.timeoutMs, this.capabilities.requestFrameBytes, () => this.isUnavailable
+      this.requestScheduler, this.timeoutMs, this.capabilities.requestFrameBytes,
+      this.capabilities.claimPreference, () => this.isUnavailable
     );
   }
 
@@ -192,7 +193,8 @@ export class NativeAdapter implements CommandExecutor {
     const supportsCompleteAndClaim = compactResponseOpcodeSupports(this.capabilities.compactResponseOpcodes, "flow_complete_and_claim_v1", OPCODES.flowCompleteAndClaim);
     return await executeNativeFusedPipeline(
       this, commands, laneId, options, this.maxPipelineCommands, this.capabilities.requestFrameBytes,
-      this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish, supportsCompleteAndClaim);
+      this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish, supportsCompleteAndClaim,
+      this.capabilities.claimPreference);
   }
 
   /** @internal Execute an ordered pipeline on a topology-selected lane. */

@@ -34,7 +34,8 @@ export async function executeNativeFusedPipeline(
   maxRequestFrameBytes: number,
   compactStreamXAdd = true,
   compactPubSubPublish = true,
-  supportsCompleteAndClaim = false
+  supportsCompleteAndClaim = false,
+  claimPreference = false
 ): Promise<unknown[] | undefined> {
   commands = snapshotPipelineCommands(commands);
   options = snapshotPipelineOptions(options) ?? options;
@@ -42,7 +43,7 @@ export async function executeNativeFusedPipeline(
   if (maxPipelineCommands === 0 || commands.length > maxPipelineCommands) return undefined;
   try {
     const fused = supportsCompleteAndClaim
-      ? tryCompleteAndClaimCommand(commands, maxRequestFrameBytes)
+      ? tryCompleteAndClaimCommand(commands, maxRequestFrameBytes, claimPreference)
       : undefined;
     const command = fused ?? tryPipelineCommand(
       commands,

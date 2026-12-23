@@ -19,6 +19,13 @@ The format is based on Keep a Changelog, and this project follows semver once it
   claims, waiting Flows released at once, running handlers may finish, and at
   the timeout the finished ones are completed and the rest released.
 - `QueueWorkerResult.released` counts the Flows handlers handed back.
+- Preferred partitions (ferricstore2 0.2.12 or newer): `preferPartitions` and
+  `preferWindowMs` on `claimDue`, `claimJobs`, `reclaim` and
+  `completeJobsAndClaimJobs`. A claim takes the due Flows of those partitions
+  first, in the order given, and any other in its scope after them. Queue and
+  workflow workers take a list or a function they call before each claim. The
+  claim command of a push subscription takes `PREFER_PARTITIONS` and
+  `PREFER_WINDOW_MS`.
 
 ### Fixed
 

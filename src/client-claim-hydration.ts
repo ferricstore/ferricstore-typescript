@@ -1,3 +1,4 @@
+import { snapshotPreferredPartitions } from "./claim-preference.js";
 import { ClaimHydrationError } from "./client-errors.js";
 import { errorFromUnknown } from "./client-helpers.js";
 import type { ClaimHydrationItem } from "./client-options.js";
@@ -6,6 +7,7 @@ import { snapshotOwnStringArray } from "./string-array-snapshot.js";
 
 interface ClaimOptionsSnapshotSource {
   partitionKeys?: string[];
+  preferPartitions?: readonly string[];
   states?: string[];
   values?: readonly string[];
 }
@@ -17,6 +19,9 @@ export function snapshotClaimOptions<T extends ClaimOptionsSnapshotSource>(
   const snapshot = { ...options };
   if (reusableAfterAwait && snapshot.partitionKeys != null) {
     snapshot.partitionKeys = snapshotOwnStringArray(snapshot.partitionKeys, "partitionKeys") as string[];
+  }
+  if (reusableAfterAwait && snapshot.preferPartitions != null) {
+    snapshot.preferPartitions = snapshotPreferredPartitions(snapshot.preferPartitions);
   }
   if (reusableAfterAwait && snapshot.states != null) {
     snapshot.states = snapshotOwnStringArray(snapshot.states, "states") as string[];
