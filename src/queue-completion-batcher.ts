@@ -28,6 +28,9 @@ export function queueClaimOptions(
   } = {}
 ): ClaimDueOptions {
   const compact = options.claimPayload === false;
+  // A claim of some partitions replaces the worker's own scope.
+  const { partitionKey, partitionKeys } =
+    overrides.partitionKey == null && overrides.partitionKeys == null ? options : overrides;
   return {
     blockMs: workerClaimBlockMs(options, overrides.useBlocking !== false),
     includeState: false,
@@ -36,8 +39,8 @@ export function queueClaimOptions(
     leaseMs: workerLeaseMs(options),
     limit: overrides.limit ?? workerBatchSize(options, queue.client.flowManyBatchLimit),
     nowMs: options.nowMs,
-    partitionKey: overrides.partitionKey ?? options.partitionKey,
-    partitionKeys: overrides.partitionKeys ?? options.partitionKeys,
+    partitionKey,
+    partitionKeys,
     payload: compact ? false : true,
     priority: options.priority,
     reclaimExpired: options.reclaimExpired,

@@ -20,6 +20,12 @@ The format is based on Keep a Changelog, and this project follows semver once it
   the timeout the finished ones are completed and the rest released.
 - `QueueWorkerResult.released` counts the Flows handlers handed back.
 
+### Fixed
+
+- `QueueWorker.runBatchOnceForPartitionKeys` on a worker with its own
+  `partitionKey` or `partitionKeys` claims the partitions it is given. It threw
+  "partitionKey and partitionKeys are mutually exclusive".
+
 ## [0.21.0] - 2026-12-11
 
 ### Changed
