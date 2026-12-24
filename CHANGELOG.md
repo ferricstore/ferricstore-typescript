@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-24
+
 ### Changed
 
 - `FlowQueryError.message` now formats the server message alongside `code`,
