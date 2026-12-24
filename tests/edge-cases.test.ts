@@ -257,7 +257,10 @@ describe("FerricStoreClient edge cases", () => {
       { malformed: true }
     ]));
 
+    // Legacy FERRICSTORE.TELEMETRY wrappers remain callable during deprecation.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     await expect(client.flowQuery()).rejects.toThrow("invalid array response");
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     await expect(client.flowHistory("flow-1")).rejects.toThrow("invalid array response");
     await expect(client.invocationDefinitionList()).rejects.toThrow("invalid array response");
     await expect(client.invocationPartitionList("definition")).rejects.toThrow("invalid array response");

@@ -156,6 +156,9 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
     ) as Record<string, unknown>;
   }
 
+  /**
+   * @deprecated Legacy Elixir-only `FERRICSTORE.TELEMETRY FLOW_QUERY` command; unsupported on ferricstore2 and embedded nodes. Use {@link query} (`FLOW.QUERY` / FQL1), {@link list}, {@link search}, {@link terminals}, or {@link failures} instead.
+   */
   async flowQuery(attrs: ManagementPairs = {}): Promise<unknown[]> {
     const response = normalizeAdminResponse(
       await this.commandArgs(
@@ -165,6 +168,9 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
     return arrayResponse(response);
   }
 
+  /**
+   * @deprecated Legacy Elixir-only `FERRICSTORE.TELEMETRY FLOW_HISTORY` command; unsupported on ferricstore2 and embedded nodes. Use {@link history} (`FLOW.HISTORY`) instead.
+   */
   async flowHistory(id: string, attrs: ManagementPairs = {}): Promise<unknown[]> {
     const response = normalizeAdminResponse(
       await this.commandArgs(

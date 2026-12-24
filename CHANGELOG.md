@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Deprecated
+
+- Deprecated legacy `FERRICSTORE.TELEMETRY` helpers `client.flowQuery()` and
+  `client.flowHistory()` (legacy Elixir-only commands unsupported on
+  `ferricstore2` and embedded nodes). Use `query()` (`FLOW.QUERY` / FQL1),
+  `list()`, `search()`, `terminals()`, `failures()`, and `history()`
+  (`FLOW.HISTORY`) instead.
+
 ## [0.22.0] - 2026-12-23
 
 ### Added
