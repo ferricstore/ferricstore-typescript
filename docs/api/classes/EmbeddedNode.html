@@ -11,15 +11,22 @@
 <li><a href="" aria-current="page">EmbeddedNode</a></li></ul>
 <h1>Class EmbeddedNode</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>A <code>ferricstore2</code> node this process runs as a child, on a free port of
-127.0.0.1, for a client to connect to. Its data lives in <code>dataDir</code> and
-survives restarts. The node stops with <a href="#stop" class="tsd-kind-method">stop</a>, and with this process
-however it ends: the node stops once its standard input, a pipe from this
-process, closes, which the operating system does on a crash or <code>kill -9</code>
-too, so it never keeps holding <code>dataDir</code> (ferricstore2 0.1.1 or newer).</p>
-</div></section><aside class="tsd-sources">
+<div class="tsd-comment tsd-typography"><p>A <code>ferricstore2</code> node this process runs as a child, on a free port of 127.0.0.1, for a client to
+connect to. Its data lives in <code>dataDir</code> and survives restarts. The node stops with <a href="#stop" class="tsd-kind-method">stop</a>,
+and with this process however it ends: the node stops once its standard input, a pipe from this
+process, closes, which the operating system does on a crash or <code>kill -9</code> too, so it never keeps
+holding <code>dataDir</code> (ferricstore2 0.1.1 or newer).</p>
+<p>Use <a href="FerricStoreClient.html#embedded" class="tsd-kind-method">FerricStoreClient.embedded</a> when one client is enough. Start the node yourself when
+several clients or processes shall share it. ferricstore2 has Flows, but no key-value commands.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-two-clients-with-one-node">Example: Two clients with one node<a href="#example-two-clients-with-one-node" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">node</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">EmbeddedNode</span><span class="hl-1">.</span><span class="hl-0">start</span><span class="hl-1">({ </span><span class="hl-4">dataDir:</span><span class="hl-1"> </span><span class="hl-2">&quot;./data&quot;</span><span class="hl-1"> });</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">producer</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">FerricStoreClient</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-4">node</span><span class="hl-1">.</span><span class="hl-4">url</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">consumer</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">FerricStoreClient</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-4">node</span><span class="hl-1">.</span><span class="hl-4">url</span><span class="hl-1">);</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-8">Promise</span><span class="hl-1">.</span><span class="hl-0">all</span><span class="hl-1">([</span><span class="hl-4">producer</span><span class="hl-1">.</span><span class="hl-0">close</span><span class="hl-1">(), </span><span class="hl-4">consumer</span><span class="hl-1">.</span><span class="hl-0">close</span><span class="hl-1">()]);</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">node</span><span class="hl-1">.</span><span class="hl-0">stop</span><span class="hl-1">();</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L58">src/embedded-node.ts:58</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L80">src/embedded-node.ts:80</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -49,19 +56,21 @@ too, so it never keeps holding <code>dataDir</code> (ferricstore2 0.1.1 or newer
 <div class="tsd-comment tsd-typography"><p>Resolves with the node's exit code once it has exited.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L62">src/embedded-node.ts:62</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L84">src/embedded-node.ts:84</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="port"><code class="tsd-tag">Readonly</code><span>port</span><a href="#port" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">port</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">port</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>The port on 127.0.0.1 the node listens on. It is a free one, different at each start.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L66">src/embedded-node.ts:66</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L89">src/embedded-node.ts:89</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="url"><code class="tsd-tag">Readonly</code><span>url</span><a href="#url" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">url</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The URL a client connects to.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L60">src/embedded-node.ts:60</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L82">src/embedded-node.ts:82</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="accessors-1">Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -75,7 +84,7 @@ too, so it never keeps holding <code>dataDir</code> (ferricstore2 0.1.1 or newer
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L75">src/embedded-node.ts:75</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L98">src/embedded-node.ts:98</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -85,12 +94,21 @@ too, so it never keeps holding <code>dataDir</code> (ferricstore2 0.1.1 or newer
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="stop-1"><span class="tsd-kind-call-signature">stop</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#stop-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Stops the node: closes its input, which a node stops on cleanly; then
-SIGTERM, and SIGKILL after the stop timeout. Safe to call twice.</p>
+<div class="tsd-comment tsd-typography"><p>Stops the node: closes its input, which a node stops on cleanly; then SIGTERM, and SIGKILL
+after the stop timeout. Safe to call twice.</p>
+<p>Close the clients first. Everything the node confirmed is on disk and there again at the next
+start.</p>
 </div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves when the node has ended.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-after-the-clients">Example: After the clients<a href="#example-after-the-clients" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">node</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">EmbeddedNode</span><span class="hl-1">.</span><span class="hl-0">start</span><span class="hl-1">({ </span><span class="hl-4">dataDir:</span><span class="hl-1"> </span><span class="hl-2">&quot;./data&quot;</span><span class="hl-1"> });</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">node</span><span class="hl-1">.</span><span class="hl-0">stop</span><span class="hl-1">();</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L131">src/embedded-node.ts:131</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L183">src/embedded-node.ts:183</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="start"><code class="tsd-tag">Static</code><span>start</span><a href="#start" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -102,10 +120,26 @@ SIGTERM, and SIGKILL after the stop timeout. Safe to call twice.</p>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/EmbeddedNodeOptions.html" class="tsd-signature-type tsd-kind-interface">EmbeddedNodeOptions</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="" class="tsd-signature-type tsd-kind-class">EmbeddedNode</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/EmbeddedNodeOptions.html" class="tsd-signature-type tsd-kind-interface">EmbeddedNodeOptions</a></span>
+<div class="tsd-comment tsd-typography"><p>The data directory, and how to find and start the program.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="" class="tsd-signature-type tsd-kind-class">EmbeddedNode</a><span class="tsd-signature-symbol">&gt;</span></h4><p>The running node.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>RangeError</code> when <code>maxInFlightBytes</code> is out of range.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>Error</code> when the program is not installed, or the node ends or does not listen in time,
+for example because another node uses the directory. The message holds the node's own output.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-in-a-test-with-a-directory-of-its-own">Example: In a test, with a directory of its own<a href="#example-in-a-test-with-a-directory-of-its-own" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">mkdtemp</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;node:fs/promises&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">tmpdir</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;node:os&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">join</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;node:path&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">node</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">EmbeddedNode</span><span class="hl-1">.</span><span class="hl-0">start</span><span class="hl-1">({ </span><span class="hl-4">dataDir:</span><span class="hl-1"> </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">mkdtemp</span><span class="hl-1">(</span><span class="hl-0">join</span><span class="hl-1">(</span><span class="hl-0">tmpdir</span><span class="hl-1">(), </span><span class="hl-2">&quot;ferricstore-&quot;</span><span class="hl-1">)) });</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">client</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">FerricStoreClient</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-4">node</span><span class="hl-1">.</span><span class="hl-4">url</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L80">src/embedded-node.ts:80</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/embedded-node.ts#L121">src/embedded-node.ts:121</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

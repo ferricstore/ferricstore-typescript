@@ -11,10 +11,17 @@
 <li><a href="" aria-current="page">PreferredPartitions</a></li></ul>
 <h1>Type Alias PreferredPartitions</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">PreferredPartitions</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span> <span class="tsd-signature-symbol">|</span> (<span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span>)</div>
-<div class="tsd-comment tsd-typography"><p>What a worker prefers: a fixed list, or a function it asks before each claim.</p>
-</div><aside class="tsd-sources">
+<div class="tsd-comment tsd-typography"><p>The partitions a worker takes from first: a list, best first, or a function that is asked before
+each claim.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-prefer-the-customers-whose-data-is-in-memory">Example: Prefer the customers whose data is in memory<a href="#example-prefer-the-customers-whose-data-is-in-memory" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">cache</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">Map</span><span class="hl-1">&lt;</span><span class="hl-8">string</span><span class="hl-1">, </span><span class="hl-8">unknown</span><span class="hl-1">&gt;([[</span><span class="hl-2">&quot;customer-42&quot;</span><span class="hl-1">, {}]]);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-0">preferPartitions</span><span class="hl-1">: </span><span class="hl-8">PreferredPartitions</span><span class="hl-1"> = () </span><span class="hl-5">=&gt;</span><span class="hl-1"> [...</span><span class="hl-4">cache</span><span class="hl-1">.</span><span class="hl-0">keys</span><span class="hl-1">()].</span><span class="hl-0">slice</span><span class="hl-1">(</span><span class="hl-10">0</span><span class="hl-1">, </span><span class="hl-10">16</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">worker</span><span class="hl-1"> = </span><span class="hl-4">queue</span><span class="hl-1">.</span><span class="hl-0">worker</span><span class="hl-1">({ </span><span class="hl-4">partitionKey:</span><span class="hl-1"> </span><span class="hl-2">&quot;ANY&quot;</span><span class="hl-1">, </span><span class="hl-4">preferPartitions</span><span class="hl-1"> });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/claim-preference.ts#L5">src/claim-preference.ts:5</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/claim-preference.ts#L15">src/claim-preference.ts:15</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

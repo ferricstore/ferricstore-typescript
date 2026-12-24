@@ -25,6 +25,26 @@ import { compactResponseOpcodeSupports } from "./native-negotiation.js";
 import { nativeStartupPayload } from "./native-startup-payload.js";
 import { withFlowQueryDeadline } from "./flow-query-deadline.js";
 import { encodeNativeRequest, prepareNativeCommand } from "./native-command-preparation.js";
+/**
+ * One native connection to one server, without reconnecting.
+ *
+ * {@link FerricStoreClient.fromUrl} makes and renews these for you. Use it directly when you need a
+ * single fixed connection: for push subscriptions, transactions with `MULTI` and `EXEC`, or to
+ * listen to a channel.
+ *
+ * @example A transaction on one connection
+ * ```ts
+ * const connection = await NativeAdapter.fromUrl("ferric://127.0.0.1:6388");
+ * try {
+ *   await connection.executeCommand("MULTI");
+ *   await connection.executeCommand("DECR", "stock:book-7");
+ *   await connection.executeCommand("INCR", "sold:book-7");
+ *   await connection.executeCommand("EXEC");
+ * } finally {
+ *   await connection.close();
+ * }
+ * ```
+ */
 export class NativeAdapter implements CommandExecutor {
   private readonly socket: net.Socket | tls.TLSSocket;
   private readonly pending = new Map<bigint, PendingRequest>();
@@ -120,6 +140,26 @@ export class NativeAdapter implements CommandExecutor {
     this.socket.on("drain", () => this.writeQueue.flush());
   }
 
+  /**
+   * Connects to one server and signs in.
+   *
+   * @param url - `ferric://` or, with TLS, `ferrics://`, with host and port. Ports 6388 and 6389
+   *   when left out.
+   * @param options - Signing in, time limits, buffers and TLS.
+   * @returns The connection, ready for commands.
+   * @throws An error when the server cannot be reached or refuses the user.
+   * @throws `TypeError` for an option that only {@link FerricStoreClient.fromUrl} takes, such as
+   *   `haRouting`.
+   *
+   * @example Connect with a client certificate
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * const connection = await NativeAdapter.fromUrl("ferrics://store.example.com:6389", {
+   *   tlsOptions: { ca: await readFile("ca.pem"), cert: await readFile("client.pem"), key: await readFile("client.key") }
+   * });
+   * ```
+   */
   static async fromUrl(url: string, options: NativeAdapterOptions = {}): Promise<NativeAdapter> {
     return await bootstrapNativeAdapter(url, options, (args) => {
       const adapter = new NativeAdapter(...args);
@@ -141,6 +181,20 @@ export class NativeAdapter implements CommandExecutor {
     return this.closed || this.draining;
   }
 
+  /**
+   * Sends one command on this connection.
+   *
+   * @param args - The command name and its arguments.
+   * @returns The answer, undecoded.
+   * @throws {@link ConnectionClosedError} when the connection is gone. This adapter does not
+   *   reconnect.
+   *
+   * @example Sign in as another user on a fixed connection
+   * ```ts
+   * const connection = await NativeAdapter.fromUrl("ferric://127.0.0.1:6388");
+   * await connection.executeCommand("AUTH", "reporting", process.env.REPORTING_PASSWORD ?? "");
+   * ```
+   */
   async executeCommand(...args: CommandArgument[]): Promise<unknown> {
     return await this.executeCommandArgs(args);
   }
@@ -159,14 +213,64 @@ export class NativeAdapter implements CommandExecutor {
     );
   }
 
+  /**
+   * Sends a command that is already in the form of the native protocol. For work on the SDK itself.
+   *
+   * @param command - The message type and its content.
+   * @param laneId - The lane to use. Left out: one is chosen.
+   * @returns The answer, undecoded.
+   * @throws {@link ConnectionClosedError} when the connection is gone.
+   *
+   * @example A ping by its number
+   * ```ts
+   * const connection = await NativeAdapter.fromUrl("ferric://127.0.0.1:6388");
+   * await connection.executeProtocolCommand({ opcode: COMMAND_OPCODES.PING, payload: {} });
+   * ```
+   */
   async executeProtocolCommand(command: ProtocolCommand, laneId?: number): Promise<unknown> {
     return await this.request(laneId == null ? command : { ...command, laneId });
   }
 
+  /**
+   * Tells whether the server can push due Flows to this connection.
+   *
+   * @returns `true` when {@link openFlowPushSubscription} will work.
+   *
+   * @example Fall back to claiming
+   * ```ts
+   * const connection = await NativeAdapter.fromUrl("ferric://127.0.0.1:6388");
+   * if (!connection.supportsFlowPushDelivery()) console.log("claim with claimDue instead");
+   * ```
+   */
   supportsFlowPushDelivery(): boolean {
     return compactResponseOpcodeSupports(this.capabilities.compactResponseOpcodes, "flow_push_batch_v1", OPCODES.flowPushBatch);
   }
 
+  /**
+   * Asks the server to send due Flows to this connection as soon as there are any.
+   *
+   * A worker that claims asks again and again; here the server sends each Flow when it becomes due.
+   * The server never sends more than you gave credits for. Pushed Flows are claimed: you hold their
+   * lease and must complete, retry or fail them.
+   *
+   * @param options - What to claim, and how much at once.
+   * @returns The subscription.
+   * @throws {@link FerricStoreError} when the server has no push delivery.
+   *
+   * @example Receive e-mail jobs, ten at a time
+   * ```ts
+   * const connection = await NativeAdapter.fromUrl("ferric://127.0.0.1:6388");
+   * const jobs = await connection.openFlowPushSubscription({
+   *   claimCommand: ["FLOW.CLAIM_DUE", "email", "STATE", "queued", "WORKER", "mailer-1", "LEASE_MS", 30_000, "LIMIT", 10, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"],
+   *   initialCredits: 10,
+   *   maxBatch: 10
+   * });
+   * for await (const batch of jobs) {
+   *   console.log(`${batch.length} jobs`);
+   *   await jobs.grantCredits(batch.length); // ask for as many again
+   * }
+   * ```
+   */
   async openFlowPushSubscription(options: OpenFlowPushOptions): Promise<FlowPushSubscription> {
     if (!this.supportsFlowPushDelivery()) throw new FerricStoreError("server does not support flow_push_batch_v1");
     return await this.pushRegistry.open(
@@ -176,6 +280,20 @@ export class NativeAdapter implements CommandExecutor {
     );
   }
 
+  /**
+   * Sends many commands together on this connection.
+   *
+   * @param commands - The commands.
+   * @param options - How failures are reported.
+   * @returns One answer per command, in the same order.
+   * @throws {@link FerricStoreError} for the first failure, unless `throwOnItemError` is `false`.
+   *
+   * @example Two reads in one trip
+   * ```ts
+   * const connection = await NativeAdapter.fromUrl("ferric://127.0.0.1:6388");
+   * console.log(await connection.executePipeline([["GET", "price:7"], ["GET", "stock:7"]]));
+   * ```
+   */
   async executePipeline(commands: readonly Command[], options: ExecutePipelineOptions = {}): Promise<unknown[]> {
     return await this.executePipelineOnLane(commands, undefined, options);
   }
@@ -208,6 +326,21 @@ export class NativeAdapter implements CommandExecutor {
       this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish);
   }
 
+  /**
+   * Closes the connection. Requests without an answer fail with {@link ConnectionClosedError}.
+   *
+   * @returns A promise that resolves when it is closed.
+   *
+   * @example Always close it
+   * ```ts
+   * const connection = await NativeAdapter.fromUrl("ferric://127.0.0.1:6388");
+   * try {
+   *   await connection.executeCommand("PING");
+   * } finally {
+   *   await connection.close();
+   * }
+   * ```
+   */
   async close(): Promise<void> {
     if (this.closed) return;
     this.failAll(new FerricStoreError("FerricStore connection closed"), true);

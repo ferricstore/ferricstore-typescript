@@ -10,9 +10,23 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">ScheduleOverlapPolicy</a></li></ul>
 <h1>Type Alias ScheduleOverlapPolicy</h1></div>
-<div class="tsd-signature"><span class="tsd-kind-type-alias">ScheduleOverlapPolicy</span><span class="tsd-signature-symbol">:</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;allow&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;skip&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;queue_after_previous&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;fail_schedule&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-type-alias">ScheduleOverlapPolicy</span><span class="tsd-signature-symbol">:</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;allow&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;skip&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;queue_after_previous&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;fail_schedule&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>What a schedule does when it is time again and the Flow it made last has not ended yet.</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-admin-options.ts#L10">src/client-admin-options.ts:10</a></li></ul></aside></div>
+<li><code>&quot;allow&quot;</code>, the default: make the next one all the same.</li>
+<li><code>&quot;skip&quot;</code>: leave this time out.</li>
+<li><code>&quot;queue_after_previous&quot;</code>: make it once the last one has ended.</li>
+<li><code>&quot;fail_schedule&quot;</code>: stop the schedule in the state <code>failed</code>, for a person to look at.</li>
+</ul>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-never-run-two-backups-at-once">Example: Never run two backups at once<a href="#example-never-run-two-backups-at-once" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">overlapPolicy</span><span class="hl-1">: </span><span class="hl-8">ScheduleOverlapPolicy</span><span class="hl-1"> = </span><span class="hl-2">&quot;skip&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">scheduleCreate</span><span class="hl-1">(</span><span class="hl-2">&quot;backup&quot;</span><span class="hl-1">, { </span><span class="hl-4">cron:</span><span class="hl-1"> </span><span class="hl-2">&quot;0 2 * * *&quot;</span><span class="hl-1">, </span><span class="hl-4">overlapPolicy</span><span class="hl-1">, </span><span class="hl-4">target:</span><span class="hl-1"> { </span><span class="hl-4">type:</span><span class="hl-1"> </span><span class="hl-2">&quot;backup&quot;</span><span class="hl-1"> } });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-admin-options.ts#L69">src/client-admin-options.ts:69</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

@@ -20,10 +20,42 @@ interface HTTPResult {
   readonly value?: unknown;
 }
 
+/**
+ * Sends commands over HTTP or HTTPS. {@link FerricStoreClient.fromUrl} makes one for an `http…`
+ * URL.
+ *
+ * Use HTTP where a lasting connection is awkward: behind a web proxy, or in functions that live for
+ * one request. The native protocol is faster and has transactions and subscriptions, which HTTP has
+ * not.
+ *
+ * @example Build a client on it yourself
+ * ```ts
+ * const adapter = await HTTPAdapter.fromUrl("http://127.0.0.1:8080", { timeoutMs: 5_000 });
+ * const client = new FerricStoreClient(adapter, { codec: new JsonCodec() });
+ * await client.close(); // also closes the adapter
+ * ```
+ */
 export class HTTPAdapter implements CommandExecutor {
   readonly #config: HTTPAdapterConfig;
   readonly #transport: HTTPTransport;
 
+  /**
+   * Checks the URL and the options and makes the adapter. It does not connect yet; the first
+   * command does.
+   *
+   * @param url - `http://` or `https://`, without user name, query or fragment. A path is kept in
+   *   front of `/v1/commands`.
+   * @param options - Signing in, limits and TLS.
+   * @returns The adapter.
+   * @throws `TypeError` for another scheme, a password over plain HTTP, or an option out of range.
+   *
+   * @example Check that the server can be reached
+   * ```ts
+   * const adapter = await HTTPAdapter.fromUrl("http://127.0.0.1:8080");
+   * console.log(String(await adapter.executeCommand("PING")));
+   * await adapter.close();
+   * ```
+   */
   static async fromUrl(url: string, options: HTTPAdapterOptions = {}): Promise<HTTPAdapter> {
     return new HTTPAdapter(normalizeHTTPOptions(url, options));
   }
@@ -33,6 +65,20 @@ export class HTTPAdapter implements CommandExecutor {
     this.#transport = new HTTPTransport(config);
   }
 
+  /**
+   * Sends one command as one HTTP request.
+   *
+   * @param args - The command name and its arguments.
+   * @returns The server's answer.
+   * @throws {@link HTTPTransportError} when the request fails, {@link InvalidCommandError} for a
+   *   command HTTP cannot carry.
+   *
+   * @example Read one value
+   * ```ts
+   * const adapter = await HTTPAdapter.fromUrl("http://127.0.0.1:8080");
+   * console.log(await adapter.executeCommand("GET", "price:book-7"));
+   * ```
+   */
   async executeCommand(...args: CommandArgument[]): Promise<unknown> {
     return await this.executeCommandArgs(args);
   }
@@ -44,6 +90,21 @@ export class HTTPAdapter implements CommandExecutor {
     return result.value;
   }
 
+  /**
+   * Sends many commands in one HTTP request. The server runs them in order.
+   *
+   * @param commands - The commands, at most `maxBatchItems`.
+   * @param options - `throwOnItemError: false` returns failures instead of throwing the first.
+   * @returns One answer per command, in the same order.
+   * @throws {@link HTTPTransportError} when the request as a whole fails or is too large.
+   *
+   * @example Two reads in one request
+   * ```ts
+   * const adapter = await HTTPAdapter.fromUrl("http://127.0.0.1:8080");
+   * const [price, stock] = await adapter.executePipeline([["GET", "price:7"], ["GET", "stock:7"]]);
+   * console.log(price, stock);
+   * ```
+   */
   async executePipeline(
     commands: readonly Command[],
     options: ExecutePipelineOptions = {}
@@ -64,6 +125,17 @@ export class HTTPAdapter implements CommandExecutor {
     return await this.executePipeline(commands, options);
   }
 
+  /**
+   * Closes the connections and stops the requests that are still open.
+   *
+   * @returns A promise that resolves when everything is closed.
+   *
+   * @example When you made the adapter yourself
+   * ```ts
+   * const adapter = await HTTPAdapter.fromUrl("http://127.0.0.1:8080");
+   * await adapter.close();
+   * ```
+   */
   async close(): Promise<void> {
     await this.#transport.close();
   }

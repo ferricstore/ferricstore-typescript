@@ -10,9 +10,20 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">WorkerProfile</a></li></ul>
 <h1>Type Alias WorkerProfile</h1></div>
-<div class="tsd-signature"><span class="tsd-kind-type-alias">WorkerProfile</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;latency&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;throughput&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-type-alias">WorkerProfile</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;latency&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;throughput&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>A set of worker defaults: <code>&quot;latency&quot;</code>, the default, for work that should start at once, or
+<code>&quot;throughput&quot;</code> for as many small jobs per second as possible.</p>
+<p><code>&quot;throughput&quot;</code> claims 500 at a time, leaves the payload out, and finishes jobs in up to 8
+requests at once. What you set yourself wins.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-empty-a-large-queue-of-tiny-jobs">Example: Empty a large queue of tiny jobs<a href="#example-empty-a-large-queue-of-tiny-jobs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">profile</span><span class="hl-1">: </span><span class="hl-8">WorkerProfile</span><span class="hl-1"> = </span><span class="hl-2">&quot;throughput&quot;</span><span class="hl-1">;</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">worker</span><span class="hl-1"> = </span><span class="hl-4">queue</span><span class="hl-1">.</span><span class="hl-0">worker</span><span class="hl-1">({ </span><span class="hl-4">profile</span><span class="hl-1">, </span><span class="hl-4">concurrency:</span><span class="hl-1"> </span><span class="hl-10">50</span><span class="hl-1"> });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/worker-types.ts#L5">src/worker-types.ts:5</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/worker-types.ts#L39">src/worker-types.ts:39</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

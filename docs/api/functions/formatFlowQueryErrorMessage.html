@@ -15,17 +15,26 @@
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="formatflowqueryerrormessage"><span class="tsd-kind-call-signature">formatFlowQueryErrorMessage</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/FlowQueryErrorFormatOptions.html" class="tsd-signature-type tsd-kind-interface">FlowQueryErrorFormatOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><a href="#formatflowqueryerrormessage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Formats a <code>FLOW.QUERY</code> diagnostic into a human-readable error message that
-preserves the server <code>message</code> as a prefix while surfacing <code>code</code>, source
-<code>position</code>, <code>detail</code>, and <code>hint</code> when present.</p>
+<div class="tsd-comment tsd-typography"><p>Puts the parts of a query error into one line for a log or a screen.</p>
+<p><a href="../classes/FlowQueryError.html" class="tsd-kind-class">FlowQueryError</a> has done this already in its <code>message</code>; use it for errors you have stored
+in parts.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/FlowQueryErrorFormatOptions.html" class="tsd-signature-type tsd-kind-interface">FlowQueryErrorFormatOptions</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/FlowQueryErrorFormatOptions.html" class="tsd-signature-type tsd-kind-interface">FlowQueryErrorFormatOptions</a></span>
+<div class="tsd-comment tsd-typography"><p>The parts. Only <code>code</code> and <code>message</code> are required.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><p>The message, then code, position, detail and hint as far as they are given.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-one-line">Example: One line<a href="#example-one-line" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-0">formatFlowQueryErrorMessage</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-4">code:</span><span class="hl-1"> </span><span class="hl-2">&quot;invalid_syntax&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-4">message:</span><span class="hl-1"> </span><span class="hl-2">&quot;query is not valid&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-4">position:</span><span class="hl-1"> { </span><span class="hl-4">byte:</span><span class="hl-1"> </span><span class="hl-10">11</span><span class="hl-1">, </span><span class="hl-4">line:</span><span class="hl-1"> </span><span class="hl-10">1</span><span class="hl-1">, </span><span class="hl-4">column:</span><span class="hl-1"> </span><span class="hl-10">11</span><span class="hl-1"> },</span><br/><span class="hl-1">  </span><span class="hl-4">hint:</span><span class="hl-1"> </span><span class="hl-2">&quot;did you mean WHERE?&quot;</span><br/><span class="hl-1">}));</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L76">src/flow-query-types.ts:76</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L299">src/flow-query-types.ts:299</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

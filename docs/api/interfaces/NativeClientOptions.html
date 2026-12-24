@@ -12,7 +12,13 @@
 <h1>Interface NativeClientOptions</h1></div>
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Options accepted by FerricStoreClient.fromUrl(s), including client-side HA and reconnect policy.</p>
-</div></section>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-follow-a-cluster-from-one-known-node-and-retry-longer">Example: Follow a cluster from one known node, and retry longer<a href="#example-follow-a-cluster-from-one-known-node-and-retry-longer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">client</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">FerricStoreClient</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferric://fs0.example.com:6388&quot;</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-4">nativeOptions:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-4">haRouting:</span><span class="hl-1"> </span><span class="hl-5">true</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-4">seeds:</span><span class="hl-1"> [</span><span class="hl-2">&quot;ferric://fs1.example.com:6388&quot;</span><span class="hl-1">],</span><br/><span class="hl-1">    </span><span class="hl-4">autoReconnect:</span><span class="hl-1"> { </span><span class="hl-4">maxRetries:</span><span class="hl-1"> </span><span class="hl-10">5</span><span class="hl-1"> }</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">});</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">NativeClientOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#autoreconnect">autoReconnect</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="ReconnectOptions.html" class="tsd-signature-type tsd-kind-interface">ReconnectOptions</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#clientname">clientName</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#connecttimeoutms">connectTimeoutMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#endpointpolicy">endpointPolicy</a><span class="tsd-signature-symbol">?:</span> <a href="../types/EndpointPolicy.html" class="tsd-signature-type tsd-kind-type-alias">EndpointPolicy</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#endpointvalidator">endpointValidator</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">endpoint</span><span class="tsd-signature-symbol">:</span> <a href="RoutingEndpoint.html" class="tsd-signature-type tsd-kind-interface">RoutingEndpoint</a><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#events">events</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#harouting">haRouting</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#heartbeatintervalms">heartbeatIntervalMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#keepalive">keepAlive</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#keepaliveinitialdelayms">keepAliveInitialDelayMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxchunkbytes">maxChunkBytes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxchunkframes">maxChunkFrames</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxframebytes">maxFrameBytes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxpendingcontrolrequests">maxPendingControlRequests</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxqueuedrequests">maxQueuedRequests</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxqueuedwritebytes">maxQueuedWriteBytes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxresponsebytes">maxResponseBytes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#onevent">onEvent</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">event</span><span class="tsd-signature-symbol">:</span> <a href="NativeProtocolEvent.html" class="tsd-signature-type tsd-kind-interface">NativeProtocolEvent</a><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#password">password</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#protocollanes">protocolLanes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#seeds">seeds</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#signal">signal</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">AbortSignal</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#timeoutms">timeoutMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tlsoptions">tlsOptions</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ConnectionOptions</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#topologyconcurrency">topologyConcurrency</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#trustedhosts">trustedHosts</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#username">username</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#warmconnections">warmConnections</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel tsd-hierarchy" data-refl="215">
 <h4>Hierarchy (<a href="../hierarchy.html#NativeClientOptions">View Summary</a>)</h4>
@@ -21,7 +27,7 @@
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">NativeClientOptions</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L86">src/adapter-types.ts:86</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L324">src/adapter-types.ts:324</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -63,197 +69,250 @@
 <section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="autoreconnect"><code class="tsd-tag">Optional</code><span>auto<wbr/>Reconnect</span><a href="#autoreconnect" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">autoReconnect</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="ReconnectOptions.html" class="tsd-signature-type tsd-kind-interface">ReconnectOptions</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">autoReconnect</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="ReconnectOptions.html" class="tsd-signature-type tsd-kind-interface">ReconnectOptions</a></div>
+<div class="tsd-comment tsd-typography"><p>Whether to connect again after the connection is lost, or how. <code>true</code> by default. The option
+<code>reconnect</code> of the client goes before it.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L87">src/adapter-types.ts:87</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L329">src/adapter-types.ts:329</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clientname"><code class="tsd-tag">Optional</code><span>client<wbr/>Name</span><a href="#clientname" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">clientName</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">clientName</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>The name an operator sees for this connection. <code>ferricstore-typescript</code> by default.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#clientname">clientName</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L38">src/adapter-types.ts:38</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L195">src/adapter-types.ts:195</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="connecttimeoutms"><code class="tsd-tag">Optional</code><span>connect<wbr/>Timeout<wbr/>Ms</span><a href="#connecttimeoutms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">connectTimeoutMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">connectTimeoutMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How long connecting may take, in milliseconds. Left out: the same as <code>timeoutMs</code>.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#connecttimeoutms">connectTimeoutMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L39">src/adapter-types.ts:39</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L197">src/adapter-types.ts:197</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="endpointpolicy"><code class="tsd-tag">Optional</code><span>endpoint<wbr/>Policy</span><a href="#endpointpolicy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">endpointPolicy</span><span class="tsd-signature-symbol">?:</span> <a href="../types/EndpointPolicy.html" class="tsd-signature-type tsd-kind-type-alias">EndpointPolicy</a></div>
-<div class="tsd-comment tsd-typography"><p>Learned endpoint trust policy; defaults to exact seeds plus <code>trustedHosts</code>.</p>
+<div class="tsd-comment tsd-typography"><p>Which learned nodes to trust, <code>&quot;seed_hosts&quot;</code> by default; see <a href="../types/EndpointPolicy.html" class="tsd-kind-type-alias">EndpointPolicy</a>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#endpointpolicy">endpointPolicy</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L76">src/adapter-types.ts:76</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L286">src/adapter-types.ts:286</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="endpointvalidator"><code class="tsd-tag">Optional</code><span>endpoint<wbr/>Validator</span><a href="#endpointvalidator" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">endpointValidator</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">endpoint</span><span class="tsd-signature-symbol">:</span> <a href="RoutingEndpoint.html" class="tsd-signature-type tsd-kind-interface">RoutingEndpoint</a><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">void</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">endpointValidator</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">endpoint</span><span class="tsd-signature-symbol">:</span> <a href="RoutingEndpoint.html" class="tsd-signature-type tsd-kind-interface">RoutingEndpoint</a><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">void</span></div>
+<div class="tsd-comment tsd-typography"><p>Your own check for each learned node. Return <code>false</code> to refuse it. It can only narrow the
+policy, not widen it.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-accept-only-the-usual-port">Example: Accept only the usual port<a href="#example-accept-only-the-usual-port" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">client</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">FerricStoreClient</span><span class="hl-1">.</span><span class="hl-0">fromUrls</span><span class="hl-1">([</span><span class="hl-2">&quot;ferric://10.0.0.1:6388&quot;</span><span class="hl-1">], {</span><br/><span class="hl-1">  </span><span class="hl-4">nativeOptions:</span><span class="hl-1"> { </span><span class="hl-4">endpointPolicy:</span><span class="hl-1"> </span><span class="hl-2">&quot;any&quot;</span><span class="hl-1">, </span><span class="hl-0">endpointValidator</span><span class="hl-4">:</span><span class="hl-1"> (</span><span class="hl-4">endpoint</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">endpoint</span><span class="hl-1">.</span><span class="hl-4">nativePort</span><span class="hl-1"> === </span><span class="hl-10">6388</span><span class="hl-1"> }</span><br/><span class="hl-1">});</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#endpointvalidator">endpointValidator</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L77">src/adapter-types.ts:77</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L298">src/adapter-types.ts:298</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="events"><code class="tsd-tag">Optional</code><span>events</span><a href="#events" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">events</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
-<div class="tsd-comment tsd-typography"><p>Native management events requested during STARTUP.</p>
+<div class="tsd-comment tsd-typography"><p>Native management events requested during STARTUP: <code>GOAWAY</code>, <code>TOPOLOGY_CHANGED</code>,
+<code>BACKPRESSURE_CHANGED</code>, <code>AUTH_INVALIDATED</code> or <code>FLOW_WAKE</code>. FerricStore 0.12.26 refuses events
+on a connection that signs in with a password.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#events">events</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L64">src/adapter-types.ts:64</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L244">src/adapter-types.ts:244</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="harouting"><code class="tsd-tag">Optional</code><span>ha<wbr/>Routing</span><a href="#harouting" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">haRouting</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">haRouting</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
+<div class="tsd-comment tsd-typography"><p><code>true</code> makes <a href="../classes/FerricStoreClient.html#fromurl" class="tsd-kind-method">FerricStoreClient.fromUrl</a> follow a cluster: it learns the other nodes and
+sends each command to the node that holds its key. <code>false</code> by default;
+<a href="../classes/FerricStoreClient.html#fromurls" class="tsd-kind-method">FerricStoreClient.fromUrls</a> always does it. FerricStore 0.12.26 refuses such a client
+when it signs in with a password.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L88">src/adapter-types.ts:88</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L336">src/adapter-types.ts:336</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="heartbeatintervalms"><code class="tsd-tag">Optional</code><span>heartbeat<wbr/>Interval<wbr/>Ms</span><a href="#heartbeatintervalms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">heartbeatIntervalMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">heartbeatIntervalMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How often to check a quiet connection with a ping, in milliseconds. 60,000 by default; <code>0</code> or
+less switches it off. A check that fails closes the connection.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#heartbeatintervalms">heartbeatIntervalMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L42">src/adapter-types.ts:42</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L207">src/adapter-types.ts:207</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="keepalive"><code class="tsd-tag">Optional</code><span>keep<wbr/>Alive</span><a href="#keepalive" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">keepAlive</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">keepAlive</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
+<div class="tsd-comment tsd-typography"><p>Whether the operating system checks that the other side is still there (TCP keep-alive). <code>true</code>
+by default.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#keepalive">keepAlive</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L43">src/adapter-types.ts:43</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L212">src/adapter-types.ts:212</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="keepaliveinitialdelayms"><code class="tsd-tag">Optional</code><span>keep<wbr/>Alive<wbr/>Initial<wbr/>Delay<wbr/>Ms</span><a href="#keepaliveinitialdelayms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">keepAliveInitialDelayMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">keepAliveInitialDelayMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How long the connection must be quiet before the first of those checks, in milliseconds. 30,000
+by default.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#keepaliveinitialdelayms">keepAliveInitialDelayMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L44">src/adapter-types.ts:44</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L217">src/adapter-types.ts:217</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="maxchunkbytes"><code class="tsd-tag">Optional</code><span>max<wbr/>Chunk<wbr/>Bytes</span><a href="#maxchunkbytes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxChunkBytes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum source bytes buffered across chunked responses, including final assembly.</p>
+<div class="tsd-comment tsd-typography"><p>The most bytes held while a large answer arrives in pieces, 64 MiB by default.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#maxchunkbytes">maxChunkBytes</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L46">src/adapter-types.ts:46</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L219">src/adapter-types.ts:219</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="maxchunkframes"><code class="tsd-tag">Optional</code><span>max<wbr/>Chunk<wbr/>Frames</span><a href="#maxchunkframes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxChunkFrames</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum source frames buffered across chunked responses, including final assembly.</p>
+<div class="tsd-comment tsd-typography"><p>The most pieces held while large answers arrive, 65,536 by default.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#maxchunkframes">maxChunkFrames</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L48">src/adapter-types.ts:48</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L221">src/adapter-types.ts:221</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="maxframebytes"><code class="tsd-tag">Optional</code><span>max<wbr/>Frame<wbr/>Bytes</span><a href="#maxframebytes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxFrameBytes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum body bytes declared by any single native frame.</p>
+<div class="tsd-comment tsd-typography"><p>The largest single message in bytes, 16 MiB by default. The server may set a lower limit.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#maxframebytes">maxFrameBytes</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L50">src/adapter-types.ts:50</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L223">src/adapter-types.ts:223</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="maxpendingcontrolrequests"><code class="tsd-tag">Optional</code><span>max<wbr/>Pending<wbr/>Control<wbr/>Requests</span><a href="#maxpendingcontrolrequests" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxPendingControlRequests</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum correlated control requests awaiting responses on one native connection.</p>
+<div class="tsd-comment tsd-typography"><p>The most control requests waiting for an answer, 4,096 by default.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#maxpendingcontrolrequests">maxPendingControlRequests</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L54">src/adapter-types.ts:54</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L227">src/adapter-types.ts:227</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="maxqueuedrequests"><code class="tsd-tag">Optional</code><span>max<wbr/>Queued<wbr/>Requests</span><a href="#maxqueuedrequests" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxQueuedRequests</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum requests waiting locally for native flow-control credit.</p>
+<div class="tsd-comment tsd-typography"><p>The most requests that wait in this process while the server is busy, 65,536 by default. Past
+it a request fails with <a href="../classes/OverloadedError.html" class="tsd-kind-class">OverloadedError</a>; <code>0</code> never lets one wait.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#maxqueuedrequests">maxQueuedRequests</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L56">src/adapter-types.ts:56</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L232">src/adapter-types.ts:232</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="maxqueuedwritebytes"><code class="tsd-tag">Optional</code><span>max<wbr/>Queued<wbr/>Write<wbr/>Bytes</span><a href="#maxqueuedwritebytes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxQueuedWriteBytes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Encoded request bytes waiting locally behind socket backpressure (default
-64 MiB). Past it, a request waits for room before it is encoded, within its
-timeout; <code>0</code> rejects it at once with <code>OverloadedError</code> instead.</p>
+<div class="tsd-comment tsd-typography"><p>Encoded request bytes waiting locally behind socket backpressure (default 64 MiB). Past it, a
+request waits for room before it is encoded, within its timeout; <code>0</code> rejects it at once with
+<code>OverloadedError</code> instead.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#maxqueuedwritebytes">maxQueuedWriteBytes</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L62">src/adapter-types.ts:62</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L238">src/adapter-types.ts:238</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="maxresponsebytes"><code class="tsd-tag">Optional</code><span>max<wbr/>Response<wbr/>Bytes</span><a href="#maxresponsebytes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxResponseBytes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum decoded response body bytes, including all chunks.</p>
+<div class="tsd-comment tsd-typography"><p>The largest answer in bytes, 64 MiB by default. A larger one fails and closes the connection.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#maxresponsebytes">maxResponseBytes</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L52">src/adapter-types.ts:52</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L225">src/adapter-types.ts:225</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="onevent"><code class="tsd-tag">Optional</code><span>on<wbr/>Event</span><a href="#onevent" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">onEvent</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">event</span><span class="tsd-signature-symbol">:</span> <a href="NativeProtocolEvent.html" class="tsd-signature-type tsd-kind-interface">NativeProtocolEvent</a><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">unknown</span></div>
-<div class="tsd-comment tsd-typography"><p>Non-blocking callback for unsolicited native management frames.</p>
+<div class="tsd-comment tsd-typography"><p>Called with every event the server sends. Return quickly.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#onevent">onEvent</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L66">src/adapter-types.ts:66</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L246">src/adapter-types.ts:246</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="password"><code class="tsd-tag">Optional</code><span>password</span><a href="#password" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">password</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">password</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>The user's password. Left out: the one in the URL. Prefer this option to the URL, because URLs
+end up in logs.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#password">password</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L70">src/adapter-types.ts:70</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L263">src/adapter-types.ts:263</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="protocollanes"><code class="tsd-tag">Optional</code><span>protocol<wbr/>Lanes</span><a href="#protocollanes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">protocolLanes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">protocolLanes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Over how many lanes the requests of one connection are spread, 8 by default. Requests on
+different lanes do not wait for each other.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#protocollanes">protocolLanes</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L67">src/adapter-types.ts:67</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L251">src/adapter-types.ts:251</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="seeds"><code class="tsd-tag">Optional</code><span>seeds</span><a href="#seeds" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">seeds</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">seeds</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>More nodes to try when the first URL cannot be reached. Giving any switches cluster routing on.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L89">src/adapter-types.ts:89</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L338">src/adapter-types.ts:338</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="signal"><code class="tsd-tag">Optional</code><span>signal</span><a href="#signal" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">signal</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">AbortSignal</span></div>
-<div class="tsd-comment tsd-typography"><p>Cancels connection, STARTUP, or AUTH while the native adapter is being created.</p>
+<div class="tsd-comment tsd-typography"><p>Cancels connection, STARTUP, or AUTH while the native adapter is being created. It has no
+effect afterwards.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#signal">signal</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L41">src/adapter-types.ts:41</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L202">src/adapter-types.ts:202</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="timeoutms"><code class="tsd-tag">Optional</code><span>timeout<wbr/>Ms</span><a href="#timeoutms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">timeoutMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">timeoutMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How long to wait for an answer, in milliseconds. 30,000 by default. The waiting time of a
+blocking command is added. Afterwards <a href="../classes/RequestTimeoutError.html" class="tsd-kind-class">RequestTimeoutError</a> is thrown.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#timeoutms">timeoutMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L68">src/adapter-types.ts:68</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L256">src/adapter-types.ts:256</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="tlsoptions"><code class="tsd-tag">Optional</code><span>tls<wbr/>Options</span><a href="#tlsoptions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">tlsOptions</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ConnectionOptions</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">tlsOptions</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ConnectionOptions</span></div>
+<div class="tsd-comment tsd-typography"><p>Node.js TLS settings for a <code>ferrics://</code> URL, such as <code>ca</code> for your own certificate authority,
+or <code>cert</code> and <code>key</code> when the server asks for a client certificate.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#tlsoptions">tlsOptions</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L71">src/adapter-types.ts:71</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L268">src/adapter-types.ts:268</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="topologyconcurrency"><code class="tsd-tag">Optional</code><span>topology<wbr/>Concurrency</span><a href="#topologyconcurrency" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">topologyConcurrency</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum concurrent per-route fan-out operations; defaults to 16.</p>
+<div class="tsd-comment tsd-typography"><p>How many nodes to talk to at the same time for one call that needs several, 16 by default.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#topologyconcurrency">topologyConcurrency</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L81">src/adapter-types.ts:81</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L302">src/adapter-types.ts:302</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="trustedhosts"><code class="tsd-tag">Optional</code><span>trusted<wbr/>Hosts</span><a href="#trustedhosts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">trustedHosts</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
-<div class="tsd-comment tsd-typography"><p>Additional learned hosts allowed by the default <code>seed_hosts</code> policy.</p>
+<div class="tsd-comment tsd-typography"><p>Host names to trust besides the ones you connect to.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#trustedhosts">trustedHosts</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L79">src/adapter-types.ts:79</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L300">src/adapter-types.ts:300</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="username"><code class="tsd-tag">Optional</code><span>username</span><a href="#username" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">username</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">username</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>The user to sign in as. Left out: the one in the URL, or <code>default</code> when there is a password.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#username">username</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L69">src/adapter-types.ts:69</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L258">src/adapter-types.ts:258</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="warmconnections"><code class="tsd-tag">Optional</code><span>warm<wbr/>Connections</span><a href="#warmconnections" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">warmConnections</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">warmConnections</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
+<div class="tsd-comment tsd-typography"><p><code>true</code> connects to every node at the start, so the first command to each does not wait. <code>false</code>
+by default: a node is connected when it is first needed.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="TopologyNativeAdapterOptions.html">TopologyNativeAdapterOptions</a>.<a href="TopologyNativeAdapterOptions.html#warmconnections">warmConnections</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L82">src/adapter-types.ts:82</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/adapter-types.ts#L307">src/adapter-types.ts:307</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

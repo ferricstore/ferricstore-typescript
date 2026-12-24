@@ -11,6 +11,15 @@
 <li><a href="../modules/langgraph.html">langgraph</a></li>
 <li><a href="" aria-current="page">FerricStoreSaverOptions</a></li></ul>
 <h1>Interface FerricStoreSaverOptions</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>Where a <a href="../classes/langgraph.FerricStoreSaver.html" class="tsd-kind-class">FerricStoreSaver</a> keeps its checkpoints, and how it writes them.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-apart-from-the-test-system">Example: Apart from the test system<a href="#example-apart-from-the-test-system" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">options</span><span class="hl-1">: </span><span class="hl-7">FerricStoreSaverOptions</span><span class="hl-1"> = { </span><span class="hl-2">keyPrefix:</span><span class="hl-1"> </span><span class="hl-3">&quot;support:prod:checkpoint&quot;</span><span class="hl-1"> };</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">saver</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">, </span><span class="hl-2">options</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">FerricStoreSaverOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#keyprefix">keyPrefix</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#lockretryms">lockRetryMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#lockttlms">lockTtlMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#lockwaitms">lockWaitMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#scancount">scanCount</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#serde">serde</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">SerializerProtocol</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel tsd-hierarchy" data-refl="207">
 <h4>Hierarchy (<a href="../hierarchy.html#langgraph.FerricStoreSaverOptions">View Summary</a>)</h4>
@@ -19,7 +28,7 @@
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">FerricStoreSaverOptions</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L65">langgraph/checkpoint.ts:65</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L91">langgraph/checkpoint.ts:91</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -40,48 +49,53 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="keyprefix"><code class="tsd-tag">Optional</code><span>key<wbr/>Prefix</span><a href="#keyprefix" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">keyPrefix</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>FerricStore key prefix. Defaults to <code>langgraph:checkpoint</code>.</p>
+<div class="tsd-comment tsd-typography"><p>What the keys on the server begin with. <code>langgraph:checkpoint</code> by default. Give each
+application its own.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L67">langgraph/checkpoint.ts:67</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L96">langgraph/checkpoint.ts:96</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lockretryms"><code class="tsd-tag">Optional</code><span>lock<wbr/>Retry<wbr/>Ms</span><a href="#lockretryms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">lockRetryMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Delay between lock acquisition attempts. Defaults to 10 milliseconds.</p>
+<div class="tsd-comment tsd-typography"><p>How long to wait between two tries, in milliseconds. 10 by default; must be less than
+<code>lockTtlMs</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="langgraph.FerricStoreLockOptions.html">FerricStoreLockOptions</a>.<a href="langgraph.FerricStoreLockOptions.html#lockretryms">lockRetryMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L18">agent-persistence/durability.ts:18</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L81">agent-persistence/durability.ts:81</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lockttlms"><code class="tsd-tag">Optional</code><span>lock<wbr/>Ttl<wbr/>Ms</span><a href="#lockttlms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">lockTtlMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Lease duration for adapter mutation locks. Defaults to five minutes.</p>
+<div class="tsd-comment tsd-typography"><p>After how many milliseconds the lock of a dead process ends. Renewed while the process works. 5
+minutes by default.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="langgraph.FerricStoreLockOptions.html">FerricStoreLockOptions</a>.<a href="langgraph.FerricStoreLockOptions.html#lockttlms">lockTtlMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L14">agent-persistence/durability.ts:14</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L71">agent-persistence/durability.ts:71</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lockwaitms"><code class="tsd-tag">Optional</code><span>lock<wbr/>Wait<wbr/>Ms</span><a href="#lockwaitms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">lockWaitMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum time to wait for a contended mutation lock. Defaults to 30 seconds.</p>
+<div class="tsd-comment tsd-typography"><p>How long to wait for a lock that another process holds, in milliseconds, before the change
+fails with an <code>Error</code>. 30 seconds by default; <code>0</code> tries once.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="langgraph.FerricStoreLockOptions.html">FerricStoreLockOptions</a>.<a href="langgraph.FerricStoreLockOptions.html#lockwaitms">lockWaitMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L16">agent-persistence/durability.ts:16</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L76">agent-persistence/durability.ts:76</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="scancount"><code class="tsd-tag">Optional</code><span>scan<wbr/>Count</span><a href="#scancount" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">scanCount</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Number of catalog/hash entries read per page. Defaults to 256.</p>
+<div class="tsd-comment tsd-typography"><p>How many entries are read at a time when listing. 256 by default.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L69">langgraph/checkpoint.ts:69</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L98">langgraph/checkpoint.ts:98</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="serde"><code class="tsd-tag">Optional</code><span>serde</span><a href="#serde" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">serde</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">SerializerProtocol</span></div>
-<div class="tsd-comment tsd-typography"><p>Optional LangGraph serializer. The framework JSON-plus serializer is used by default.</p>
+<div class="tsd-comment tsd-typography"><p>How values are turned into bytes. LangGraph's own way by default; change it for example to
+encrypt.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L71">langgraph/checkpoint.ts:71</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L103">langgraph/checkpoint.ts:103</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

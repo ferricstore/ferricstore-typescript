@@ -10,9 +10,18 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">FlowQueryIndexStatus</a></li></ul>
 <h1>Interface FlowQueryIndexStatus</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>All indexes of a server. From <a href="../classes/FerricStoreClient.html#queryindexes" class="tsd-kind-method">FerricStoreClient.queryIndexes</a>.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-wait-until-all-are-ready-after-an-upgrade">Example: Wait until all are ready after an upgrade<a href="#example-wait-until-all-are-ready-after-an-upgrade" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">status</span><span class="hl-1">: </span><span class="hl-8">FlowQueryIndexStatus</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">queryIndexes</span><span class="hl-1">();</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">ready</span><span class="hl-1"> = </span><span class="hl-4">status</span><span class="hl-1">.</span><span class="hl-4">indexes</span><span class="hl-1">.</span><span class="hl-0">every</span><span class="hl-1">((</span><span class="hl-4">index</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">index</span><span class="hl-1">.</span><span class="hl-4">state</span><span class="hl-1"> !== </span><span class="hl-2">&quot;building&quot;</span><span class="hl-1"> &amp;&amp; </span><span class="hl-4">index</span><span class="hl-1">.</span><span class="hl-4">state</span><span class="hl-1"> !== </span><span class="hl-2">&quot;validating&quot;</span><span class="hl-1">);</span><br/><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-4">ready</span><span class="hl-1"> ? </span><span class="hl-2">&quot;ready&quot;</span><span class="hl-1"> : </span><span class="hl-2">&quot;still building&quot;</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">FlowQueryIndexStatus</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#contractversion">contractVersion</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;ferric.flow.query.indexes/v1&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#indexes">indexes</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="FlowQueryIndex.html" class="tsd-signature-type tsd-kind-interface">FlowQueryIndex</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#observedatms">observedAtMs</a><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#raw">raw</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#registry">registry</a><span class="tsd-signature-symbol">:</span> <a href="FlowQueryIndexRegistry.html" class="tsd-signature-type tsd-kind-interface">FlowQueryIndexRegistry</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#services">services</a><span class="tsd-signature-symbol">:</span> <a href="FlowQueryIndexServices.html" class="tsd-signature-type tsd-kind-interface">FlowQueryIndexServices</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#statisticsmaxagems">statisticsMaxAgeMs</a><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L283">src/flow-query-types.ts:283</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L788">src/flow-query-types.ts:788</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -33,39 +42,53 @@
 <section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="contractversion"><code class="tsd-tag">Readonly</code><span>contract<wbr/>Version</span><a href="#contractversion" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">contractVersion</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;ferric.flow.query.indexes/v1&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">contractVersion</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;ferric.flow.query.indexes/v1&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>The format of the answer.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L284">src/flow-query-types.ts:284</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L790">src/flow-query-types.ts:790</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="indexes"><code class="tsd-tag">Readonly</code><span>indexes</span><a href="#indexes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">indexes</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="FlowQueryIndex.html" class="tsd-signature-type tsd-kind-interface">FlowQueryIndex</a><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">indexes</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="FlowQueryIndex.html" class="tsd-signature-type tsd-kind-interface">FlowQueryIndex</a><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>The indexes.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L289">src/flow-query-types.ts:289</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L800">src/flow-query-types.ts:800</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="observedatms"><code class="tsd-tag">Readonly</code><span>observed<wbr/>At<wbr/>Ms</span><a href="#observedatms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">observedAtMs</span><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">observedAtMs</span><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a></div>
+<div class="tsd-comment tsd-typography"><p>When the server looked, in milliseconds since 1970.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L285">src/flow-query-types.ts:285</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L792">src/flow-query-types.ts:792</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="raw"><code class="tsd-tag">Readonly</code><span>raw</span><a href="#raw" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">raw</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">raw</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>The server's answer as it came.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L290">src/flow-query-types.ts:290</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L802">src/flow-query-types.ts:802</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="registry"><code class="tsd-tag">Readonly</code><span>registry</span><a href="#registry" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">registry</span><span class="tsd-signature-symbol">:</span> <a href="FlowQueryIndexRegistry.html" class="tsd-signature-type tsd-kind-interface">FlowQueryIndexRegistry</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">registry</span><span class="tsd-signature-symbol">:</span> <a href="FlowQueryIndexRegistry.html" class="tsd-signature-type tsd-kind-interface">FlowQueryIndexRegistry</a></div>
+<div class="tsd-comment tsd-typography"><p>The version of the index list.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L287">src/flow-query-types.ts:287</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L796">src/flow-query-types.ts:796</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="services"><code class="tsd-tag">Readonly</code><span>services</span><a href="#services" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">services</span><span class="tsd-signature-symbol">:</span> <a href="FlowQueryIndexServices.html" class="tsd-signature-type tsd-kind-interface">FlowQueryIndexServices</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">services</span><span class="tsd-signature-symbol">:</span> <a href="FlowQueryIndexServices.html" class="tsd-signature-type tsd-kind-interface">FlowQueryIndexServices</a></div>
+<div class="tsd-comment tsd-typography"><p>The parts of the server that keep the indexes.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L288">src/flow-query-types.ts:288</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L798">src/flow-query-types.ts:798</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="statisticsmaxagems"><code class="tsd-tag">Readonly</code><span>statistics<wbr/>Max<wbr/>Age<wbr/>Ms</span><a href="#statisticsmaxagems" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">statisticsMaxAgeMs</span><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">statisticsMaxAgeMs</span><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a></div>
+<div class="tsd-comment tsd-typography"><p>After how many milliseconds a sample counts as too old.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L286">src/flow-query-types.ts:286</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L794">src/flow-query-types.ts:794</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

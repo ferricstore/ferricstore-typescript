@@ -10,9 +10,18 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">StateOptions</a></li></ul>
 <h1>Interface StateOptions</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>How the Flows of one state are claimed and retried. The last argument of <a href="../classes/Workflow.html#state" class="tsd-kind-method">Workflow.state</a>.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-charging-one-at-a-time-per-customer-with-five-patient-retries">Example: Charging: one at a time per customer, with five patient retries<a href="#example-charging-one-at-a-time-per-customer-with-five-patient-retries" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">orders</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">WorkflowClient</span><span class="hl-1">(</span><span class="hl-4">client</span><span class="hl-1">).</span><span class="hl-0">workflow</span><span class="hl-1">({ </span><span class="hl-4">type:</span><span class="hl-1"> </span><span class="hl-2">&quot;order&quot;</span><span class="hl-1">, </span><span class="hl-4">initialState:</span><span class="hl-1"> </span><span class="hl-2">&quot;charge&quot;</span><span class="hl-1"> });</span><br/><span class="hl-4">orders</span><span class="hl-1">.</span><span class="hl-0">state</span><span class="hl-1">(</span><span class="hl-2">&quot;charge&quot;</span><span class="hl-1">, </span><span class="hl-5">async</span><span class="hl-1"> (</span><span class="hl-4">ctx</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">chargeCard</span><span class="hl-1">(</span><span class="hl-4">ctx</span><span class="hl-1">.</span><span class="hl-4">id</span><span class="hl-1">, </span><span class="hl-10">1_999</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-0">transition</span><span class="hl-1">(</span><span class="hl-2">&quot;pack&quot;</span><span class="hl-1">);</span><br/><span class="hl-1">}, {</span><br/><span class="hl-1">  </span><span class="hl-4">mode:</span><span class="hl-1"> </span><span class="hl-2">&quot;fifo&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-4">leaseMs:</span><span class="hl-1"> </span><span class="hl-10">60_000</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-4">retryPolicy:</span><span class="hl-1"> { </span><span class="hl-4">maxRetries:</span><span class="hl-1"> </span><span class="hl-10">5</span><span class="hl-1">, </span><span class="hl-4">baseMs:</span><span class="hl-1"> </span><span class="hl-10">2_000</span><span class="hl-1">, </span><span class="hl-4">maxMs:</span><span class="hl-1"> </span><span class="hl-10">60_000</span><span class="hl-1"> }</span><br/><span class="hl-1">});</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">orders</span><span class="hl-1">.</span><span class="hl-0">installPolicy</span><span class="hl-1">();</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">StateOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#claimpayload">claimPayload</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#claimrecord">claimRecord</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#claimvalues">claimValues</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#exceptionpolicy">exceptionPolicy</a><span class="tsd-signature-symbol">?:</span> <a href="../types/ExceptionPolicy.html" class="tsd-signature-type tsd-kind-type-alias">ExceptionPolicy</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#leasems">leaseMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#mode">mode</a><span class="tsd-signature-symbol">?:</span> <a href="../types/FlowStateMode.html" class="tsd-signature-type tsd-kind-type-alias">FlowStateMode</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retrypolicy">retryPolicy</a><span class="tsd-signature-symbol">?:</span> <a href="RetryPolicy.html" class="tsd-signature-type tsd-kind-interface">RetryPolicy</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#returnrecord">returnRecord</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#valuemaxbytes">valueMaxBytes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L22">src/workflow-types.ts:22</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L55">src/workflow-types.ts:55</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -35,49 +44,70 @@
 <section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="claimpayload"><code class="tsd-tag">Optional</code><span>claim<wbr/>Payload</span><a href="#claimpayload" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">claimPayload</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">claimPayload</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
+<div class="tsd-comment tsd-typography"><p>Whether to bring the payload. <code>true</code> by default.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L25">src/workflow-types.ts:25</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L64">src/workflow-types.ts:64</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="claimrecord"><code class="tsd-tag">Optional</code><span>claim<wbr/>Record</span><a href="#claimrecord" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">claimRecord</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">claimRecord</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
+<div class="tsd-comment tsd-typography"><p>Whether to bring the whole Flow with version, family and state facts. <code>true</code> by default.
+<code>false</code> with <code>claimPayload: false</code> is faster for handlers that need only the id.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L26">src/workflow-types.ts:26</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L69">src/workflow-types.ts:69</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="claimvalues"><code class="tsd-tag">Optional</code><span>claim<wbr/>Values</span><a href="#claimvalues" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">claimValues</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">claimValues</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>The named values to bring along, by name. Others are read when the handler asks for them.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L27">src/workflow-types.ts:27</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L71">src/workflow-types.ts:71</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="exceptionpolicy"><code class="tsd-tag">Optional</code><span>exception<wbr/>Policy</span><a href="#exceptionpolicy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">exceptionPolicy</span><span class="tsd-signature-symbol">?:</span> <a href="../types/ExceptionPolicy.html" class="tsd-signature-type tsd-kind-type-alias">ExceptionPolicy</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">exceptionPolicy</span><span class="tsd-signature-symbol">?:</span> <a href="../types/ExceptionPolicy.html" class="tsd-signature-type tsd-kind-type-alias">ExceptionPolicy</a></div>
+<div class="tsd-comment tsd-typography"><p>What to do when this handler throws. See <a href="../types/ExceptionPolicy.html" class="tsd-kind-type-alias">ExceptionPolicy</a>. <code>&quot;retry&quot;</code> by default.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L29">src/workflow-types.ts:29</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L75">src/workflow-types.ts:75</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="leasems"><code class="tsd-tag">Optional</code><span>lease<wbr/>Ms</span><a href="#leasems" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">leaseMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">leaseMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How long a Flow of this state is held, in milliseconds. 30,000 by default.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L24">src/workflow-types.ts:24</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L62">src/workflow-types.ts:62</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="mode"><code class="tsd-tag">Optional</code><span>mode</span><a href="#mode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">mode</span><span class="tsd-signature-symbol">?:</span> <a href="../types/FlowStateMode.html" class="tsd-signature-type tsd-kind-type-alias">FlowStateMode</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">mode</span><span class="tsd-signature-symbol">?:</span> <a href="../types/FlowStateMode.html" class="tsd-signature-type tsd-kind-type-alias">FlowStateMode</a></div>
+<div class="tsd-comment tsd-typography"><p><code>&quot;fifo&quot;</code> gives Flows out one at a time in each partition. Takes effect with
+<a href="../classes/Workflow.html#installpolicy" class="tsd-kind-method">Workflow.installPolicy</a>.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L23">src/workflow-types.ts:23</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L60">src/workflow-types.ts:60</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="retrypolicy"><code class="tsd-tag">Optional</code><span>retry<wbr/>Policy</span><a href="#retrypolicy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">retryPolicy</span><span class="tsd-signature-symbol">?:</span> <a href="RetryPolicy.html" class="tsd-signature-type tsd-kind-interface">RetryPolicy</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">retryPolicy</span><span class="tsd-signature-symbol">?:</span> <a href="RetryPolicy.html" class="tsd-signature-type tsd-kind-interface">RetryPolicy</a></div>
+<div class="tsd-comment tsd-typography"><p>How failed attempts in this state are repeated. Takes effect with
+<a href="../classes/Workflow.html#installpolicy" class="tsd-kind-method">Workflow.installPolicy</a>.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L30">src/workflow-types.ts:30</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L80">src/workflow-types.ts:80</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="returnrecord"><code class="tsd-tag">Optional</code><span>return<wbr/>Record</span><a href="#returnrecord" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">returnRecord</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">returnRecord</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
+<div class="tsd-comment tsd-typography"><p>Read the Flow back after every change. <code>false</code> by default; it costs a request each time.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L31">src/workflow-types.ts:31</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L82">src/workflow-types.ts:82</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="valuemaxbytes"><code class="tsd-tag">Optional</code><span>value<wbr/>Max<wbr/>Bytes</span><a href="#valuemaxbytes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">valueMaxBytes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">valueMaxBytes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Leave out a named value larger than this, in bytes.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L28">src/workflow-types.ts:28</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/workflow-types.ts#L73">src/workflow-types.ts:73</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

@@ -15,15 +15,27 @@
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="release"><span class="tsd-kind-call-signature">release</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Omit</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/ReleaseOutcome.html" class="tsd-signature-type tsd-kind-interface">ReleaseOutcome</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">&quot;kind&quot;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/ReleaseOutcome.html" class="tsd-signature-type tsd-kind-interface">ReleaseOutcome</a><a href="#release" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Hand the claimed Flow back, for a reason that is the worker's and not the Flow's.</p>
+<div class="tsd-comment tsd-typography"><p>Return this from a handler to hand the Flow back undone, for a reason that is the worker's and
+not the Flow's.</p>
+<p>It counts as no attempt, and another worker can take it at once. Needs ferricstore2 0.2.11 or
+newer.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">options</span>: <span class="tsd-signature-type">Omit</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/ReleaseOutcome.html" class="tsd-signature-type tsd-kind-interface">ReleaseOutcome</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">&quot;kind&quot;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = {}</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="../interfaces/ReleaseOutcome.html" class="tsd-signature-type tsd-kind-interface">ReleaseOutcome</a></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">options</span>: <span class="tsd-signature-type">Omit</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/ReleaseOutcome.html" class="tsd-signature-type tsd-kind-interface">ReleaseOutcome</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">&quot;kind&quot;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = {}</span></span>
+<div class="tsd-comment tsd-typography"><p>Why, and when the Flow is due again.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/ReleaseOutcome.html" class="tsd-signature-type tsd-kind-interface">ReleaseOutcome</a></h4><p>The outcome to return from the handler.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-this-machines-disk-is-full">Example: This machine&#39;s disk is full<a href="#example-this-machines-disk-is-full" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">queue</span><span class="hl-1">.</span><span class="hl-0">worker</span><span class="hl-1">().</span><span class="hl-0">runOnce</span><span class="hl-1">(</span><span class="hl-5">async</span><span class="hl-1"> () </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-0">release</span><span class="hl-1">({ </span><span class="hl-4">reason:</span><span class="hl-1"> </span><span class="hl-2">&quot;disk full&quot;</span><span class="hl-1">, </span><span class="hl-4">runAtMs:</span><span class="hl-1"> </span><span class="hl-4">Date</span><span class="hl-1">.</span><span class="hl-0">now</span><span class="hl-1">() + </span><span class="hl-10">5_000</span><span class="hl-1"> }));</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/outcomes.ts#L121">src/outcomes.ts:121</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/outcomes.ts#L396">src/outcomes.ts:396</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

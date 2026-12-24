@@ -10,9 +10,18 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">FlowQueryIndexCoverage</a></li></ul>
 <h1>Interface FlowQueryIndexCoverage</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>How much of the data an index covers.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-is-it-complete">Example: Is it complete?<a href="#example-is-it-complete" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> [</span><span class="hl-6">index</span><span class="hl-1">] = (</span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">queryIndexes</span><span class="hl-1">()).</span><span class="hl-4">indexes</span><span class="hl-1">;</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">coverage</span><span class="hl-1">: </span><span class="hl-8">FlowQueryIndexCoverage</span><span class="hl-1"> | </span><span class="hl-8">undefined</span><span class="hl-1"> = </span><span class="hl-4">index</span><span class="hl-1">?.</span><span class="hl-4">coverage</span><span class="hl-1">;</span><br/><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-2">`</span><span class="hl-5">${</span><span class="hl-4">coverage</span><span class="hl-9">?.</span><span class="hl-4">completeShards</span><span class="hl-5">}</span><span class="hl-2"> of </span><span class="hl-5">${</span><span class="hl-4">coverage</span><span class="hl-9">?.</span><span class="hl-4">totalShards</span><span class="hl-5">}</span><span class="hl-2"> parts`</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">FlowQueryIndexCoverage</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#completeshards">completeShards</a><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#raw">raw</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#totalshards">totalShards</a><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#validation">validation</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;pending&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;passed&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;failed&quot;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L207">src/flow-query-types.ts:207</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L577">src/flow-query-types.ts:577</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -30,24 +39,32 @@
 <section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="completeshards"><code class="tsd-tag">Readonly</code><span>complete<wbr/>Shards</span><a href="#completeshards" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">completeShards</span><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">completeShards</span><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a></div>
+<div class="tsd-comment tsd-typography"><p>How many parts of the data are covered. Must equal <code>totalShards</code> before queries use the index.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L208">src/flow-query-types.ts:208</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L579">src/flow-query-types.ts:579</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="raw"><code class="tsd-tag">Readonly</code><span>raw</span><a href="#raw" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">raw</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">raw</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>The server's answer as it came.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L211">src/flow-query-types.ts:211</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L585">src/flow-query-types.ts:585</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="totalshards"><code class="tsd-tag">Readonly</code><span>total<wbr/>Shards</span><a href="#totalshards" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">totalShards</span><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">totalShards</span><span class="tsd-signature-symbol">:</span> <a href="../types/FlowQueryInteger.html" class="tsd-signature-type tsd-kind-type-alias">FlowQueryInteger</a></div>
+<div class="tsd-comment tsd-typography"><p>How many parts there are.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L209">src/flow-query-types.ts:209</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L581">src/flow-query-types.ts:581</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="validation"><code class="tsd-tag">Readonly</code><span>validation</span><a href="#validation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">validation</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;pending&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;passed&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;failed&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">validation</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;pending&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;passed&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;failed&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>Whether the finished index was checked: <code>pending</code>, <code>passed</code> or <code>failed</code>.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L210">src/flow-query-types.ts:210</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L583">src/flow-query-types.ts:583</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

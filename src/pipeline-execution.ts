@@ -5,13 +5,33 @@ import {
   commandRequiresOrderedPipelineExecution
 } from "./protocol.js";
 
+/**
+ * How {@link FerricStoreClient.pipeline} runs its commands and reports failures.
+ *
+ * @example Keep the answers of the commands that worked
+ * ```ts
+ * const results = await client.pipeline(
+ *   [["GET", "price:1"], ["LPUSH", "price:1", "oops"]],
+ *   { throwOnItemError: false }
+ * );
+ * console.log(results.filter((result) => result instanceof Error).length); // 1
+ * ```
+ */
 export interface ExecutePipelineOptions {
   /** @internal Earlier command indexes that must settle before each individual fallback command starts. */
   fallbackDependencies?: readonly (readonly number[])[];
-  /** Maximum concurrent requests when a native pipeline is unavailable. Defaults to 64. */
+  /** How many commands run at the same time when the connection has no real pipeline. 64 by default. */
   fallbackConcurrency?: number;
-  /** Preserve command execution order when a native pipeline is unavailable. */
+  /**
+   * Run the commands one after the other, also when they have to be sent separately, for example to
+   * different nodes. Set it when a later command needs the effect of an earlier one. Left out:
+   * commands on different keys may overlap.
+   */
   ordered?: boolean;
+  /**
+   * `true`, the default, throws the first failure. `false` puts each failure into the result array
+   * at the place of its command.
+   */
   throwOnItemError?: boolean;
 }
 

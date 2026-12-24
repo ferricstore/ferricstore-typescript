@@ -1,10 +1,55 @@
+/**
+ * The base of every error this SDK makes for a failed command or connection.
+ *
+ * Catch it to tell a FerricStore failure from a bug in your own code. More specific failures are
+ * subclasses, so test for those first. An answer such as `WRONGTYPE …` that has no class of its own
+ * arrives as this class itself, with the server's text in `message`.
+ *
+ * @example Treat known failures differently, pass on the rest
+ * ```ts
+ * try {
+ *   await client.create("order-1001", { type: "order", partitionKey: "customer-42" });
+ * } catch (error) {
+ *   if (error instanceof FlowAlreadyExistsError) console.log("this order was placed before");
+ *   else if (error instanceof FerricStoreError) console.error(error.code, error.message);
+ *   else throw error;
+ * }
+ * ```
+ */
 export class FerricStoreError extends Error {
+  /**
+   * A short fixed name for the kind of error, such as `stale_lease`. Use it in logs and metrics;
+   * `instanceof` is the better test in code.
+   */
   readonly code: string = "ferricstore_error";
+  /**
+   * What the server sent, undecoded, or the local error that was wrapped. `undefined` when there is
+   * none.
+   */
   readonly raw: unknown;
+  /**
+   * Whether the server says that the same command may succeed later. `undefined` when it did not
+   * say.
+   */
   readonly retryable: boolean | undefined;
+  /**
+   * Whether the server says that the command had no effect, so sending it again cannot do the work
+   * twice. `undefined` when it did not say.
+   */
   readonly safeToRetry: boolean | undefined;
+  /**
+   * How long the server asks you to wait before the next try, in milliseconds. `undefined` when it
+   * did not say.
+   */
   readonly retryAfterMs: number | undefined;
 
+  /**
+   * Makes an error. Applications normally only catch these; a test double may want to throw one.
+   *
+   * @param message - The text to show.
+   * @param options - The original answer or error, and what is known about trying again. Fields
+   *   left out are read from `raw` when it holds them.
+   */
   constructor(message: string, options: {
     raw?: unknown;
     cause?: unknown;
@@ -21,15 +66,65 @@ export class FerricStoreError extends Error {
   }
 }
 
+/**
+ * Whether a failed request can have reached the server.
+ *
+ * `"unsent"` means it certainly did not, so sending it again is safe. `"possibly_sent"` means the
+ * server may have done the work although no answer came.
+ *
+ * @example Only repeat what was certainly not done
+ * ```ts
+ * async function incrementOnce(key: string): Promise<void> {
+ *   try {
+ *     await client.kv.incr(key);
+ *   } catch (error) {
+ *     if (!(error instanceof ConnectionClosedError) || error.requestDisposition !== "unsent") throw error;
+ *     await client.kv.incr(key);
+ *   }
+ * }
+ * ```
+ */
 export type RequestDisposition = "unsent" | "possibly_sent";
-/** @deprecated Use RequestDisposition; retained for source compatibility. */
+/**
+ * The old name of {@link RequestDisposition}.
+ *
+ * @deprecated Use RequestDisposition; retained for source compatibility.
+ */
 export type ConnectionRequestDisposition = RequestDisposition;
 
+/**
+ * An HTTP request failed: the network, the status code, or an answer that is not FerricStore's.
+ *
+ * Errors of a single command (a missing Flow, a wrong type) arrive as their own classes, also over
+ * HTTP. This one means that the request as a whole did not work.
+ *
+ * @example Tell a wrong password from a server that is away
+ * ```ts
+ * try {
+ *   await client.ping();
+ * } catch (error) {
+ *   if (error instanceof HTTPTransportError && error.statusCode === 401) {
+ *     throw new Error("the user name or password is wrong", { cause: error });
+ *   }
+ *   throw error;
+ * }
+ * ```
+ */
 export class HTTPTransportError extends FerricStoreError {
+  /** Always `http_transport`. */
   override readonly code = "http_transport";
+  /** Whether the request can have reached the server. `undefined` when that is not known. */
   readonly requestDisposition: RequestDisposition | undefined;
+  /** The HTTP status, such as 401 or 503. `undefined` when no answer came. */
   readonly statusCode: number | undefined;
 
+  /**
+   * Makes an HTTP error, for a test double.
+   *
+   * @param message - The text to show.
+   * @param options - The status code, whether the request can have been sent, and what is known
+   *   about trying again.
+   */
   constructor(message: string, options: ConstructorParameters<typeof FerricStoreError>[1] & {
     requestDisposition?: RequestDisposition;
     statusCode?: number;
@@ -47,11 +142,37 @@ export class HTTPTransportError extends FerricStoreError {
   }
 }
 
-/** Connection closure annotated with whether the current request may have reached the server. */
+/**
+ * The connection closed before the answer came.
+ *
+ * The client connects again for the next command. Whether this one ran is told by
+ * {@link requestDisposition}. The SDK already repeated it when it was certainly unsent, as far as
+ * `maxRetries` allows.
+ *
+ * @example Repeat a read, but not a payment
+ * ```ts
+ * async function readPrice(sku: string): Promise<unknown> {
+ *   try {
+ *     return await client.kv.get(`price:${sku}`);
+ *   } catch (error) {
+ *     if (!(error instanceof ConnectionClosedError)) throw error;
+ *     return await client.kv.get(`price:${sku}`); // reading twice does no harm
+ *   }
+ * }
+ * ```
+ */
 export class ConnectionClosedError extends FerricStoreError {
+  /** Always `connection_closed`. */
   override readonly code = "connection_closed";
+  /** `"unsent"` when the command certainly did not reach the server, otherwise `"possibly_sent"`. */
   readonly requestDisposition: RequestDisposition;
 
+  /**
+   * Makes a closed-connection error, for a test double.
+   *
+   * @param requestDisposition - Whether the command can have reached the server.
+   * @param options - The original error, and a text to show instead of the standard one.
+   */
   constructor(
     requestDisposition: RequestDisposition,
     options: { raw?: unknown; cause?: unknown; message?: string } = {}
@@ -66,12 +187,37 @@ export class ConnectionClosedError extends FerricStoreError {
   }
 }
 
-/** Request timeout annotated with whether the request may have reached the server. */
+/**
+ * No answer came within the time limit of the request.
+ *
+ * The command may still run on the server. Change the limit with `timeoutMs` in the connection
+ * options. Commands that wait on purpose, such as a blocking claim, get their waiting time added.
+ *
+ * @example Log how long was waited
+ * ```ts
+ * try {
+ *   await client.get("order-1001");
+ * } catch (error) {
+ *   if (error instanceof RequestTimeoutError) console.warn(`no answer after ${error.timeoutMs} ms`);
+ *   throw error;
+ * }
+ * ```
+ */
 export class RequestTimeoutError extends FerricStoreError {
+  /** Always `request_timeout`. */
   override readonly code = "request_timeout";
+  /** `"unsent"` when the request was still waiting in this process, otherwise `"possibly_sent"`. */
   readonly requestDisposition: RequestDisposition;
+  /** The limit that was reached, in milliseconds. */
   readonly timeoutMs: number;
 
+  /**
+   * Makes a timeout error, for a test double.
+   *
+   * @param timeoutMs - The limit that was reached, in milliseconds.
+   * @param requestDisposition - Whether the command can have reached the server.
+   * @param options - The original error.
+   */
   constructor(
     timeoutMs: number,
     requestDisposition: RequestDisposition,
@@ -83,11 +229,34 @@ export class RequestTimeoutError extends FerricStoreError {
   }
 }
 
-/** A local validation, encoding, sizing, or lifecycle failure before submission. */
+/**
+ * The SDK refused or failed to send the request, so the server knows nothing about it.
+ *
+ * Typical reasons: the client is closed, a command is larger than the limit, or a value cannot be
+ * encoded. Trying again helps only after you removed the reason.
+ *
+ * @example Notice that the program is already closing
+ * ```ts
+ * try {
+ *   await client.kv.set("last-seen", "now");
+ * } catch (error) {
+ *   if (!(error instanceof RequestNotSentError)) throw error;
+ *   console.log("skipped, the client is closed");
+ * }
+ * ```
+ */
 export class RequestNotSentError extends FerricStoreError {
+  /** Always `request_not_sent`. */
   override readonly code = "request_not_sent";
+  /** Always `"unsent"`. */
   readonly requestDisposition = "unsent" as const;
 
+  /**
+   * Makes an error for a request that was not sent, for a test double.
+   *
+   * @param message - The text to show.
+   * @param options - The original error.
+   */
   constructor(message: string, options: { raw?: unknown; cause?: unknown } = {}) {
     super(message, { ...options, retryable: false, safeToRetry: true });
   }
@@ -102,43 +271,211 @@ export function requestNotSentError(error: unknown, message?: string): RequestNo
   );
 }
 
+/**
+ * There is no Flow with this id in this partition.
+ *
+ * The id may be wrong, the partition key may be missing, or the Flow has finished and its keeping
+ * time is over. Reading with {@link FerricStoreClient.get} gives `undefined` instead of this error.
+ *
+ * @example Cancel an order that may be gone already
+ * ```ts
+ * try {
+ *   await client.signal("order-1001", { signal: "cancel", partitionKey: "customer-42" });
+ * } catch (error) {
+ *   if (!(error instanceof FlowNotFoundError)) throw error;
+ * }
+ * ```
+ */
 export class FlowNotFoundError extends FerricStoreError {
+  /** Always `flow_not_found`. */
   override readonly code = "flow_not_found";
 }
 
+/**
+ * The Flow is not in the state the command needs.
+ *
+ * Someone else moved it on, or the command belongs to another step. Read the Flow again and decide
+ * from its present state; repeating the same command gives the same error.
+ *
+ * A signal with `ifState` and `transitionTo` is the exception: it throws a plain
+ * {@link FerricStoreError} with the text "ERR flow state mismatch".
+ *
+ * @example Accept that somebody else let the parcels go already
+ * ```ts
+ * const held = await client.list("parcel", { partitionKey: "customer-42", state: "on-hold" });
+ * try {
+ *   await client.transitionMany("customer-42", {
+ *     fromState: "on-hold",
+ *     toState: "ship",
+ *     items: held.map(({ id, fencingToken }) => ({ id, fencingToken, leaseToken: Buffer.from("-") }))
+ *   });
+ * } catch (error) {
+ *   if (!(error instanceof FlowWrongStateError)) throw error;
+ *   console.log("the parcels are no longer on hold");
+ * }
+ * ```
+ */
 export class FlowWrongStateError extends FerricStoreError {
+  /** Always `flow_wrong_state`. */
   override readonly code = "flow_wrong_state";
 }
 
+/**
+ * You no longer hold the lease of this Flow, so your result was refused.
+ *
+ * The lease ran out and another worker may have taken the Flow. Stop working on it and do not
+ * repeat the command. When it happens often, claim with a longer `leaseMs` or extend the lease
+ * during the work; {@link QueueWorker} does that for you.
+ *
+ * @example Drop the result of a job that took too long
+ * ```ts
+ * try {
+ *   await client.complete("video-7", { leaseToken: job.leaseToken, fencingToken: job.fencingToken, partitionKey: job.partitionKey });
+ * } catch (error) {
+ *   if (!(error instanceof StaleLeaseError)) throw error;
+ *   console.warn("another worker has video-7 now");
+ * }
+ * ```
+ */
 export class StaleLeaseError extends FerricStoreError {
+  /** Always `stale_lease`. */
   override readonly code = "stale_lease";
 }
 
-/** FLOW.POLICY.SET expected_generation did not match the stored generation. */
+/**
+ * The policy of a Flow type changed since you read it, so your change was refused.
+ *
+ * You asked for that check with `expectedGeneration`. Read the policy again, make your change on
+ * the new version and send that.
+ *
+ * @example Change a policy only if nobody else did
+ * ```ts
+ * const policy = await client.policyGet("order");
+ * try {
+ *   await client.installPolicy("order", { maxActiveMs: 3_600_000, expectedGeneration: policy.generation });
+ * } catch (error) {
+ *   if (!(error instanceof StalePolicyGenerationError)) throw error;
+ *   console.log("someone changed the policy, look at it again");
+ * }
+ * ```
+ */
 export class StalePolicyGenerationError extends FerricStoreError {
+  /** Always `stale_policy_generation`. */
   override readonly code = "stale_policy_generation";
 }
 
+/**
+ * There is a Flow with this id already.
+ *
+ * For a request that may arrive twice this is good news: the work was accepted before. Pass
+ * `idempotent: true` to {@link FerricStoreClient.create} when you want no error in that case.
+ *
+ * @example Answer a repeated order like the first one
+ * ```ts
+ * try {
+ *   await client.create("order-1001", { type: "order", partitionKey: "customer-42" });
+ * } catch (error) {
+ *   if (!(error instanceof FlowAlreadyExistsError)) throw error;
+ * }
+ * ```
+ */
 export class FlowAlreadyExistsError extends FerricStoreError {
+  /** Always `flow_already_exists`. */
   override readonly code = "flow_already_exists";
 }
 
+/**
+ * Another owner holds the lock that you tried to take with {@link FerricStoreClient.lock}.
+ *
+ * @example Leave the job to the server that has it
+ * ```ts
+ * try {
+ *   await client.lock("lock:nightly-report", "server-3", 60_000);
+ * } catch (error) {
+ *   if (!(error instanceof LockHeldError)) throw error;
+ *   console.log("another server makes the report");
+ * }
+ * ```
+ */
 export class LockHeldError extends FerricStoreError {
+  /** Always `lock_held`. */
   override readonly code = "lock_held";
 }
 
+/**
+ * You tried to extend or give back a lock that you do not hold any more.
+ *
+ * Its time ran out during your work, and someone else may have taken it. Stop the work that the
+ * lock protects.
+ *
+ * @example Stop when the lock is lost
+ * ```ts
+ * async function stillMine(): Promise<boolean> {
+ *   try {
+ *     return await client.extendLock("lock:import", "server-3", 30_000) === 1;
+ *   } catch (error) {
+ *     if (error instanceof LockNotOwnedError) return false;
+ *     throw error;
+ *   }
+ * }
+ * ```
+ */
 export class LockNotOwnedError extends FerricStoreError {
+  /** Always `lock_not_owned`. */
   override readonly code = "lock_not_owned";
 }
 
+/**
+ * The command is not one the server or this connection can run: wrong arguments, or not allowed
+ * here.
+ *
+ * It points to a mistake in the program, or to a feature the transport does not have, such as
+ * signing in with a command on a client that reconnects. Trying again does not help.
+ *
+ * @example See why a command is refused
+ * ```ts
+ * try {
+ *   await client.command("SET", "only-a-key");
+ * } catch (error) {
+ *   if (error instanceof InvalidCommandError) console.error(error.message);
+ * }
+ * ```
+ */
 export class InvalidCommandError extends FerricStoreError {
+  /** Always `invalid_command`. */
   override readonly code = "invalid_command";
 }
 
+/**
+ * The server, or this client's own queue, has too much to do right now.
+ *
+ * Creating Flows already waits and tries again by itself, as the option `backpressure` says; you
+ * see this error when that was not enough. Wait for {@link FerricStoreError.retryAfterMs}, then
+ * send less at once.
+ *
+ * @example Tell the caller to come back
+ * ```ts
+ * try {
+ *   await client.create("order-1001", { type: "order", partitionKey: "customer-42" });
+ * } catch (error) {
+ *   if (!(error instanceof OverloadedError)) throw error;
+ *   console.log(`503, Retry-After: ${Math.ceil((error.retryAfterMs ?? 1_000) / 1_000)}`);
+ * }
+ * ```
+ */
 export class OverloadedError extends FerricStoreError {
+  /** Always `overloaded`. */
   override readonly code = "overloaded";
+  /** What is overloaded, such as `lane_queue_full`. `undefined` when the server did not say. */
   readonly reason: string | undefined;
 
+  /**
+   * Makes an overload error, for a test double.
+   *
+   * @param message - The text to show.
+   * @param options - The server's answer, how long to wait, and the reason. Without `raw` the error
+   *   counts as safe to retry.
+   */
   constructor(
     message: string,
     options: {
@@ -160,8 +497,23 @@ export class OverloadedError extends FerricStoreError {
   }
 }
 
-/** The contacted endpoint cannot serve this route and topology should be refreshed. */
+/**
+ * The node you asked does not lead this shard any more, so it cannot run the command.
+ *
+ * A client made for a cluster asks for the new map and tries again by itself. You see this error
+ * when that failed too, or on a client that is connected to a single node of a cluster: use
+ * {@link FerricStoreClient.fromUrls} there.
+ *
+ * @example Connect to a cluster so that moves are followed
+ * ```ts
+ * const client = await FerricStoreClient.fromUrls([
+ *   "ferric://fs0.example.com:6388",
+ *   "ferric://fs1.example.com:6388"
+ * ]);
+ * ```
+ */
 export class RerouteError extends FerricStoreError {
+  /** Always `reroute`. */
   override readonly code = "reroute";
 }
 
@@ -173,6 +525,23 @@ const OVERLOAD_CODES = new Set([
   "overloaded"
 ]);
 
+/**
+ * Turns a server's error text into the matching error class.
+ *
+ * You need it only when you write your own {@link CommandExecutor} or read raw pipeline answers.
+ *
+ * @param message - The server's error text.
+ * @param raw - The whole answer, from which the retry fields are read.
+ * @param cause - The original error, if there is one.
+ * @param status - The status code of the native protocol, if there is one.
+ * @returns The most specific error for the text, {@link FerricStoreError} when nothing fits.
+ *
+ * @example Classify an error from another tool
+ * ```ts
+ * const error = classifyServerError("ERR flow already exists");
+ * console.log(error instanceof FlowAlreadyExistsError); // true
+ * ```
+ */
 export function classifyServerError(
   message: string,
   raw?: unknown,
@@ -243,6 +612,23 @@ export function classifyServerError(
   return new FerricStoreError(message, { cause, raw, ...definedRetryMetadata(retry) });
 }
 
+/**
+ * Turns an error of another client library into this SDK's classes, when it came from the server.
+ *
+ * @param error - Anything that was thrown.
+ * @returns A {@link FerricStoreError} for a server error, otherwise the same value.
+ *
+ * @example In an executor built on another library
+ * ```ts
+ * async function send(run: () => Promise<unknown>): Promise<unknown> {
+ *   try {
+ *     return await run();
+ *   } catch (error) {
+ *     throw mapException(error);
+ *   }
+ * }
+ * ```
+ */
 export function mapException(error: unknown): unknown {
   if (error instanceof FerricStoreError) {
     return error;

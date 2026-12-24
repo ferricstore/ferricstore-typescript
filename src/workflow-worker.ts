@@ -27,30 +27,102 @@ type GuardedContinuousWorkflowJob = ContinuousWorkflowJob & {
   readonly held: HeldJob;
 };
 
+/**
+ * Does the work of a workflow: claims Flows of its states, calls the right handler, and moves them
+ * on.
+ *
+ * Make one with {@link Workflow.worker}. Run it in as many processes and on as many machines as you
+ * like.
+ *
+ * @example The usual loop
+ * ```ts
+ * const orders = new WorkflowClient(client).workflow({ type: "order" });
+ * orders.state("queued", async () => complete());
+ *
+ * const stop = new AbortController();
+ * process.once("SIGTERM", () => stop.abort());
+ * await orders.worker({ concurrency: 10, blockMs: 5_000, signal: stop.signal }).run();
+ * ```
+ */
 export class WorkflowWorker {
+  /** The workflow it works for. */
   readonly workflow: Workflow;
-  readonly options: WorkerConfig & { states?: string[] };
+  /** Its settings. */
+  readonly options: WorkerConfig & {
+    /** The states it works on. All registered ones when not set. */
+    states?: string[];
+  };
   private readonly holding: WorkerDrain;
 
-  constructor(workflow: Workflow, options: WorkerConfig & { states?: string[] }) {
+  /**
+   * Makes a worker. {@link Workflow.worker} is the shorter way.
+   *
+   * @param workflow - The workflow to work for.
+   * @param options - How many Flows at once, which states, and when to stop.
+   * @throws `TypeError` for settings that cannot work.
+   *
+   * @example Without the workflow's own method
+   * ```ts
+   * const orders = new WorkflowClient(client).workflow({ type: "order" }).state("queued", async () => complete());
+   * const worker = new WorkflowWorker(orders, { concurrency: 5 });
+   * ```
+   */
+  constructor(workflow: Workflow, options: WorkerConfig & {
+    /** Only these states. All registered ones by default. */
+    states?: string[];
+  }) {
     this.workflow = workflow;
     this.options = normalizeWorkflowWorkerConfig(options);
     this.holding = new WorkerDrain(workflow.client);
   }
 
   /**
-   * Stop, and hand back every Flow this worker does not finish in time.
+   * Stops the worker within a set time, and hands back every Flow it does not finish.
    *
-   * No more Flows are claimed. Claimed Flows whose handler has not started are
-   * released at once, and running handlers may finish. When the time is up, the
-   * Flows still running are released too. JavaScript cannot stop their
-   * handlers, but nothing they still send for their Flow is taken.
-   * Needs ferricstore2 0.2.11 or newer.
+   * Call it when the process is told to stop. Nothing more is claimed, Flows that wait for a free
+   * place go back at once, and running handlers may finish. When the time is up, the rest is handed
+   * back too, and other workers can take it without waiting for the lease. JavaScript cannot stop a
+   * running handler, but nothing it still sends for its Flow is taken. Needs ferricstore2 0.2.11 or
+   * newer.
+   *
+   * @param options - How long to wait, and the reason for the history.
+   * @returns How many Flows were handed back, and whether the time was up.
+   *
+   * @example Leave within the 30 seconds that Kubernetes gives
+   * ```ts
+   * const orders = new WorkflowClient(client).workflow({ type: "order" });
+   * orders.state("queued", async () => complete());
+   * const worker = orders.worker({ blockMs: 5_000 });
+   * process.once("SIGTERM", async () => {
+   *   await worker.drain({ timeoutMs: 20_000, reason: "deploy" });
+   *   await client.close();
+   * });
+   * await worker.run();
+   * ```
    */
   async drain(options: WorkerDrainOptions = {}): Promise<WorkerDrainResult> {
     return await this.holding.drain(options, async () => undefined);
   }
 
+  /**
+   * Claims once for each state, does those Flows, and returns. For tests and loops of your own.
+   *
+   * A Flow that moves to another state is taken again by the next call.
+   *
+   * @returns How many Flows were claimed and moved on. All zeros when nothing was due.
+   * @throws {@link LeaseRenewalError} when a lease could not be kept.
+   * @throws Whatever the handler throws, with the exception policy `"raise"`.
+   *
+   * @example Run a workflow to its end in a test
+   * ```ts
+   * const orders = new WorkflowClient(client).workflow({ type: "order", initialState: "pack" });
+   * orders.state("pack", async () => transition("ship")).state("ship", async () => complete());
+   * await orders.start("order-7");
+   * const worker = orders.worker();
+   * while ((await worker.runOnce()).claimed > 0);
+   * console.log((await orders.get("order-7"))?.state); // "completed"
+   * ```
+   */
   async runOnce(): Promise<WorkflowWorkerResult> {
     return await this.holding.track(
       async () => await this.claimAndApply(false),
@@ -135,6 +207,24 @@ export class WorkflowWorker {
     return { applied, claimCalls, claimed, emptyClaims };
   }
 
+  /**
+   * Works until it is stopped: claims, calls your handlers, and claims again.
+   *
+   * It ends when the `signal` of the options is aborted, or after {@link drain}. Without either it
+   * runs for ever.
+   *
+   * @throws {@link LeaseRenewalError} when a lease could not be kept. Start the worker again.
+   * @throws Whatever a handler throws, with the exception policy `"raise"`.
+   *
+   * @example Run, and stop on Ctrl-C
+   * ```ts
+   * const orders = new WorkflowClient(client).workflow({ type: "order" });
+   * orders.state("queued", async () => complete());
+   * const stop = new AbortController();
+   * process.once("SIGINT", () => stop.abort());
+   * await orders.worker({ blockMs: 5_000, signal: stop.signal }).run();
+   * ```
+   */
   async run(): Promise<void> {
     await this.holding.track(async () => await this.runUntilStopped(), undefined);
   }

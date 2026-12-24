@@ -10,9 +10,17 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">FlowStatePolicyLike</a></li></ul>
 <h1>Type Alias FlowStatePolicyLike</h1></div>
-<div class="tsd-signature"><span class="tsd-kind-type-alias">FlowStatePolicyLike</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/FlowStatePolicy.html" class="tsd-signature-type tsd-kind-interface">FlowStatePolicy</a> <span class="tsd-signature-symbol">|</span> <a href="../interfaces/RetryPolicy.html" class="tsd-signature-type tsd-kind-interface">RetryPolicy</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-type-alias">FlowStatePolicyLike</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/FlowStatePolicy.html" class="tsd-signature-type tsd-kind-interface">FlowStatePolicy</a> <span class="tsd-signature-symbol">|</span> <a href="../interfaces/RetryPolicy.html" class="tsd-signature-type tsd-kind-interface">RetryPolicy</a></div>
+<div class="tsd-comment tsd-typography"><p>The rules for one state, or in short form only its retry rule.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-both-ways-of-writing-it">Example: Both ways of writing it<a href="#example-both-ways-of-writing-it" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">states</span><span class="hl-1">: </span><span class="hl-8">Record</span><span class="hl-1">&lt;</span><span class="hl-8">string</span><span class="hl-1">, </span><span class="hl-8">FlowStatePolicyLike</span><span class="hl-1">&gt; = {</span><br/><span class="hl-1">  </span><span class="hl-4">charge:</span><span class="hl-1"> { </span><span class="hl-4">mode:</span><span class="hl-1"> </span><span class="hl-2">&quot;fifo&quot;</span><span class="hl-1">, </span><span class="hl-4">retry:</span><span class="hl-1"> { </span><span class="hl-4">maxRetries:</span><span class="hl-1"> </span><span class="hl-10">5</span><span class="hl-1"> } },</span><br/><span class="hl-1">  </span><span class="hl-2">&quot;send-receipt&quot;</span><span class="hl-4">:</span><span class="hl-1"> { </span><span class="hl-4">maxRetries:</span><span class="hl-1"> </span><span class="hl-10">10</span><span class="hl-1">, </span><span class="hl-4">backoff:</span><span class="hl-1"> </span><span class="hl-2">&quot;fixed&quot;</span><span class="hl-1">, </span><span class="hl-4">baseMs:</span><span class="hl-1"> </span><span class="hl-10">60_000</span><span class="hl-1"> }</span><br/><span class="hl-1">};</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">installPolicy</span><span class="hl-1">(</span><span class="hl-2">&quot;order&quot;</span><span class="hl-1">, { </span><span class="hl-4">states</span><span class="hl-1"> });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L216">src/client-options.ts:216</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L670">src/client-options.ts:670</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

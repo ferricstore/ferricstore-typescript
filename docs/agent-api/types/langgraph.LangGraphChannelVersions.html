@@ -11,9 +11,18 @@
 <li><a href="../modules/langgraph.html">langgraph</a></li>
 <li><a href="" aria-current="page">LangGraphChannelVersions</a></li></ul>
 <h1>Type Alias LangGraphChannelVersions</h1></div>
-<div class="tsd-signature"><span class="tsd-kind-type-alias">LangGraphChannelVersions</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-type-alias">LangGraphChannelVersions</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>The version of each channel of a graph, by the channel's name. LangGraph passes it along;
+<a href="../classes/langgraph.FerricStoreSaver.html" class="tsd-kind-class">FerricStoreSaver</a> does not use it.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-two-channels">Example: Two channels<a href="#example-two-channels" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">versions</span><span class="hl-1">: </span><span class="hl-7">LangGraphChannelVersions</span><span class="hl-1"> = { </span><span class="hl-2">messages:</span><span class="hl-1"> </span><span class="hl-8">4</span><span class="hl-1">, </span><span class="hl-2">answer:</span><span class="hl-1"> </span><span class="hl-8">1</span><span class="hl-1"> };</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L26">langgraph/checkpoint.ts:26</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L43">langgraph/checkpoint.ts:43</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

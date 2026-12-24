@@ -12,12 +12,20 @@
 <li><a href="" aria-current="page">FerricStoreStore</a></li></ul>
 <h1>Class FerricStoreStore</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>LangGraph.js long-term memory store backed by FerricStore.</p>
-<p>It implements hierarchical namespaces, exact/comparison filters, ordered
-pagination, batching, CAS-protected item commits, and append-only discovery
-indexes. Vector search is deliberately rejected until a semantic index is
-configured rather than silently returning an unranked result.</p>
-</div></section>
+<div class="tsd-comment tsd-typography"><p>Long-term memory for LangGraph.js that all threads share, kept in FerricStore: what an agent has
+learned about a customer, for example.</p>
+<p>Give it to <code>compile()</code> as <code>store</code>, or call <code>put</code>, <code>get</code>, <code>search</code>, <code>delete</code> and <code>listNamespaces</code>
+yourself. Items are found by their namespace, their key and the values in them. Searching by
+meaning (<code>query</code>) is refused, because there is no vector index. A search reads the items one
+after the other, so keep the memory small or the namespace narrow.</p>
+<p>Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-remember-and-find-again">Example: Remember and find again<a href="#example-remember-and-find-again" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">FerricStoreStore</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@ferricstore/ferricstore/langgraph&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">memory</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreStore</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">);</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">memory</span><span class="hl-1">.</span><span class="hl-6">put</span><span class="hl-1">([</span><span class="hl-3">&quot;customers&quot;</span><span class="hl-1">, </span><span class="hl-3">&quot;42&quot;</span><span class="hl-1">], </span><span class="hl-3">&quot;language&quot;</span><span class="hl-1">, { </span><span class="hl-2">value:</span><span class="hl-1"> </span><span class="hl-3">&quot;French&quot;</span><span class="hl-1">, </span><span class="hl-2">certain:</span><span class="hl-1"> </span><span class="hl-4">true</span><span class="hl-1"> });</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">language</span><span class="hl-1"> = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">memory</span><span class="hl-1">.</span><span class="hl-6">get</span><span class="hl-1">([</span><span class="hl-3">&quot;customers&quot;</span><span class="hl-1">, </span><span class="hl-3">&quot;42&quot;</span><span class="hl-1">], </span><span class="hl-3">&quot;language&quot;</span><span class="hl-1">);</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">sure</span><span class="hl-1"> = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">memory</span><span class="hl-1">.</span><span class="hl-6">search</span><span class="hl-1">([</span><span class="hl-3">&quot;customers&quot;</span><span class="hl-1">, </span><span class="hl-3">&quot;42&quot;</span><span class="hl-1">], { </span><span class="hl-2">filter:</span><span class="hl-1"> { </span><span class="hl-2">certain:</span><span class="hl-1"> </span><span class="hl-4">true</span><span class="hl-1"> } });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <section class="tsd-panel tsd-hierarchy" data-refl="216">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
@@ -25,7 +33,7 @@ configured rather than silently returning an unranked result.</p>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">FerricStoreStore</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L55">langgraph/store.ts:55</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L81">langgraph/store.ts:81</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -61,33 +69,55 @@ configured rather than silently returning an unranked result.</p>
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="constructorferricstorestore"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">FerricStoreStore</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">client</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/langgraph.FerricStoreStoreOptions.html" class="tsd-signature-type tsd-kind-interface">FerricStoreStoreOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">FerricStoreStore</a><a href="#constructorferricstorestore" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Makes a store. One is enough for all graphs of an application.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">client</span>: <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a></span></li>
-<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/langgraph.FerricStoreStoreOptions.html" class="tsd-signature-type tsd-kind-interface">FerricStoreStoreOptions</a><span class="tsd-signature-symbol"> = {}</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">FerricStoreStore</a></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">client</span>: <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a></span>
+<div class="tsd-comment tsd-typography"><p>A client connected to a FerricStore server.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/langgraph.FerricStoreStoreOptions.html" class="tsd-signature-type tsd-kind-interface">FerricStoreStoreOptions</a><span class="tsd-signature-symbol"> = {}</span></span>
+<div class="tsd-comment tsd-typography"><p>Key prefix, page size and locks.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">FerricStoreStore</a></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>TypeError</code> when <code>scanCount</code> is not a positive whole number or <code>keyPrefix</code> has no
+usable character.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-with-its-own-prefix">Example: With its own prefix<a href="#example-with-its-own-prefix" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">memory</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreStore</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">, { </span><span class="hl-2">keyPrefix:</span><span class="hl-1"> </span><span class="hl-3">&quot;support:memory&quot;</span><span class="hl-1"> });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Overrides BaseStore.constructor</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L61">langgraph/store.ts:61</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L103">langgraph/store.ts:103</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="client"><code class="tsd-tag">Readonly</code><span>client</span><a href="#client" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">client</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">client</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a></div>
+<div class="tsd-comment tsd-typography"><p>The client that sends the commands.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L56">langgraph/store.ts:56</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L83">langgraph/store.ts:83</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="keyprefix"><code class="tsd-tag">Readonly</code><span>key<wbr/>Prefix</span><a href="#keyprefix" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">keyPrefix</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">keyPrefix</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>What the keys on the server begin with.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L57">langgraph/store.ts:57</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L85">langgraph/store.ts:85</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="scancount"><code class="tsd-tag">Readonly</code><span>scan<wbr/>Count</span><a href="#scancount" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">scanCount</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">scanCount</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How many entries are read at a time when searching.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L58">langgraph/store.ts:58</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L87">langgraph/store.ts:87</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -97,24 +127,42 @@ configured rather than silently returning an unranked result.</p>
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="batch-1"><span class="tsd-kind-call-signature">batch</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#batchop">Op</a> <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-type">Operation</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">operations</span><span class="tsd-signature-symbol">:</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#batchop">Op</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">OperationResults</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#batchop">Op</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#batch-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Execute multiple operations in a single batch.
-This is more efficient than executing operations individually.</p>
+<div class="tsd-comment tsd-typography"><p>Does several reads and writes in one call. <code>put</code>, <code>get</code>, <code>search</code>, <code>delete</code> and
+<code>listNamespaces</code> all end here.</p>
+<p>All reads see the memory as it was before the writes of the same call. Each item is written on
+its own, so after an error some may be written and others not. A search with <code>query</code> is
+refused.</p>
 </div>
 <section class="tsd-panel">
 <h4>Type Parameters</h4>
 <ul class="tsd-type-parameter-list">
-<li><span id="batchop"><span class="tsd-kind-type-parameter">Op</span> <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-type">Operation</span><span class="tsd-signature-symbol">[]</span></span></li></ul></section>
+<li><span id="batchop"><span class="tsd-kind-type-parameter">Op</span> <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-type">Operation</span><span class="tsd-signature-symbol">[]</span></span>
+<div class="tsd-comment tsd-typography"><p>The kinds of the operations; the results follow from them.</p>
+</div></li></ul></section>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">operations</span>: <a class="tsd-signature-type tsd-kind-type-parameter" href="#batchop">Op</a></span>
-<div class="tsd-comment tsd-typography"><p>Array of operations to execute</p>
+<div class="tsd-comment tsd-typography"><p>What to do. A write with <code>value: null</code> deletes.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">OperationResults</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#batchop">Op</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>Promise resolving to results matching the operations</p>
-<aside class="tsd-sources">
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">OperationResults</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#batchop">Op</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>One result for each operation, in the same order; nothing for a write.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>TypeError</code> when a value is not plain JSON.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>Error</code> for an empty namespace, for <code>query</code>, or when another process holds an item for
+longer than <code>lockWaitMs</code>.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-two-facts-about-a-customer-at-once">Example: Two facts about a customer at once<a href="#example-two-facts-about-a-customer-at-once" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreStore</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">).</span><span class="hl-6">batch</span><span class="hl-1">([</span><br/><span class="hl-1">  { </span><span class="hl-2">namespace:</span><span class="hl-1"> [</span><span class="hl-3">&quot;customers&quot;</span><span class="hl-1">, </span><span class="hl-3">&quot;42&quot;</span><span class="hl-1">], </span><span class="hl-2">key:</span><span class="hl-1"> </span><span class="hl-3">&quot;language&quot;</span><span class="hl-1">, </span><span class="hl-2">value:</span><span class="hl-1"> { </span><span class="hl-2">value:</span><span class="hl-1"> </span><span class="hl-3">&quot;French&quot;</span><span class="hl-1"> } },</span><br/><span class="hl-1">  { </span><span class="hl-2">namespace:</span><span class="hl-1"> [</span><span class="hl-3">&quot;customers&quot;</span><span class="hl-1">, </span><span class="hl-3">&quot;42&quot;</span><span class="hl-1">], </span><span class="hl-2">key:</span><span class="hl-1"> </span><span class="hl-3">&quot;plan&quot;</span><span class="hl-1">, </span><span class="hl-2">value:</span><span class="hl-1"> { </span><span class="hl-2">value:</span><span class="hl-1"> </span><span class="hl-3">&quot;premium&quot;</span><span class="hl-1"> } }</span><br/><span class="hl-1">]);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Overrides BaseStore.batch</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L73">langgraph/store.ts:73</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/store.ts#L138">langgraph/store.ts:138</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="delete"><span>delete</span><a href="#delete" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">
@@ -177,7 +225,7 @@ Used to explore data organization and navigate the namespace hierarchy.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-example">
-<h4 class="tsd-anchor-link" id="example">Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-9">// List all namespaces under &quot;documents&quot;</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">store</span><span class="hl-1">.</span><span class="hl-0">listNamespaces</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-4">prefix:</span><span class="hl-1"> [</span><span class="hl-2">&quot;documents&quot;</span><span class="hl-1">],</span><br/><span class="hl-1">  </span><span class="hl-4">maxDepth:</span><span class="hl-1"> </span><span class="hl-8">2</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-9">// List namespaces ending with &quot;v1&quot;</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">store</span><span class="hl-1">.</span><span class="hl-0">listNamespaces</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-4">suffix:</span><span class="hl-1"> [</span><span class="hl-2">&quot;v1&quot;</span><span class="hl-1">],</span><br/><span class="hl-1">  </span><span class="hl-4">limit:</span><span class="hl-1"> </span><span class="hl-8">50</span><br/><span class="hl-1">});</span>
+<h4 class="tsd-anchor-link" id="example">Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-9">// List all namespaces under &quot;documents&quot;</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">listNamespaces</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-2">prefix:</span><span class="hl-1"> [</span><span class="hl-3">&quot;documents&quot;</span><span class="hl-1">],</span><br/><span class="hl-1">  </span><span class="hl-2">maxDepth:</span><span class="hl-1"> </span><span class="hl-8">2</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-9">// List namespaces ending with &quot;v1&quot;</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">listNamespaces</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-2">suffix:</span><span class="hl-1"> [</span><span class="hl-3">&quot;v1&quot;</span><span class="hl-1">],</span><br/><span class="hl-1">  </span><span class="hl-2">limit:</span><span class="hl-1"> </span><span class="hl-8">50</span><br/><span class="hl-1">});</span>
 </code><button type="button">Copy</button></pre>
 
 </div></div><aside class="tsd-sources">
@@ -210,7 +258,7 @@ Used to explore data organization and navigate the namespace hierarchy.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-example">
-<h4 class="tsd-anchor-link" id="example-1">Example<a href="#example-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-9">// Simple storage</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">store</span><span class="hl-1">.</span><span class="hl-0">put</span><span class="hl-1">([</span><span class="hl-2">&quot;docs&quot;</span><span class="hl-1">], </span><span class="hl-2">&quot;report&quot;</span><span class="hl-1">, { </span><span class="hl-4">title:</span><span class="hl-1"> </span><span class="hl-2">&quot;Annual Report&quot;</span><span class="hl-1"> });</span><br/><br/><span class="hl-9">// With specific field indexing</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">store</span><span class="hl-1">.</span><span class="hl-0">put</span><span class="hl-1">(</span><br/><span class="hl-1">  [</span><span class="hl-2">&quot;docs&quot;</span><span class="hl-1">],</span><br/><span class="hl-1">  </span><span class="hl-2">&quot;report&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  {</span><br/><span class="hl-1">    </span><span class="hl-4">title:</span><span class="hl-1"> </span><span class="hl-2">&quot;Q4 Report&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-4">chapters:</span><span class="hl-1"> [{ </span><span class="hl-4">content:</span><span class="hl-1"> </span><span class="hl-2">&quot;...&quot;</span><span class="hl-1"> }, { </span><span class="hl-4">content:</span><span class="hl-1"> </span><span class="hl-2">&quot;...&quot;</span><span class="hl-1"> }]</span><br/><span class="hl-1">  },</span><br/><span class="hl-1">  [</span><span class="hl-2">&quot;title&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;chapters[*].content&quot;</span><span class="hl-1">]</span><br/><span class="hl-1">);</span>
+<h4 class="tsd-anchor-link" id="example-1">Example<a href="#example-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-9">// Simple storage</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">put</span><span class="hl-1">([</span><span class="hl-3">&quot;docs&quot;</span><span class="hl-1">], </span><span class="hl-3">&quot;report&quot;</span><span class="hl-1">, { </span><span class="hl-2">title:</span><span class="hl-1"> </span><span class="hl-3">&quot;Annual Report&quot;</span><span class="hl-1"> });</span><br/><br/><span class="hl-9">// With specific field indexing</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">put</span><span class="hl-1">(</span><br/><span class="hl-1">  [</span><span class="hl-3">&quot;docs&quot;</span><span class="hl-1">],</span><br/><span class="hl-1">  </span><span class="hl-3">&quot;report&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  {</span><br/><span class="hl-1">    </span><span class="hl-2">title:</span><span class="hl-1"> </span><span class="hl-3">&quot;Q4 Report&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">chapters:</span><span class="hl-1"> [{ </span><span class="hl-2">content:</span><span class="hl-1"> </span><span class="hl-3">&quot;...&quot;</span><span class="hl-1"> }, { </span><span class="hl-2">content:</span><span class="hl-1"> </span><span class="hl-3">&quot;...&quot;</span><span class="hl-1"> }]</span><br/><span class="hl-1">  },</span><br/><span class="hl-1">  [</span><span class="hl-3">&quot;title&quot;</span><span class="hl-1">, </span><span class="hl-3">&quot;chapters[*].content&quot;</span><span class="hl-1">]</span><br/><span class="hl-1">);</span>
 </code><button type="button">Copy</button></pre>
 
 </div></div><aside class="tsd-sources">
@@ -239,7 +287,7 @@ Supports both metadata filtering and vector similarity search.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-example">
-<h4 class="tsd-anchor-link" id="example-2">Example<a href="#example-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-9">// Search with filters</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">store</span><span class="hl-1">.</span><span class="hl-0">search</span><span class="hl-1">([</span><span class="hl-2">&quot;documents&quot;</span><span class="hl-1">], {</span><br/><span class="hl-1">  </span><span class="hl-4">filter:</span><span class="hl-1"> { </span><span class="hl-4">type:</span><span class="hl-1"> </span><span class="hl-2">&quot;report&quot;</span><span class="hl-1">, </span><span class="hl-4">status:</span><span class="hl-1"> </span><span class="hl-2">&quot;active&quot;</span><span class="hl-1"> },</span><br/><span class="hl-1">  </span><span class="hl-4">limit:</span><span class="hl-1"> </span><span class="hl-8">5</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-4">offset:</span><span class="hl-1"> </span><span class="hl-8">10</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-9">// Vector similarity search</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">store</span><span class="hl-1">.</span><span class="hl-0">search</span><span class="hl-1">([</span><span class="hl-2">&quot;users&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;content&quot;</span><span class="hl-1">], {</span><br/><span class="hl-1">  </span><span class="hl-4">query:</span><span class="hl-1"> </span><span class="hl-2">&quot;technical documentation about APIs&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-4">limit:</span><span class="hl-1"> </span><span class="hl-8">20</span><br/><span class="hl-1">});</span>
+<h4 class="tsd-anchor-link" id="example-2">Example<a href="#example-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-9">// Search with filters</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">search</span><span class="hl-1">([</span><span class="hl-3">&quot;documents&quot;</span><span class="hl-1">], {</span><br/><span class="hl-1">  </span><span class="hl-2">filter:</span><span class="hl-1"> { </span><span class="hl-2">type:</span><span class="hl-1"> </span><span class="hl-3">&quot;report&quot;</span><span class="hl-1">, </span><span class="hl-2">status:</span><span class="hl-1"> </span><span class="hl-3">&quot;active&quot;</span><span class="hl-1"> },</span><br/><span class="hl-1">  </span><span class="hl-2">limit:</span><span class="hl-1"> </span><span class="hl-8">5</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">offset:</span><span class="hl-1"> </span><span class="hl-8">10</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-9">// Vector similarity search</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">search</span><span class="hl-1">([</span><span class="hl-3">&quot;users&quot;</span><span class="hl-1">, </span><span class="hl-3">&quot;content&quot;</span><span class="hl-1">], {</span><br/><span class="hl-1">  </span><span class="hl-2">query:</span><span class="hl-1"> </span><span class="hl-3">&quot;technical documentation about APIs&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">limit:</span><span class="hl-1"> </span><span class="hl-8">20</span><br/><span class="hl-1">});</span>
 </code><button type="button">Copy</button></pre>
 
 </div></div><aside class="tsd-sources">

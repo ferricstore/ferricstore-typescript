@@ -1,3 +1,5 @@
+// A queue whose jobs are kept for a day after they end. A job without its input
+// is tried again ten seconds later, by returning `retry()`.
 import { FerricStoreClient, JsonCodec, QueueClient, retry } from "../src/index.js";
 
 const flow = await FerricStoreClient.fromUrl(process.env.FERRICSTORE_URL ?? "ferric://127.0.0.1:6388", {

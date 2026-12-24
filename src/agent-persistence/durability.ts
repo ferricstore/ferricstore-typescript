@@ -4,17 +4,80 @@ import { setTimeout as delay } from "node:timers/promises";
 import { LockHeldError } from "../errors.js";
 import type { Command, CommandArgument } from "../internal.js";
 
+/**
+ * What the adapters for agent frameworks need from a client. A `FerricStoreClient` has it.
+ *
+ * The server must be FerricStore (Elixir): the adapters keep their data in keys, and ferricstore2
+ * has only Flows.
+ *
+ * @example Log what an adapter sends
+ * ```ts
+ * const logged: FerricStoreCommandClient = {
+ *   command: async (...args) => {
+ *     console.log(String(args[0]), String(args[1]));
+ *     return await client.command(...args);
+ *   }
+ * };
+ * const session = new FerricStoreSession(logged, { sessionId: "customer-42" });
+ * ```
+ */
 export interface FerricStoreCommandClient {
+  /**
+   * Sends one command.
+   *
+   * @param args - The command's name and its arguments.
+   * @returns The server's answer.
+   *
+   * @example What an adapter calls
+   * ```ts
+   * const adapterClient: FerricStoreCommandClient = client;
+   * const stored = await adapterClient.command("GET", "support:sessions");
+   * ```
+   */
   command(...args: CommandArgument[]): Promise<unknown>;
+  /**
+   * Sends several commands together. Without it an adapter sends them one by one.
+   *
+   * @param commands - The commands, each a name with its arguments.
+   * @returns One answer for each command, in the same order.
+   *
+   * @example Two reads in one request
+   * ```ts
+   * const adapterClient: FerricStoreCommandClient = client;
+   * const answers = await adapterClient.pipeline?.([["GET", "sessions:open"], ["GET", "sessions:closed"]]);
+   * ```
+   */
   pipeline?(commands: readonly Command[]): Promise<unknown[]>;
 }
 
+/**
+ * How the adapters for agent frameworks take turns when several processes change the same session,
+ * thread or memory.
+ *
+ * The defaults fit most programs. A change is safe also when a lock runs out: it is only stored if
+ * nobody else has changed the data in between.
+ *
+ * @example Fail fast in a web request
+ * ```ts
+ * const locks: FerricStoreLockOptions = { lockWaitMs: 2_000 };
+ * const session = new FerricStoreSession(client, { sessionId: "customer-42", ...locks });
+ * ```
+ */
 export interface FerricStoreLockOptions {
-  /** Lease duration for adapter mutation locks. Defaults to five minutes. */
+  /**
+   * After how many milliseconds the lock of a dead process ends. Renewed while the process works. 5
+   * minutes by default.
+   */
   lockTtlMs?: number;
-  /** Maximum time to wait for a contended mutation lock. Defaults to 30 seconds. */
+  /**
+   * How long to wait for a lock that another process holds, in milliseconds, before the change
+   * fails with an `Error`. 30 seconds by default; `0` tries once.
+   */
   lockWaitMs?: number;
-  /** Delay between lock acquisition attempts. Defaults to 10 milliseconds. */
+  /**
+   * How long to wait between two tries, in milliseconds. 10 by default; must be less than
+   * `lockTtlMs`.
+   */
   lockRetryMs?: number;
 }
 

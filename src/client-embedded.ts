@@ -2,7 +2,16 @@ import { ownResource, type FerricStoreClientBase } from "./client-base.js";
 import type { FerricStoreClientFromUrlOptions } from "./client-options.js";
 import { EmbeddedNode, type EmbeddedNodeOptions } from "./embedded-node.js";
 
-/** Options for `FerricStoreClient.embedded()`: the node's and the client's. */
+/**
+ * Options for `FerricStoreClient.embedded()`: the node's and the client's.
+ *
+ * @example Keep the data in one directory and store objects as JSON
+ * ```ts
+ * const client = await FerricStoreClient.embedded({ dataDir: "./data", codec: new JsonCodec() });
+ * await client.create("order-1001", { type: "order", payload: { total: 41.5 } });
+ * await client.close(); // stops the node too
+ * ```
+ */
 export interface EmbeddedClientOptions extends EmbeddedNodeOptions, FerricStoreClientFromUrlOptions {}
 
 const NODE_OPTION_NAMES: ReadonlySet<string> = new Set([

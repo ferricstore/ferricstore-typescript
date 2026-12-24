@@ -12,8 +12,18 @@
 <li><a href="" aria-current="page">FerricStoreSaver</a></li></ul>
 <h1>Class FerricStoreSaver</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>Durable, epoch-fenced LangGraph.js checkpoint saver backed by FerricStore.</p>
-</div></section>
+<div class="tsd-comment tsd-typography"><p>Stores the checkpoints of a LangGraph.js graph in FerricStore, so that a thread continues where
+it was: after a crash, after an interrupt that waited for days, and in another process.</p>
+<p>Give it to <code>compile()</code> as <code>checkpointer</code>. LangGraph calls its methods; you need them only to look
+at a thread or to delete one. Old checkpoints are kept until you delete the thread.</p>
+<p>Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-continue-a-thread-in-another-process">Example: Continue a thread in another process<a href="#example-continue-a-thread-in-another-process" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">Annotation</span><span class="hl-1">, </span><span class="hl-2">END</span><span class="hl-1">, </span><span class="hl-2">START</span><span class="hl-1">, </span><span class="hl-2">StateGraph</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@langchain/langgraph&quot;</span><span class="hl-1">;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">FerricStoreSaver</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@ferricstore/ferricstore/langgraph&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">State</span><span class="hl-1"> = </span><span class="hl-2">Annotation</span><span class="hl-1">.</span><span class="hl-6">Root</span><span class="hl-1">({ </span><span class="hl-2">visits:</span><span class="hl-1"> </span><span class="hl-6">Annotation</span><span class="hl-1">&lt;</span><span class="hl-7">number</span><span class="hl-1">&gt;() });</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">graph</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">StateGraph</span><span class="hl-1">(</span><span class="hl-2">State</span><span class="hl-1">)</span><br/><span class="hl-1">  .</span><span class="hl-6">addNode</span><span class="hl-1">(</span><span class="hl-3">&quot;count&quot;</span><span class="hl-1">, ({ </span><span class="hl-2">visits</span><span class="hl-1"> }) </span><span class="hl-4">=&gt;</span><span class="hl-1"> ({ </span><span class="hl-2">visits:</span><span class="hl-1"> (</span><span class="hl-2">visits</span><span class="hl-1"> ?? </span><span class="hl-8">0</span><span class="hl-1">) + </span><span class="hl-8">1</span><span class="hl-1"> }))</span><br/><span class="hl-1">  .</span><span class="hl-6">addEdge</span><span class="hl-1">(</span><span class="hl-5">START</span><span class="hl-1">, </span><span class="hl-3">&quot;count&quot;</span><span class="hl-1">)</span><br/><span class="hl-1">  .</span><span class="hl-6">addEdge</span><span class="hl-1">(</span><span class="hl-3">&quot;count&quot;</span><span class="hl-1">, </span><span class="hl-5">END</span><span class="hl-1">)</span><br/><span class="hl-1">  .</span><span class="hl-6">compile</span><span class="hl-1">({ </span><span class="hl-2">checkpointer:</span><span class="hl-1"> </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">) });</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">thread</span><span class="hl-1"> = { </span><span class="hl-2">configurable:</span><span class="hl-1"> { </span><span class="hl-2">thread_id:</span><span class="hl-1"> </span><span class="hl-3">&quot;customer-42&quot;</span><span class="hl-1"> } };</span><br/><span class="hl-4">const</span><span class="hl-1"> { </span><span class="hl-5">visits</span><span class="hl-1"> } = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">graph</span><span class="hl-1">.</span><span class="hl-6">invoke</span><span class="hl-1">({}, </span><span class="hl-2">thread</span><span class="hl-1">); </span><span class="hl-9">// one more with every run</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <section class="tsd-panel tsd-hierarchy" data-refl="61">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
@@ -21,7 +31,7 @@
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">FerricStoreSaver</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L75">langgraph/checkpoint.ts:75</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L131">langgraph/checkpoint.ts:131</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -59,33 +69,55 @@
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="constructorferricstoresaver"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">FerricStoreSaver</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">client</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/langgraph.FerricStoreSaverOptions.html" class="tsd-signature-type tsd-kind-interface">FerricStoreSaverOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">FerricStoreSaver</a><a href="#constructorferricstoresaver" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Makes a saver. One is enough for all graphs and threads of an application.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">client</span>: <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a></span></li>
-<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/langgraph.FerricStoreSaverOptions.html" class="tsd-signature-type tsd-kind-interface">FerricStoreSaverOptions</a><span class="tsd-signature-symbol"> = {}</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">FerricStoreSaver</a></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">client</span>: <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a></span>
+<div class="tsd-comment tsd-typography"><p>A client connected to a FerricStore server.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/langgraph.FerricStoreSaverOptions.html" class="tsd-signature-type tsd-kind-interface">FerricStoreSaverOptions</a><span class="tsd-signature-symbol"> = {}</span></span>
+<div class="tsd-comment tsd-typography"><p>Key prefix, page size, serializer and locks.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">FerricStoreSaver</a></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>TypeError</code> when <code>scanCount</code> is not a positive whole number or <code>keyPrefix</code> has no
+usable character.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-with-its-own-prefix">Example: With its own prefix<a href="#example-with-its-own-prefix" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">saver</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">, { </span><span class="hl-2">keyPrefix:</span><span class="hl-1"> </span><span class="hl-3">&quot;support:checkpoint&quot;</span><span class="hl-1"> });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Overrides BaseCheckpointSaver.constructor</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L81">langgraph/checkpoint.ts:81</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L153">langgraph/checkpoint.ts:153</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="client"><code class="tsd-tag">Readonly</code><span>client</span><a href="#client" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">client</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">client</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/langgraph.FerricStoreCommandClient.html" class="tsd-signature-type tsd-kind-interface">FerricStoreCommandClient</a></div>
+<div class="tsd-comment tsd-typography"><p>The client that sends the commands.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L76">langgraph/checkpoint.ts:76</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L133">langgraph/checkpoint.ts:133</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="keyprefix"><code class="tsd-tag">Readonly</code><span>key<wbr/>Prefix</span><a href="#keyprefix" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">keyPrefix</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">keyPrefix</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>What the keys on the server begin with.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L77">langgraph/checkpoint.ts:77</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L135">langgraph/checkpoint.ts:135</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="scancount"><code class="tsd-tag">Readonly</code><span>scan<wbr/>Count</span><a href="#scancount" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">scanCount</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">scanCount</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How many entries are read at a time when listing.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L78">langgraph/checkpoint.ts:78</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L137">langgraph/checkpoint.ts:137</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="serde"><span>serde</span><a href="#serde" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">serde</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">SerializerProtocol</span></div><aside class="tsd-sources">
@@ -101,18 +133,30 @@
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="deletethread-1"><span class="tsd-kind-call-signature">deleteThread</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">threadId</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#deletethread-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Delete all checkpoints and writes associated with a specific thread ID.</p>
+<div class="tsd-comment tsd-typography"><p>Forgets a thread: afterwards it has no checkpoints, and a new run with its id starts from the
+beginning.</p>
+<p>The stored bytes are not removed from the server; they can no longer be found through the
+saver.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">threadId</span>: <span class="tsd-signature-type">string</span></span>
-<div class="tsd-comment tsd-typography"><p>The thread ID whose checkpoints should be deleted.</p>
+<div class="tsd-comment tsd-typography"><p>Which thread.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>TypeError</code> when <code>threadId</code> is empty.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-the-customer-asked-to-be-forgotten">Example: The customer asked to be forgotten<a href="#example-the-customer-asked-to-be-forgotten" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">).</span><span class="hl-6">deleteThread</span><span class="hl-1">(</span><span class="hl-3">&quot;customer-42&quot;</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Overrides BaseCheckpointSaver.deleteThread</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L247">langgraph/checkpoint.ts:247</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L407">langgraph/checkpoint.ts:407</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="get"><span>get</span><a href="#get" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">
@@ -131,7 +175,7 @@
 <h3 class="tsd-anchor-link" id="getdeltachannelhistory"><span>get<wbr/>Delta<wbr/>Channel<wbr/>History</span><a href="#getdeltachannelhistory" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">
 <li class="tsd-is-inherited tsd-is-external">
-<div class="tsd-signature tsd-anchor-link" id="getdeltachannelhistory-1"><span class="tsd-kind-call-signature">getDeltaChannelHistory</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">channels</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">config</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">RunnableConfig</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">DeltaChannelHistory</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#getdeltachannelhistory-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="getdeltachannelhistory-1"><span class="tsd-kind-call-signature">getDeltaChannelHistory</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">channels</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">config</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">RunnableConfig</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type external">DeltaChannelHistory</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#getdeltachannelhistory-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Walk the parent chain returning per-channel writes + seed, used to
 reconstruct <code>DeltaChannel</code> state from <code>checkpoint_writes</code>.</p>
@@ -170,7 +214,7 @@ return contract is fixed here.</p>
 <h5><span class="tsd-kind-property">config</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">RunnableConfig</span></h5>
 <div class="tsd-comment tsd-typography"><p>Configuration identifying the target checkpoint.</p>
 </div></li></ul></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">DeltaChannelHistory</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>Per-channel DeltaChannelHistory for every requested name.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type external">DeltaChannelHistory</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>Per-channel DeltaChannelHistory for every requested name.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-remarks">
@@ -206,72 +250,144 @@ as long as they are monotonically increasing.</p>
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="gettuple-1"><span class="tsd-kind-call-signature">getTuple</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">config</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">CheckpointTuple</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">&gt;</span><a href="#gettuple-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Reads one checkpoint of a thread, with the writes that were not finished.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">config</span>: <span class="tsd-signature-type">RunnableConfig</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">CheckpointTuple</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">config</span>: <span class="tsd-signature-type">RunnableConfig</span></span>
+<div class="tsd-comment tsd-typography"><p><code>configurable.thread_id</code> says which thread, <code>checkpoint_id</code> which checkpoint.
+The newest one without it.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">CheckpointTuple</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The checkpoint, or <code>undefined</code> when there is none.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>TypeError</code> without a <code>thread_id</code>.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-has-this-customer-talked-to-the-agent-before">Example: Has this customer talked to the agent before?<a href="#example-has-this-customer-talked-to-the-agent-before" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">saver</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">);</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">newest</span><span class="hl-1"> = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">saver</span><span class="hl-1">.</span><span class="hl-6">getTuple</span><span class="hl-1">({ </span><span class="hl-2">configurable:</span><span class="hl-1"> { </span><span class="hl-2">thread_id:</span><span class="hl-1"> </span><span class="hl-3">&quot;customer-42&quot;</span><span class="hl-1"> } });</span><br/><span class="hl-2">console</span><span class="hl-1">.</span><span class="hl-6">log</span><span class="hl-1">(</span><span class="hl-2">newest</span><span class="hl-1">?.</span><span class="hl-2">checkpoint</span><span class="hl-1">.</span><span class="hl-2">ts</span><span class="hl-1"> ?? </span><span class="hl-3">&quot;never&quot;</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Overrides BaseCheckpointSaver.getTuple</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L93">langgraph/checkpoint.ts:93</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L180">langgraph/checkpoint.ts:180</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="list"><span>list</span><a href="#list" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="list-1"><span class="tsd-kind-call-signature">list</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">config</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span><br/>        <span class="tsd-kind-property">before</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>        <span class="tsd-kind-property">filter</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>        <span class="tsd-kind-property">limit</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AsyncGenerator</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">CheckpointTuple</span><span class="tsd-signature-symbol">&gt;</span><a href="#list-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Goes through the checkpoints, newest first.</p>
+<p>Without a <code>thread_id</code> it goes through all threads, which reads a lot: set a <code>limit</code>. A filter
+is checked after reading.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">config</span>: <span class="tsd-signature-type">RunnableConfig</span></span></li>
-<li><span><span class="tsd-kind-parameter">options</span>: <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">before</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">filter</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">limit</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol"> = {}</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">AsyncGenerator</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">CheckpointTuple</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">config</span>: <span class="tsd-signature-type">RunnableConfig</span></span>
+<div class="tsd-comment tsd-typography"><p>Which thread, or <code>{}</code> for all.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">options</span>: <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">before</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">filter</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">limit</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol"> = {}</span></span>
+<div class="tsd-comment tsd-typography"><p>How many, from where, and with which metadata.</p>
+</div>
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">before</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h5>
+<div class="tsd-comment tsd-typography"><p>Only checkpoints older than the one with this <code>checkpoint_id</code>.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">filter</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h5>
+<div class="tsd-comment tsd-typography"><p>Only checkpoints whose metadata has exactly these values.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">limit</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>At most this many. All when left out.</p>
+</div></li></ul></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">AsyncGenerator</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">CheckpointTuple</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The checkpoints one after the other.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-the-last-five-steps-of-a-thread">Example: The last five steps of a thread<a href="#example-the-last-five-steps-of-a-thread" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">saver</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">);</span><br/><span class="hl-0">for</span><span class="hl-1"> </span><span class="hl-0">await</span><span class="hl-1"> (</span><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">step</span><span class="hl-1"> </span><span class="hl-4">of</span><span class="hl-1"> </span><span class="hl-2">saver</span><span class="hl-1">.</span><span class="hl-6">list</span><span class="hl-1">({ </span><span class="hl-2">configurable:</span><span class="hl-1"> { </span><span class="hl-2">thread_id:</span><span class="hl-1"> </span><span class="hl-3">&quot;customer-42&quot;</span><span class="hl-1"> } }, { </span><span class="hl-2">limit:</span><span class="hl-1"> </span><span class="hl-8">5</span><span class="hl-1"> })) {</span><br/><span class="hl-1">  </span><span class="hl-2">console</span><span class="hl-1">.</span><span class="hl-6">log</span><span class="hl-1">(</span><span class="hl-2">step</span><span class="hl-1">.</span><span class="hl-2">checkpoint</span><span class="hl-1">.</span><span class="hl-2">ts</span><span class="hl-1">, </span><span class="hl-2">step</span><span class="hl-1">.</span><span class="hl-2">metadata</span><span class="hl-1">?.</span><span class="hl-2">source</span><span class="hl-1">);</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Overrides BaseCheckpointSaver.list</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L114">langgraph/checkpoint.ts:114</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L219">langgraph/checkpoint.ts:219</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="put"><span>put</span><a href="#put" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="put-1"><span class="tsd-kind-call-signature">put</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">config</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">checkpoint</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Checkpoint</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">metadata</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">CheckpointMetadata</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">_newVersions</span><span class="tsd-signature-symbol">:</span> <a href="../types/langgraph.LangGraphChannelVersions.html" class="tsd-signature-type tsd-kind-type-alias">LangGraphChannelVersions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#put-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Stores a checkpoint. LangGraph calls it after every step.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">config</span>: <span class="tsd-signature-type">RunnableConfig</span></span></li>
-<li><span><span class="tsd-kind-parameter">checkpoint</span>: <span class="tsd-signature-type">Checkpoint</span></span></li>
-<li><span><span class="tsd-kind-parameter">metadata</span>: <span class="tsd-signature-type">CheckpointMetadata</span></span></li>
-<li><span><span class="tsd-kind-parameter">_newVersions</span>: <a href="../types/langgraph.LangGraphChannelVersions.html" class="tsd-signature-type tsd-kind-type-alias">LangGraphChannelVersions</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">config</span>: <span class="tsd-signature-type">RunnableConfig</span></span>
+<div class="tsd-comment tsd-typography"><p>Which thread. Its <code>checkpoint_id</code>, if any, becomes the parent.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">checkpoint</span>: <span class="tsd-signature-type">Checkpoint</span></span>
+<div class="tsd-comment tsd-typography"><p>The graph's state.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">metadata</span>: <span class="tsd-signature-type">CheckpointMetadata</span></span>
+<div class="tsd-comment tsd-typography"><p>What LangGraph notes about the step.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">_newVersions</span>: <a href="../types/langgraph.LangGraphChannelVersions.html" class="tsd-signature-type tsd-kind-type-alias">LangGraphChannelVersions</a></span>
+<div class="tsd-comment tsd-typography"><p>The channels' versions. Not used.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The config that names the new checkpoint.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-3">Throws<a href="#throws-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>Error</code> when other processes hold the thread for longer than <code>lockWaitMs</code>, or when it
+was deleted meanwhile.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-copy-the-newest-checkpoint-to-a-new-thread">Example: Copy the newest checkpoint to a new thread<a href="#example-copy-the-newest-checkpoint-to-a-new-thread" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">saver</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">);</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">newest</span><span class="hl-1"> = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">saver</span><span class="hl-1">.</span><span class="hl-6">getTuple</span><span class="hl-1">({ </span><span class="hl-2">configurable:</span><span class="hl-1"> { </span><span class="hl-2">thread_id:</span><span class="hl-1"> </span><span class="hl-3">&quot;customer-42&quot;</span><span class="hl-1"> } });</span><br/><span class="hl-0">if</span><span class="hl-1"> (</span><span class="hl-2">newest</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">copy</span><span class="hl-1"> = { </span><span class="hl-2">configurable:</span><span class="hl-1"> { </span><span class="hl-2">thread_id:</span><span class="hl-1"> </span><span class="hl-3">&quot;customer-42-experiment&quot;</span><span class="hl-1"> } };</span><br/><span class="hl-1">  </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">saver</span><span class="hl-1">.</span><span class="hl-6">put</span><span class="hl-1">(</span><span class="hl-2">copy</span><span class="hl-1">, </span><span class="hl-2">newest</span><span class="hl-1">.</span><span class="hl-2">checkpoint</span><span class="hl-1">, </span><span class="hl-2">newest</span><span class="hl-1">.</span><span class="hl-2">metadata</span><span class="hl-1"> ?? { </span><span class="hl-2">source:</span><span class="hl-1"> </span><span class="hl-3">&quot;fork&quot;</span><span class="hl-1">, </span><span class="hl-2">step:</span><span class="hl-1"> </span><span class="hl-8">0</span><span class="hl-1">, </span><span class="hl-2">parents:</span><span class="hl-1"> {} }, {});</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Overrides BaseCheckpointSaver.put</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L157">langgraph/checkpoint.ts:157</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L286">langgraph/checkpoint.ts:286</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="putwrites"><span>put<wbr/>Writes</span><a href="#putwrites" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="putwrites-1"><span class="tsd-kind-call-signature">putWrites</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">config</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">RunnableConfig</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">writes</span><span class="tsd-signature-symbol">:</span> <a href="../types/langgraph.LangGraphPendingWrite.html" class="tsd-signature-type tsd-kind-type-alias">LangGraphPendingWrite</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">taskId</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#putwrites-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Store intermediate writes linked to a checkpoint.</p>
-<p><code>taskPath</code> is the serialized path of the task creating the writes (see
-<code>writesSortKey</code>). Implementations should persist it when they can, and
-must return <code>pendingWrites</code> from <code>getTuple</code>/<code>list</code> in <code>writesSortKey</code>
-order — live execution applies a superstep's writes in that order, so
-replaying in any other order can rebuild a different value for an
-order-sensitive reducer. Writes stored without a path (rows predating it,
-savers that don't persist one) sort first by <code>taskId</code>, which is also the
-order live execution applies input in.</p>
+<div class="tsd-comment tsd-typography"><p>Stores what single tasks have written before their step is done, so that they need not run
+again after a crash. LangGraph calls it.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">config</span>: <span class="tsd-signature-type">RunnableConfig</span></span></li>
-<li><span><span class="tsd-kind-parameter">writes</span>: <a href="../types/langgraph.LangGraphPendingWrite.html" class="tsd-signature-type tsd-kind-type-alias">LangGraphPendingWrite</a><span class="tsd-signature-symbol">[]</span></span></li>
-<li><span><span class="tsd-kind-parameter">taskId</span>: <span class="tsd-signature-type">string</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">config</span>: <span class="tsd-signature-type">RunnableConfig</span></span>
+<div class="tsd-comment tsd-typography"><p>Which thread and, in <code>checkpoint_id</code>, which checkpoint.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">writes</span>: <a href="../types/langgraph.LangGraphPendingWrite.html" class="tsd-signature-type tsd-kind-type-alias">LangGraphPendingWrite</a><span class="tsd-signature-symbol">[]</span></span>
+<div class="tsd-comment tsd-typography"><p>What the task wrote.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">taskId</span>: <span class="tsd-signature-type">string</span></span>
+<div class="tsd-comment tsd-typography"><p>Which task it was. Writing again under the same id keeps the first values.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-4">Throws<a href="#throws-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>TypeError</code> without a <code>checkpoint_id</code> or with an empty <code>taskId</code>.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-note-the-answer-of-one-task">Example: Note the answer of one task<a href="#example-note-the-answer-of-one-task" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">saver</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">);</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">newest</span><span class="hl-1"> = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">saver</span><span class="hl-1">.</span><span class="hl-6">getTuple</span><span class="hl-1">({ </span><span class="hl-2">configurable:</span><span class="hl-1"> { </span><span class="hl-2">thread_id:</span><span class="hl-1"> </span><span class="hl-3">&quot;customer-42&quot;</span><span class="hl-1"> } });</span><br/><span class="hl-0">if</span><span class="hl-1"> (</span><span class="hl-2">newest</span><span class="hl-1">) </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">saver</span><span class="hl-1">.</span><span class="hl-6">putWrites</span><span class="hl-1">(</span><span class="hl-2">newest</span><span class="hl-1">.</span><span class="hl-2">config</span><span class="hl-1">, [[</span><span class="hl-3">&quot;answer&quot;</span><span class="hl-1">, </span><span class="hl-3">&quot;It arrives on Monday.&quot;</span><span class="hl-1">]], </span><span class="hl-3">&quot;task-1&quot;</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Overrides BaseCheckpointSaver.putWrites</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L204">langgraph/checkpoint.ts:204</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/checkpoint.ts#L349">langgraph/checkpoint.ts:349</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="tojson"><span>to<wbr/>JSON</span><a href="#tojson" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">

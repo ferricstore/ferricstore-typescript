@@ -1,3 +1,6 @@
+// A conversation of the OpenAI Agents SDK that is kept in FerricStore: the next
+// run with the same session id remembers it. Needs the FerricStore (Elixir)
+// server, and OPENAI_API_KEY for the model.
 import { Agent, run } from "@openai/agents";
 import { FerricStoreClient } from "@ferricstore/ferricstore";
 import { FerricStoreSession } from "@ferricstore/ferricstore/openai-agents";

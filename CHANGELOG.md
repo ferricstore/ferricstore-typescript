@@ -14,6 +14,13 @@ The format is based on Keep a Changelog, and this project follows semver once it
   npm 10 their command went missing, because npm removed the one of the same name
   of each package it skipped for another platform.
 
+### Documentation
+
+- Every public class, method, option, type and error has a comment that says what it is for,
+  with an example, in the editor and in the reference. `docs/` has guides for each topic, and
+  the README is a short front page that leads to them. `npm run check` fails when a public item
+  has no comment or an example does not compile. No code changed.
+
 ## [0.23.0] - 2026-12-24
 
 ### Changed

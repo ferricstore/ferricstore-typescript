@@ -46,8 +46,8 @@ describe("TLS HTTP release gate", () => {
       expectImmutableFerricStoreImages(contents);
     }
 
-    const readme = repositoryFile("README.md");
-    expect(readme).toContain("test:integration:http");
-    expect(readme).toContain("FERRICSTORE_CA_FILE");
+    const guide = repositoryFile("docs/development.md");
+    expect(guide).toContain("test:integration:http");
+    expect(guide).toContain("FERRICSTORE_CA_FILE");
   });
 });

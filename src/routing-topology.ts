@@ -13,19 +13,51 @@ import {
 
 const ROUTE_SLOT_COUNT = 1024;
 
+/**
+ * Where one key lives: the shard, and the node that leads it.
+ *
+ * @example Find the node of a cart
+ * ```ts
+ * const route = await cluster.route("cart:user-42");
+ * console.log(`${route.endpoint.host} leads shard ${route.shard}`);
+ * ```
+ */
 export interface RoutingRoute {
+  /** The number of the shard, from 0. */
   readonly shard: number;
+  /** The lane of the native connection that this shard's commands use. */
   readonly laneId: number;
+  /** A text that is different for each node, used to find its connection. */
   readonly endpointKey: string;
+  /** The address of the node. */
   readonly endpoint: RoutingEndpoint;
+  /** The name of the node that leads the shard. */
   readonly leaderNode: string;
+  /** The slot of the key, 0 to 1,023. `undefined` when the route was not looked up by key. */
   readonly slot?: number;
 }
 
+/**
+ * A map of a cluster at one moment: which node leads which shard, and which shard holds which slot.
+ *
+ * It does not change; the client replaces it when a shard moves. You get one from
+ * {@link FerricStoreClient.refreshTopology}.
+ *
+ * @example See whether shards are spread over the nodes
+ * ```ts
+ * const topology = await cluster.refreshTopology();
+ * const leaders = new Set(topology.slots.map((route) => route?.leaderNode));
+ * console.log(`${topology.shardCount} shards, ${leaders.size} leading nodes`);
+ * ```
+ */
 export class RoutingTopology {
+  /** A number the servers raise with each change, so that newer maps can be told from older ones. */
   readonly routeEpoch: number;
+  /** How many shards the cluster has. */
   readonly shardCount: number;
+  /** The route of each of the 1,024 slots, by slot number. */
   readonly slots: readonly (RoutingRoute | undefined)[];
+  /** The nodes that lead a shard, by their key. */
   readonly endpoints: ReadonlyMap<string, RoutingEndpoint>;
 
   private constructor(
@@ -41,6 +73,16 @@ export class RoutingTopology {
     Object.freeze(this);
   }
 
+  /**
+   * Makes a map without any node, as it is before the first answer.
+   *
+   * @returns The empty map.
+   *
+   * @example Its shard count is 0
+   * ```ts
+   * console.log(RoutingTopology.empty().shardCount); // 0
+   * ```
+   */
   static empty(): RoutingTopology {
     return new RoutingTopology(
       0,
@@ -50,6 +92,20 @@ export class RoutingTopology {
     );
   }
 
+  /**
+   * Makes a map from the server's answer to `SHARDS`. The client does this for you.
+   *
+   * @param payload - The decoded answer.
+   * @returns The map.
+   * @throws {@link FerricStoreError} when the answer is incomplete, for example while a shard has
+   *   no leader.
+   *
+   * @example Read the map by hand
+   * ```ts
+   * const topology = RoutingTopology.build(await client.command("SHARDS"));
+   * console.log(topology.shardCount);
+   * ```
+   */
   static build(payload: unknown): RoutingTopology {
     const ranges = getField(payload, "ranges");
     if (!Array.isArray(ranges)) {
@@ -150,10 +206,39 @@ export class RoutingTopology {
     );
   }
 
+  /**
+   * Works out the slot of a key without asking a server.
+   *
+   * Only the text in braces counts when the key has it, so `{order-42}:items` and
+   * `{order-42}:total` share a slot and can be changed in one command.
+   *
+   * @param key - The full key.
+   * @returns A number from 0 to 1,023.
+   *
+   * @example Check that two keys may be used together
+   * ```ts
+   * const same = RoutingTopology.slotForKey("{order-42}:items") === RoutingTopology.slotForKey("{order-42}:total");
+   * console.log(same); // true
+   * ```
+   */
   static slotForKey(key: string | Buffer): number {
     return routingSlotForKey(key);
   }
 
+  /**
+   * Finds the node and the shard of a key on this map.
+   *
+   * @param key - The full key.
+   * @returns The route, with its slot.
+   * @throws {@link FerricStoreError} when the map has no node for the slot, as an empty one.
+   *
+   * @example Group keys by shard before a large import
+   * ```ts
+   * const topology = await cluster.refreshTopology();
+   * const shards = Map.groupBy(["cart:1", "cart:2", "cart:3"], (key) => topology.routeKey(key).shard);
+   * console.log(shards.size);
+   * ```
+   */
   routeKey(key: string | Buffer): RoutingRoute {
     const slot = RoutingTopology.slotForKey(key);
     const route = this.slots[slot];

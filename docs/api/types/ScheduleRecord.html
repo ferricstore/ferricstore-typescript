@@ -11,71 +11,97 @@
 <li><a href="" aria-current="page">ScheduleRecord</a></li></ul>
 <h1>Type Alias ScheduleRecord</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">ScheduleRecord</span><span class="tsd-signature-symbol">:</span> <a href="FlowAdminRecord.html" class="tsd-signature-type tsd-kind-type-alias">FlowAdminRecord</a> <span class="tsd-signature-symbol">&amp;</span> <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">attempts</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">catchup_policy</span><span class="tsd-signature-symbol">:</span> <a href="ScheduleCatchupPolicy.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleCatchupPolicy</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">coalesced_count</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">created_at_ms</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">cron</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">every_ms</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">fire_count</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">kind</span><span class="tsd-signature-symbol">:</span> <a href="ScheduleKind.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleKind</a><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">last_catchup_at_ms</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">last_coalesced_count</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">last_planning_error</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">next_run_at_ms</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">overlap_policy</span><span class="tsd-signature-symbol">:</span> <a href="ScheduleOverlapPolicy.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleOverlapPolicy</a><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">overlap_retry_ms</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">skipped_count</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">state</span><span class="tsd-signature-symbol">:</span> <a href="ScheduleState.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleState</a><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">target</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">timezone</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<div class="tsd-comment tsd-typography"><p>Canonical durable schedule returned by create, get, pause, resume, and list.</p>
+<div class="tsd-comment tsd-typography"><p>One schedule as the server keeps it. Returned by <code>scheduleCreate</code>, <code>scheduleGet</code>,
+<code>schedulePause</code>, <code>scheduleResume</code> and <code>scheduleList</code>.</p>
 </div>
 <div class="tsd-type-declaration">
 <h4>Type Declaration</h4>
 <ul class="tsd-parameters">
 <li class="tsd-parameter">
-<h5><span class="tsd-kind-property">attempts</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5></li>
+<h5><span class="tsd-kind-property">attempts</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>How many times in a row the server has tried to make the current Flow.</p>
+</div></li>
 <li class="tsd-parameter">
 <h5><span class="tsd-kind-property">catchup_policy</span><span class="tsd-signature-symbol">: </span><a href="ScheduleCatchupPolicy.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleCatchupPolicy</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h5>
-<div class="tsd-comment tsd-typography"><p><code>fire_once</code> for interval schedules and <code>null</code> for other kinds.</p>
+<div class="tsd-comment tsd-typography"><p>What it does about missed times: <code>fire_once</code> for an interval, <code>null</code> for the other kinds.</p>
 </div></li>
 <li class="tsd-parameter">
 <h5><span class="tsd-kind-property">coalesced_count</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5>
-<div class="tsd-comment tsd-typography"><p>Cumulative elapsed interval occurrences intentionally not replayed.</p>
+<div class="tsd-comment tsd-typography"><p>How many missed times have been made up for by a single Flow, since the schedule was made.</p>
 </div></li>
 <li class="tsd-parameter">
-<h5><span class="tsd-kind-property">created_at_ms</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5></li>
+<h5><span class="tsd-kind-property">created_at_ms</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>When the schedule was made, in milliseconds since 1970.</p>
+</div></li>
 <li class="tsd-parameter">
 <h5><span class="tsd-kind-property">cron</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h5>
-<div class="tsd-comment tsd-typography"><p>Cron expression, or <code>null</code> for non-cron schedules.</p>
+<div class="tsd-comment tsd-typography"><p>The cron expression. <code>null</code> unless it is a cron schedule.</p>
 </div></li>
 <li class="tsd-parameter">
 <h5><span class="tsd-kind-property">every_ms</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h5>
-<div class="tsd-comment tsd-typography"><p>Interval period, or <code>null</code> for non-interval schedules.</p>
+<div class="tsd-comment tsd-typography"><p>The time between two Flows, in milliseconds. <code>null</code> unless it is an interval.</p>
 </div></li>
 <li class="tsd-parameter">
 <h5><span class="tsd-kind-property">fire_count</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5>
-<div class="tsd-comment tsd-typography"><p>Targets actually created; coalesced occurrences are excluded.</p>
+<div class="tsd-comment tsd-typography"><p>How many Flows it has made.</p>
 </div></li>
 <li class="tsd-parameter">
-<h5><span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">string</span></h5></li>
+<h5><span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">string</span></h5>
+<div class="tsd-comment tsd-typography"><p>The schedule's name.</p>
+</div></li>
 <li class="tsd-parameter">
-<h5><span class="tsd-kind-property">kind</span><span class="tsd-signature-symbol">: </span><a href="ScheduleKind.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleKind</a></h5></li>
+<h5><span class="tsd-kind-property">kind</span><span class="tsd-signature-symbol">: </span><a href="ScheduleKind.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleKind</a></h5>
+<div class="tsd-comment tsd-typography"><p>When it fires. See <a href="ScheduleKind.html" class="tsd-kind-type-alias">ScheduleKind</a>.</p>
+</div></li>
 <li class="tsd-parameter">
 <h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">last_catchup_at_ms</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h5>
-<div class="tsd-comment tsd-typography"><p>Wall-clock recovery time of the latest bounded catch-up.</p>
+<div class="tsd-comment tsd-typography"><p>When it last made up for missed times, in milliseconds since 1970.</p>
 </div></li>
 <li class="tsd-parameter">
 <h5><span class="tsd-kind-property">last_coalesced_count</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5>
-<div class="tsd-comment tsd-typography"><p>Occurrences coalesced by the latest recovery fire.</p>
+<div class="tsd-comment tsd-typography"><p>How many missed times that last Flow stood for.</p>
 </div></li>
 <li class="tsd-parameter">
 <h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">last_planning_error</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h5>
-<div class="tsd-comment tsd-typography"><p>Actionable recurrence error when <code>end_reason</code> is <code>planning_failed</code>.</p>
+<div class="tsd-comment tsd-typography"><p>Why the next time could not be found, when the schedule failed for that reason.</p>
 </div></li>
 <li class="tsd-parameter">
-<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">next_run_at_ms</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h5></li>
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">next_run_at_ms</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h5>
+<div class="tsd-comment tsd-typography"><p>When it is next due, in milliseconds since 1970. Empty once it has ended.</p>
+</div></li>
 <li class="tsd-parameter">
-<h5><span class="tsd-kind-property">overlap_policy</span><span class="tsd-signature-symbol">: </span><a href="ScheduleOverlapPolicy.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleOverlapPolicy</a></h5></li>
+<h5><span class="tsd-kind-property">overlap_policy</span><span class="tsd-signature-symbol">: </span><a href="ScheduleOverlapPolicy.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleOverlapPolicy</a></h5>
+<div class="tsd-comment tsd-typography"><p>What it does when the last Flow has not ended yet. See <a href="ScheduleOverlapPolicy.html" class="tsd-kind-type-alias">ScheduleOverlapPolicy</a>.</p>
+</div></li>
 <li class="tsd-parameter">
 <h5><span class="tsd-kind-property">overlap_retry_ms</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h5>
-<div class="tsd-comment tsd-typography"><p>Optional retry override for <code>queue_after_previous</code>.</p>
+<div class="tsd-comment tsd-typography"><p>With <code>queue_after_previous</code>: how long it waits before looking again, in milliseconds. <code>null</code>
+when it was not set.</p>
 </div></li>
 <li class="tsd-parameter">
-<h5><span class="tsd-kind-property">skipped_count</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5></li>
+<h5><span class="tsd-kind-property">skipped_count</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>How many times were left out because of its overlap policy.</p>
+</div></li>
 <li class="tsd-parameter">
-<h5><span class="tsd-kind-property">state</span><span class="tsd-signature-symbol">: </span><a href="ScheduleState.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleState</a></h5></li>
+<h5><span class="tsd-kind-property">state</span><span class="tsd-signature-symbol">: </span><a href="ScheduleState.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleState</a></h5>
+<div class="tsd-comment tsd-typography"><p>Where it is. See <a href="ScheduleState.html" class="tsd-kind-type-alias">ScheduleState</a>.</p>
+</div></li>
 <li class="tsd-parameter">
-<h5><span class="tsd-kind-property">target</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h5></li>
+<h5><span class="tsd-kind-property">target</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h5>
+<div class="tsd-comment tsd-typography"><p>The Flow it makes: type, state, id prefix and so on.</p>
+</div></li>
 <li class="tsd-parameter">
 <h5><span class="tsd-kind-property">timezone</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h5>
-<div class="tsd-comment tsd-typography"><p>IANA timezone, or <code>null</code> for non-cron schedules.</p>
-</div></li></ul></div><aside class="tsd-sources">
+<div class="tsd-comment tsd-typography"><p>The zone the cron hours are in, such as <code>Europe/Rome</code>. <code>null</code> unless it is a cron schedule.</p>
+</div></li></ul></div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-see-when-the-next-report-is-due">Example: See when the next report is due<a href="#example-see-when-the-next-report-is-due" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">schedule</span><span class="hl-1">: </span><span class="hl-8">ScheduleRecord</span><span class="hl-1"> | </span><span class="hl-8">null</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">scheduleGet</span><span class="hl-1">(</span><span class="hl-2">&quot;daily-report&quot;</span><span class="hl-1">);</span><br/><span class="hl-3">if</span><span class="hl-1"> (</span><span class="hl-4">schedule</span><span class="hl-1">?.</span><span class="hl-4">next_run_at_ms</span><span class="hl-1">) </span><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">Date</span><span class="hl-1">(</span><span class="hl-4">schedule</span><span class="hl-1">.</span><span class="hl-4">next_run_at_ms</span><span class="hl-1">), </span><span class="hl-4">schedule</span><span class="hl-1">.</span><span class="hl-4">fire_count</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-admin-options.ts#L13">src/client-admin-options.ts:13</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-admin-options.ts#L81">src/client-admin-options.ts:81</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

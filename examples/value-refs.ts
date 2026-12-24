@@ -1,17 +1,21 @@
+// One value, many Flows: store a customer's profile once, and give each Flow of
+// this customer a reference to it in place of a copy. The value and the Flows
+// must be in the same partition.
 import { FerricStoreClient, JsonCodec, WorkflowClient, complete } from "../src/index.js";
 
 const flow = await FerricStoreClient.fromUrl(process.env.FERRICSTORE_URL ?? "ferric://127.0.0.1:6388", {
   codec: new JsonCodec()
 });
 
-const rawRef = await flow.valuePut(
+const partitionKey = "user-1";
+
+const { ref } = await flow.valuePut(
   {
     plan: "enterprise",
     userId: "user-1"
   },
-  { name: "profile", ttlMs: 3_600_000 }
-);
-const profileRef = Buffer.isBuffer(rawRef) ? rawRef.toString("utf8") : String(rawRef);
+  { partitionKey, ttlMs: 3_600_000 }
+) as { ref: Buffer };
 
 const account = new WorkflowClient(flow).workflow({
   initialState: "hydrate",
@@ -30,9 +34,11 @@ account.state("hydrate", async (ctx) => {
 
 await account.start("account-1", {
   idempotent: true,
-  valueRefs: { profile: profileRef }
+  partitionKey,
+  valueRefs: { profile: String(ref) }
 });
 
-console.log(await account.worker({ batchSize: 10, states: ["hydrate"] }).runOnce());
+await account.worker({ batchSize: 10, partitionKey }).runOnce();
+console.log((await account.get("account-1", { partitionKey, payload: true }))?.result);
 
 await flow.close();

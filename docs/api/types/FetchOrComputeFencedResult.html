@@ -10,9 +10,17 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">FetchOrComputeFencedResult</a></li></ul>
 <h1>Type Alias FetchOrComputeFencedResult</h1></div>
-<div class="tsd-signature"><span class="tsd-kind-type-alias">FetchOrComputeFencedResult</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/FetchOrComputeComputeResult.html" class="tsd-signature-type tsd-kind-interface">FetchOrComputeComputeResult</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-type-alias">FetchOrComputeFencedResult</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/FetchOrComputeComputeResult.html" class="tsd-signature-type tsd-kind-interface">FetchOrComputeComputeResult</a></div>
+<div class="tsd-comment tsd-typography"><p>Another name for <a href="../interfaces/FetchOrComputeComputeResult.html" class="tsd-kind-interface">FetchOrComputeComputeResult</a>, kept for older programs.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-the-same-thing">Example: The same thing<a href="#example-the-same-thing" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">cached</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">fetchOrCompute</span><span class="hl-1">&lt;</span><span class="hl-8">string</span><span class="hl-1">&gt;(</span><span class="hl-2">&quot;page:front&quot;</span><span class="hl-1">, { </span><span class="hl-4">ttlMs:</span><span class="hl-1"> </span><span class="hl-10">60_000</span><span class="hl-1"> });</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">task</span><span class="hl-1">: </span><span class="hl-8">FetchOrComputeFencedResult</span><span class="hl-1"> | </span><span class="hl-8">undefined</span><span class="hl-1"> = </span><span class="hl-4">cached</span><span class="hl-1">.</span><span class="hl-4">shouldCompute</span><span class="hl-1"> ? </span><span class="hl-4">cached</span><span class="hl-1"> : </span><span class="hl-5">undefined</span><span class="hl-1">;</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/types.ts#L123">src/types.ts:123</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/types.ts#L339">src/types.ts:339</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

@@ -3,24 +3,74 @@ import { valueMGetEntries } from "./client-values.js";
 import { FerricStoreError } from "./errors.js";
 import { append, field, text, type CommandArgument } from "./internal.js";
 
+/**
+ * How a child is doing: `"running"` until it ends, also while it waits, then `"completed"`,
+ * `"failed"` or `"cancelled"`.
+ *
+ * @example Which children are missing?
+ * ```ts
+ * const group = await client.childResults("film-7");
+ * const missing = group?.children.filter(({ status }: { status: ChildStatus }) => status !== "completed");
+ * ```
+ */
 export type ChildStatus = "running" | "completed" | "failed" | "cancelled";
 
-/** One child of a group: its status and, once terminal, its decoded result or error. */
+/**
+ * One child of a group: how it is doing and, once it has ended, its result or error.
+ *
+ * @typeParam TResult - The type of the result after decoding.
+ *
+ * @example Collect what the children returned
+ * ```ts
+ * const group = await client.childResults<{ url: string }>("film-7");
+ * const done = (group?.children ?? []).filter((child: ChildResult<{ url: string }>) => child.status === "completed");
+ * console.log(done.map((child) => child.result?.url));
+ * ```
+ */
 export interface ChildResult<TResult = unknown> {
+  /** The child's id. */
   id: string;
+  /** Its partition. */
   partitionKey?: string;
+  /** How it is doing. See {@link ChildStatus}. */
   status: ChildStatus;
+  /** What it returned, when it completed. */
   result?: TResult;
+  /** What went wrong, when it failed or was cancelled. */
   error?: unknown;
 }
 
-/** A parent's child group, with children ordered by id. */
+/**
+ * The children that one step started, in the order of their ids. From
+ * {@link FerricStoreClient.childResults}.
+ *
+ * @typeParam TResult - The type of the results after decoding.
+ *
+ * @example Did all of them work?
+ * ```ts
+ * const group: ChildGroupResults | undefined = await client.childResults("film-7");
+ * if (group && group.summary.failed > 0) console.warn(`${group.summary.failed} sizes failed`);
+ * ```
+ */
 export interface ChildGroupResults<TResult = unknown> {
+  /** The group's name. */
   groupId: string;
+  /** What the parent waits for: all children, any one of them, or none. */
   wait: "all" | "any" | "none";
-  /** Set once the group resolved and the parent moved to its success or failure state. */
+  /** Whether the wait ended with `success` or `failure`. Not set while the parent still waits. */
   resolved?: "success" | "failure";
-  summary: { total: number; completed: number; failed: number; cancelled: number };
+  /** How many children there are, and how they ended. */
+  summary: {
+    /** How many children the group has. */
+    total: number;
+    /** How many completed. */
+    completed: number;
+    /** How many failed. */
+    failed: number;
+    /** How many were cancelled. */
+    cancelled: number;
+  };
+  /** The children themselves. */
   children: ChildResult<TResult>[];
 }
 

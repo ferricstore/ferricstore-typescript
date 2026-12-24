@@ -37,27 +37,69 @@ interface StoredItem {
   readonly value: Record<string, unknown>;
 }
 
+/**
+ * Where a {@link FerricStoreStore} keeps its items, and how it writes them.
+ *
+ * @example Apart from the test system
+ * ```ts
+ * const options: FerricStoreStoreOptions = { keyPrefix: "support:prod:memory" };
+ * const store = new FerricStoreStore(client, options);
+ * ```
+ */
 export interface FerricStoreStoreOptions extends FerricStoreLockOptions {
-  /** FerricStore key prefix. Defaults to `langgraph:store`. */
+  /**
+   * What the keys on the server begin with. `langgraph:store` by default. Give each application its
+   * own.
+   */
   keyPrefix?: string;
-  /** Number of catalog entries read per page. Defaults to 256. */
+  /** How many entries are read at a time when searching. 256 by default. */
   scanCount?: number;
 }
 
 /**
- * LangGraph.js long-term memory store backed by FerricStore.
+ * Long-term memory for LangGraph.js that all threads share, kept in FerricStore: what an agent has
+ * learned about a customer, for example.
  *
- * It implements hierarchical namespaces, exact/comparison filters, ordered
- * pagination, batching, CAS-protected item commits, and append-only discovery
- * indexes. Vector search is deliberately rejected until a semantic index is
- * configured rather than silently returning an unranked result.
+ * Give it to `compile()` as `store`, or call `put`, `get`, `search`, `delete` and `listNamespaces`
+ * yourself. Items are found by their namespace, their key and the values in them. Searching by
+ * meaning (`query`) is refused, because there is no vector index. A search reads the items one
+ * after the other, so keep the memory small or the namespace narrow.
+ *
+ * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ *
+ * @example Remember and find again
+ * ```ts
+ * import { FerricStoreStore } from "@ferricstore/ferricstore/langgraph";
+ *
+ * const memory = new FerricStoreStore(client);
+ * await memory.put(["customers", "42"], "language", { value: "French", certain: true });
+ *
+ * const language = await memory.get(["customers", "42"], "language");
+ * const sure = await memory.search(["customers", "42"], { filter: { certain: true } });
+ * ```
  */
 export class FerricStoreStore extends BaseStore {
+  /** The client that sends the commands. */
   readonly client: FerricStoreCommandClient;
+  /** What the keys on the server begin with. */
   readonly keyPrefix: string;
+  /** How many entries are read at a time when searching. */
   readonly scanCount: number;
   private readonly lockOptions: FerricStoreLockOptions;
 
+  /**
+   * Makes a store. One is enough for all graphs of an application.
+   *
+   * @param client - A client connected to a FerricStore server.
+   * @param options - Key prefix, page size and locks.
+   * @throws `TypeError` when `scanCount` is not a positive whole number or `keyPrefix` has no
+   *   usable character.
+   *
+   * @example With its own prefix
+   * ```ts
+   * const memory = new FerricStoreStore(client, { keyPrefix: "support:memory" });
+   * ```
+   */
   constructor(client: FerricStoreCommandClient, options: FerricStoreStoreOptions = {}) {
     super();
     this.client = client;
@@ -70,6 +112,29 @@ export class FerricStoreStore extends BaseStore {
     };
   }
 
+  /**
+   * Does several reads and writes in one call. `put`, `get`, `search`, `delete` and
+   * `listNamespaces` all end here.
+   *
+   * All reads see the memory as it was before the writes of the same call. Each item is written on
+   * its own, so after an error some may be written and others not. A search with `query` is
+   * refused.
+   *
+   * @typeParam Op - The kinds of the operations; the results follow from them.
+   * @param operations - What to do. A write with `value: null` deletes.
+   * @returns One result for each operation, in the same order; nothing for a write.
+   * @throws `TypeError` when a value is not plain JSON.
+   * @throws `Error` for an empty namespace, for `query`, or when another process holds an item for
+   *   longer than `lockWaitMs`.
+   *
+   * @example Two facts about a customer at once
+   * ```ts
+   * await new FerricStoreStore(client).batch([
+   *   { namespace: ["customers", "42"], key: "language", value: { value: "French" } },
+   *   { namespace: ["customers", "42"], key: "plan", value: { value: "premium" } }
+   * ]);
+   * ```
+   */
   async batch<Op extends Operation[]>(operations: Op): Promise<OperationResults<Op>> {
     if (!Array.isArray(operations)) throw new TypeError("operations must be an array");
     const lockKeys = operations

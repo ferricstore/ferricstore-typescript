@@ -54,8 +54,34 @@ const sessionOnlyCommands = new Set([
   "WATCH"
 ]);
 
+/**
+ * Whether a command works over HTTP: `"supported"`, or `"native_only"` when it needs a lasting
+ * native connection.
+ *
+ * @example Pick the transport by the command
+ * ```ts
+ * const needs: HTTPCommandDisposition = httpCommandDisposition("MULTI");
+ * console.log(needs); // "native_only"
+ * ```
+ */
 export type HTTPCommandDisposition = "supported" | "native_only";
 
+/**
+ * Tells whether a command can be sent over HTTP.
+ *
+ * HTTP requests are independent of each other, so everything that belongs to one connection is
+ * native only: transactions, subscriptions, `CLIENT …`, `AUTH` and `FETCH_OR_COMPUTE`.
+ *
+ * @param name - The command's name, in upper or lower case.
+ * @returns `"supported"` or `"native_only"`. A name the SDK does not know counts as supported; the
+ *   server decides then.
+ *
+ * @example Check at start-up that the program can use HTTP
+ * ```ts
+ * const used = ["FLOW.CREATE", "FLOW.CLAIM_DUE", "SUBSCRIBE"];
+ * console.log(used.filter((name) => httpCommandDisposition(name) === "native_only")); // ["SUBSCRIBE"]
+ * ```
+ */
 export function httpCommandDisposition(name: string): HTTPCommandDisposition {
   const normalized = name.toUpperCase();
   return nativeOnlyCommands.has(normalized) || sessionOnlyCommands.has(normalized)

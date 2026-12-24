@@ -10,9 +10,19 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">ExceptionPolicy</a></li></ul>
 <h1>Type Alias ExceptionPolicy</h1></div>
-<div class="tsd-signature"><span class="tsd-kind-type-alias">ExceptionPolicy</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;retry&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;fail&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;raise&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-type-alias">ExceptionPolicy</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;retry&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;fail&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;raise&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>What a worker does when a handler throws: <code>&quot;retry&quot;</code>, the default, tries the Flow again later;
+<code>&quot;fail&quot;</code> ends it; <code>&quot;raise&quot;</code> stops the worker with the error, and the Flow is given out again when
+its lease runs out.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-in-a-test-show-the-error-at-once">Example: In a test, show the error at once<a href="#example-in-a-test-show-the-error-at-once" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">exceptionPolicy</span><span class="hl-1">: </span><span class="hl-8">ExceptionPolicy</span><span class="hl-1"> = </span><span class="hl-2">&quot;raise&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">queue</span><span class="hl-1">.</span><span class="hl-0">worker</span><span class="hl-1">({ </span><span class="hl-4">exceptionPolicy</span><span class="hl-1"> }).</span><span class="hl-0">runOnce</span><span class="hl-1">(</span><span class="hl-5">async</span><span class="hl-1"> (</span><span class="hl-4">job</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">sendEmail</span><span class="hl-1">(</span><span class="hl-4">job</span><span class="hl-1">.</span><span class="hl-4">id</span><span class="hl-1">, </span><span class="hl-2">&quot;Hello&quot;</span><span class="hl-1">));</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/worker-types.ts#L3">src/worker-types.ts:3</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/worker-types.ts#L14">src/worker-types.ts:14</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

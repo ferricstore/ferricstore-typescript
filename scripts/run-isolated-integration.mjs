@@ -5,6 +5,7 @@ const groups = [
   ["agent framework persistence", "tests/integration/live-agent-persistence.test.ts"],
   ["core SDK", "tests/integration/live.test.ts"],
   ["documented examples", "tests/integration/live-examples.test.ts"],
+  ["key-value guide", "tests/integration/documentation-key-value.test.ts"],
   ["compact Stream multi-topic pipeline", "tests/integration/live-stream-pipeline.test.ts"],
   ["compact Pub/Sub pipeline", "tests/integration/live-pubsub-pipeline.test.ts"],
   ["Flow retention cleanup", "tests/integration/live-retention.test.ts"],

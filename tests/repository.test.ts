@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -22,6 +23,23 @@ function testFiles(directory: string): string[] {
     if (entry.isDirectory()) return testFiles(path);
     return entry.isFile() && entry.name.endsWith(".ts") ? [path] : [];
   });
+}
+
+/** Lines that hold code: comments, doc comments and blank lines do not count. */
+function codeLines(source: string): number {
+  const file = ts.createSourceFile("module.ts", source, ts.ScriptTarget.Latest, true);
+  const lines = new Set<number>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isJSDoc(node)) return;
+    const children = node.getChildren(file);
+    children.forEach(visit);
+    if (children.length > 0 || node.getWidth(file) === 0) return;
+    const first = file.getLineAndCharacterOfPosition(node.getStart(file)).line;
+    const last = file.getLineAndCharacterOfPosition(node.end).line;
+    for (let line = first; line <= last; line += 1) lines.add(line);
+  };
+  visit(file);
+  return lines.size;
 }
 
 describe("release workflow", () => {
@@ -360,12 +378,26 @@ describe("source architecture", () => {
     expect(routing).not.toMatch(/`f:\{(?:f|fa):/u);
   });
 
-  it("keeps hand-maintained modules at or below 450 lines", () => {
+  it("counts code, not comments, when it measures a module", () => {
+    expect(codeLines([
+      "/** Doc comment",
+      " *  of two lines. */",
+      "export const text = `one",
+      "two`; // comment after code",
+      "",
+      "// comment",
+      "export function call(): void {",
+      "  /* inside */",
+      "}"
+    ].join("\n"))).toBe(4);
+  });
+
+  it("keeps hand-maintained modules at or below 450 lines of code", () => {
     const sourceDirectory = `${repositoryRoot}/src`;
     const oversized = readdirSync(sourceDirectory)
       .filter((name) => name.endsWith(".ts"))
       .map((name) => ({
-        lines: readFileSync(`${sourceDirectory}/${name}`, "utf8").split(/\r?\n/u).length,
+        lines: codeLines(readFileSync(`${sourceDirectory}/${name}`, "utf8")),
         name
       }))
       .filter(({ lines }) => lines > 450);

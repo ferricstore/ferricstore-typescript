@@ -4,67 +4,177 @@ import { append } from "./internal.js";
 import { adminRecordResponse, appendAttributes } from "./client-helpers.js";
 import type { FlowAdminRecord } from "./client-admin-options.js";
 
-/** Options of `FerricStoreClient.fork` (FLOW.FORK, server 0.12.25+). */
+/**
+ * Which event to copy a Flow from, and what to call the experiment. For
+ * {@link FerricStoreClient.fork}.
+ *
+ * @example Five runs with another prompt
+ * ```ts
+ * const [created] = await client.history("summary-7") as [Buffer, unknown][];
+ * const options: FlowForkOptions = {
+ *   toEvent: String(created?.[0]),
+ *   group: "shorter-prompt",
+ *   arm: "prompt-b",
+ *   count: 5,
+ *   attributes: { prompt: "b" }
+ * };
+ * await client.fork("summary-7", options);
+ * ```
+ */
 export interface FlowForkOptions {
-  /** The history event of the source to fork from. */
+  /**
+   * The history event to start from, by its id. The copies have the state and the values of that
+   * moment.
+   */
   toEvent: string;
-  /** Fork group: 1-64 bytes of letters, digits, `.`, `_` and `-`. */
+  /** The experiment's name: 1 to 64 letters, digits, `.`, `_` and `-`. */
   group: string;
-  /** Arm within the group: 1-32 bytes, same characters. */
+  /** The name of the way these copies try: 1 to 32 of the same characters. */
   arm: string;
-  /** Forks to create, 1-100 (default 1). A larger count adds the missing ones. */
+  /**
+   * How many copies, 1 to 100. 1 by default. Asking again with a larger number adds the missing
+   * ones.
+   */
   count?: number;
-  /** The source's partition key. */
+  /** The partition of the Flow to copy, when it was made with one. */
   partitionKey?: string;
-  /** Refuse unless the source is at this version. */
+  /** Copy only if the Flow is still at this version. Not checked by default. */
   expectedVersion?: number;
+  /** No worker gets the copies before this time, in milliseconds since 1970. Now by default. */
   runAtMs?: number;
-  /** Bounds each fork's active life and how long it is kept once terminal (default seven days). */
+  /**
+   * How long each copy may take, and how long it is kept afterwards, in milliseconds. 7 days by
+   * default.
+   */
   ttlMs?: number;
-  /** Merged over the event's attributes; names starting with `fork.` are reserved. */
+  /**
+   * Attributes for the copies, added to those of the Flow. Names that begin with `fork.` are
+   * reserved.
+   */
   attributes?: Record<string, CommandArgument>;
+  /**
+   * A time to use in place of the current one. For tests; ferricstore2 ignores it unless the node
+   * runs with `--client-clock true`.
+   */
   nowMs?: number;
 }
 
-/** The forks FLOW.FORK created (or found, on a retry). */
+/**
+ * The copies that {@link FerricStoreClient.fork} made, or found when the call was repeated.
+ *
+ * @example Claim the copies for the experiment
+ * ```ts
+ * const [created] = await client.history("summary-7") as [Buffer, unknown][];
+ * const copies: FlowForkResult = await client.fork("summary-7", {
+ *   toEvent: String(created?.[0]),
+ *   group: "shorter-prompt",
+ *   arm: "prompt-b"
+ * });
+ * const runs = await client.claimJobs("summary", {
+ *   worker: "experiment-1",
+ *   forkGroup: copies.group,
+ *   forkArm: copies.arm
+ * });
+ * ```
+ */
 export interface FlowForkResult {
+  /** The copies' ids. */
   ids: string[];
-  /** `<source type>#fork:<group>:<arm>`; live claims of the source type never see it. */
+  /**
+   * The type the server gave them: `<type>#fork:<group>:<arm>`. Claims of the real type never see
+   * them; claim with `forkGroup` and `forkArm`.
+   */
   type: string;
-  /** `__flow_fork__:<group>`; pass it to complete/transition the forks. */
+  /** Their partition, `__flow_fork__:<group>`. Pass it on when you read or finish a copy. */
   partitionKey: string;
+  /** The experiment's name. */
   group: string;
+  /** The name of the way they try. */
   arm: string;
+  /** The Flow they were copied from. */
   sourceId: string;
+  /** The event they start from. */
   eventId: string;
 }
 
+/**
+ * One copy of an experiment, as {@link FerricStoreClient.forkGet} shows it.
+ *
+ * @example How many attempts did each copy need?
+ * ```ts
+ * const { arms } = await client.forkGet("shorter-prompt");
+ * const runs: FlowForkRun[] = arms["prompt-b"]?.runs ?? [];
+ * for (const run of runs) console.log(run.id, run.state, run.attempts);
+ * ```
+ */
 export interface FlowForkRun {
+  /** The copy's id. */
   id: string;
+  /** Where it is now. */
   state: string;
+  /** How many changes it has seen. */
   version: number;
+  /** How many times it was tried again. */
   attempts: number;
+  /** When it last changed, in milliseconds since 1970. */
   updatedAtMs: number;
 }
 
+/**
+ * All copies that try the same way.
+ *
+ * @example Share of successful copies
+ * ```ts
+ * const { arms } = await client.forkGet("shorter-prompt");
+ * const arm: FlowForkArm | undefined = arms["prompt-b"];
+ * if (arm) console.log((arm.counts.completed ?? 0) / arm.runs.length);
+ * ```
+ */
 export interface FlowForkArm {
+  /** The type the server gave them. */
   type: string;
+  /** How many copies are in which state. */
   counts: Record<string, number>;
+  /** The copies themselves. */
   runs: FlowForkRun[];
 }
 
-/** FLOW.FORK.GET: a fork group's runs by arm. */
+/**
+ * One experiment with all its arms, from {@link FerricStoreClient.forkGet}.
+ *
+ * @example Is it over?
+ * ```ts
+ * const group: FlowForkGroup = await client.forkGet("shorter-prompt");
+ * const over = Object.values(group.arms).every((arm) => arm.runs.every((run) => run.state === "completed"));
+ * console.log(over);
+ * ```
+ */
 export interface FlowForkGroup {
+  /** The experiment's name. */
   group: string;
+  /** The partition of all its copies. */
   partitionKey: string;
+  /** The arms by name. Empty when there is no such experiment. */
   arms: Record<string, FlowForkArm>;
 }
 
-/** FLOW.FORK.CANCEL: what closing a fork group did. */
+/**
+ * What {@link FerricStoreClient.forkCancel} has done.
+ *
+ * @example Report it
+ * ```ts
+ * const result: FlowForkCancelResult = await client.forkCancel("shorter-prompt");
+ * console.log(`${result.cancelled.length} stopped, ${result.alreadyTerminal} had already ended`);
+ * ```
+ */
 export interface FlowForkCancelResult {
+  /** The experiment's name. */
   group: string;
+  /** The ids of the copies that were called off. */
   cancelled: string[];
+  /** How many had already ended. */
   alreadyTerminal: number;
+  /** The copies that could not be cancelled: pairs of id and reason. */
   failed: [string, string][];
 }
 

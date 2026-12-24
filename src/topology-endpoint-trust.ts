@@ -7,8 +7,24 @@ import {
   type RoutingEndpoint
 } from "./topology-utilities.js";
 
-/** Trust policy for endpoints learned from SHARDS topology responses. */
-export type EndpointPolicy = "seed_hosts" | "any" | "none" | { readonly allowHosts: readonly string[] };
+/**
+ * Which cluster nodes a client may connect to, when it learned their address from another node.
+ *
+ * `"seed_hosts"`, the default, trusts the nodes you named, and `trustedHosts`. `"none"` trusts only
+ * the nodes you named. `{ allowHosts }` trusts exactly these hosts. `"any"` trusts every address a
+ * node tells: only for a private network, because your password is sent there.
+ *
+ * @example Trust a private network
+ * ```ts
+ * const client = await FerricStoreClient.fromUrls(["ferric://10.0.0.1:6388"], {
+ *   nativeOptions: { endpointPolicy: "any" }
+ * });
+ * ```
+ */
+export type EndpointPolicy = "seed_hosts" | "any" | "none" | {
+  /** The host names to trust, without ports. */
+  readonly allowHosts: readonly string[];
+};
 
 export class TopologyEndpointTrust {
   private readonly allowedHosts: ReadonlySet<string> | undefined;

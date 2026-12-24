@@ -90,6 +90,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:integration:isolated
+      - name: Documentation examples on an embedded node
+        if: ${{ matrix.server == 'release-0.12.19' }}
+        env:
+          FERRICSTORE_BINARY: node_modules/@ferricstore/ferricstore2-linux-x64/bin/ferricstore2
+        run: |
+          npm install --no-save --ignore-scripts @ferricstore/ferricstore2@0.2.13
+          npx vitest run tests/integration/documentation-examples.test.ts
       - name: Build SDK for throughput smoke
         if: ${{ matrix.server == 'release-0.12.19' }}
         run: npm run build

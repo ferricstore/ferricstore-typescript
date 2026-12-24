@@ -10,6 +10,18 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">FerricStoreClientFromUrlOptions</a></li></ul>
 <h1>Interface FerricStoreClientFromUrlOptions</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>Settings for <a href="../classes/FerricStoreClient.html#fromurl" class="tsd-kind-method">FerricStoreClient.fromUrl</a>: those of every client, and those of its
+connection.</p>
+<p>Which connection settings count depends on the URL: <code>ferric://</code> and <code>ferrics://</code> use
+<code>nativeOptions</code>, <code>http://</code> and <code>https://</code> use <code>httpOptions</code>.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-sign-in-and-give-up-on-a-command-after-five-seconds">Example: Sign in, and give up on a command after five seconds<a href="#example-sign-in-and-give-up-on-a-command-after-five-seconds" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">client</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">FerricStoreClient</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferrics://db.example.com:6389&quot;</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-4">codec:</span><span class="hl-1"> </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">JsonCodec</span><span class="hl-1">(),</span><br/><span class="hl-1">  </span><span class="hl-4">nativeOptions:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-4">username:</span><span class="hl-1"> </span><span class="hl-2">&quot;orders-service&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-4">password:</span><span class="hl-1"> </span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">env</span><span class="hl-1">.</span><span class="hl-6">FERRICSTORE_PASSWORD</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-4">timeoutMs:</span><span class="hl-1"> </span><span class="hl-10">5_000</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">});</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">FerricStoreClientFromUrlOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#autobatch">autoBatch</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="AutoBatchOptions.html" class="tsd-signature-type tsd-kind-interface">AutoBatchOptions</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#backpressure">backpressure</a><span class="tsd-signature-symbol">?:</span> <a href="BackpressurePolicy.html" class="tsd-signature-type tsd-kind-interface">BackpressurePolicy</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#codec">codec</a><span class="tsd-signature-symbol">?:</span> <a href="Codec.html" class="tsd-signature-type tsd-kind-interface">Codec</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#flowmanybatchlimit">flowManyBatchLimit</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#httpoptions">httpOptions</a><span class="tsd-signature-symbol">?:</span> <a href="HTTPAdapterOptions.html" class="tsd-signature-type tsd-kind-interface">HTTPAdapterOptions</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#legacyclaimhydrationconcurrency">legacyClaimHydrationConcurrency</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#nativeoptions">nativeOptions</a><span class="tsd-signature-symbol">?:</span> <a href="NativeClientOptions.html" class="tsd-signature-type tsd-kind-interface">NativeClientOptions</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#reconnect">reconnect</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="ReconnectOptions.html" class="tsd-signature-type tsd-kind-interface">ReconnectOptions</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel tsd-hierarchy" data-refl="1803">
 <h4>Hierarchy (<a href="../hierarchy.html#FerricStoreClientFromUrlOptions">View Summary</a>)</h4>
@@ -20,7 +32,7 @@
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="EmbeddedClientOptions.html" class="tsd-signature-type tsd-kind-interface">EmbeddedClientOptions</a></li></ul></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L76">src/client-options.ts:76</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L189">src/client-options.ts:189</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -42,53 +54,75 @@
 <section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="autobatch"><code class="tsd-tag">Optional</code><span>auto<wbr/>Batch</span><a href="#autobatch" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">autoBatch</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="AutoBatchOptions.html" class="tsd-signature-type tsd-kind-interface">AutoBatchOptions</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">autoBatch</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="AutoBatchOptions.html" class="tsd-signature-type tsd-kind-interface">AutoBatchOptions</a></div>
+<div class="tsd-comment tsd-typography"><p>Puts calls made at the same moment into one request. <code>true</code> uses the defaults of
+<a href="AutoBatchOptions.html" class="tsd-kind-interface">AutoBatchOptions</a>. Off by default.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="FerricStoreClientOptions.html">FerricStoreClientOptions</a>.<a href="FerricStoreClientOptions.html#autobatch">autoBatch</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L67">src/client-options.ts:67</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L146">src/client-options.ts:146</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="backpressure"><code class="tsd-tag">Optional</code><span>backpressure</span><a href="#backpressure" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">backpressure</span><span class="tsd-signature-symbol">?:</span> <a href="BackpressurePolicy.html" class="tsd-signature-type tsd-kind-interface">BackpressurePolicy</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">backpressure</span><span class="tsd-signature-symbol">?:</span> <a href="BackpressurePolicy.html" class="tsd-signature-type tsd-kind-interface">BackpressurePolicy</a></div>
+<div class="tsd-comment tsd-typography"><p>How often and how long to wait and try again when the server says it is overloaded. See
+<a href="BackpressurePolicy.html" class="tsd-kind-interface">BackpressurePolicy</a> for the defaults. Only <code>create</code> and <code>createMany</code> repeat by
+themselves.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="FerricStoreClientOptions.html">FerricStoreClientOptions</a>.<a href="FerricStoreClientOptions.html#backpressure">backpressure</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L69">src/client-options.ts:69</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L157">src/client-options.ts:157</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="codec"><code class="tsd-tag">Optional</code><span>codec</span><a href="#codec" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">codec</span><span class="tsd-signature-symbol">?:</span> <a href="Codec.html" class="tsd-signature-type tsd-kind-interface">Codec</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">codec</span><span class="tsd-signature-symbol">?:</span> <a href="Codec.html" class="tsd-signature-type tsd-kind-interface">Codec</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>Turns your values into bytes and back. <a href="../classes/RawCodec.html" class="tsd-kind-class">RawCodec</a> by default, which gives you <code>Buffer</code>s;
+use <a href="../classes/JsonCodec.html" class="tsd-kind-class">JsonCodec</a> for objects. Every program that shares the data must use the same one.</p>
+</div><aside class="tsd-sources">
 <p>Inherited from <a href="FerricStoreClientOptions.html">FerricStoreClientOptions</a>.<a href="FerricStoreClientOptions.html#codec">codec</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L68">src/client-options.ts:68</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L151">src/client-options.ts:151</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="flowmanybatchlimit"><code class="tsd-tag">Optional</code><span>flow<wbr/>Many<wbr/>Batch<wbr/>Limit</span><a href="#flowmanybatchlimit" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">flowManyBatchLimit</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum items per Flow <code>*_MANY</code> server request. Must match <code>flow_max_batch_items</code>; defaults to 1,000.</p>
+<div class="tsd-comment tsd-typography"><p>The most items in one batch request. 1,000 by default. Set it to the server's
+<code>flow_max_batch_items</code> when that was changed: a larger batch is refused.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="FerricStoreClientOptions.html">FerricStoreClientOptions</a>.<a href="FerricStoreClientOptions.html#flowmanybatchlimit">flowManyBatchLimit</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L71">src/client-options.ts:71</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L162">src/client-options.ts:162</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="httpoptions"><code class="tsd-tag">Optional</code><span>http<wbr/>Options</span><a href="#httpoptions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">httpOptions</span><span class="tsd-signature-symbol">?:</span> <a href="HTTPAdapterOptions.html" class="tsd-signature-type tsd-kind-interface">HTTPAdapterOptions</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">httpOptions</span><span class="tsd-signature-symbol">?:</span> <a href="HTTPAdapterOptions.html" class="tsd-signature-type tsd-kind-interface">HTTPAdapterOptions</a></div>
+<div class="tsd-comment tsd-typography"><p>Settings for an <code>http://</code> or <code>https://</code> URL: headers, timeouts, pool and retries. See
+<a href="HTTPAdapterOptions.html" class="tsd-kind-interface">HTTPAdapterOptions</a>.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L77">src/client-options.ts:77</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L194">src/client-options.ts:194</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="legacyclaimhydrationconcurrency"><code class="tsd-tag">Optional</code><span>legacy<wbr/>Claim<wbr/>Hydration<wbr/>Concurrency</span><a href="#legacyclaimhydrationconcurrency" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">legacyClaimHydrationConcurrency</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum concurrent FLOW.GET fallbacks for legacy compact full-claim responses. Defaults to 16.</p>
+<div class="tsd-comment tsd-typography"><p>How many Flows a claim reads at the same time when an old server answers with ids only. 16 by
+default. Current servers send whole Flows, so this has no effect with them.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="FerricStoreClientOptions.html">FerricStoreClientOptions</a>.<a href="FerricStoreClientOptions.html#legacyclaimhydrationconcurrency">legacyClaimHydrationConcurrency</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L73">src/client-options.ts:73</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L167">src/client-options.ts:167</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="nativeoptions"><code class="tsd-tag">Optional</code><span>native<wbr/>Options</span><a href="#nativeoptions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">nativeOptions</span><span class="tsd-signature-symbol">?:</span> <a href="NativeClientOptions.html" class="tsd-signature-type tsd-kind-interface">NativeClientOptions</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">nativeOptions</span><span class="tsd-signature-symbol">?:</span> <a href="NativeClientOptions.html" class="tsd-signature-type tsd-kind-interface">NativeClientOptions</a></div>
+<div class="tsd-comment tsd-typography"><p>Settings for a <code>ferric://</code> or <code>ferrics://</code> URL: sign-in, TLS, timeouts and cluster routing. See
+<a href="NativeClientOptions.html" class="tsd-kind-interface">NativeClientOptions</a>. With an HTTP URL they are refused with a <code>TypeError</code>.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L78">src/client-options.ts:78</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L199">src/client-options.ts:199</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="reconnect"><code class="tsd-tag">Optional</code><span>reconnect</span><a href="#reconnect" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">reconnect</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="ReconnectOptions.html" class="tsd-signature-type tsd-kind-interface">ReconnectOptions</a></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">reconnect</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="ReconnectOptions.html" class="tsd-signature-type tsd-kind-interface">ReconnectOptions</a></div>
+<div class="tsd-comment tsd-typography"><p>Whether to connect again after the connection is lost. On by default; <code>false</code> turns it off, and
+<a href="ReconnectOptions.html" class="tsd-kind-interface">ReconnectOptions</a> sets how often and how long it tries. Wins over
+<code>nativeOptions.autoReconnect</code>.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L79">src/client-options.ts:79</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-options.ts#L205">src/client-options.ts:205</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
