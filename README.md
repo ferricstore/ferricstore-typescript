@@ -67,20 +67,121 @@ docker run -p 6388:6388 \
 
 ## Query durable runs
 
-Use parameterized FQL for bounded, partition-scoped reads. Cursors are opaque
-and must be reused with the same query and parameters.
+Use parameterized FQL1 (`FLOW.QUERY`) for bounded, partition-scoped reads.
+`FROM runs` collections (`RETURN RECORDS`) and counts (`RETURN COUNT`) require
+exactly one `partition_key = @p` equality predicate; point reads
+(`RETURN RECORD`) require `run_id = @id` (with optional `partition_key = @p`).
+`LIMIT` must be an integer literal in `1..=100` (not `@param`).
 
 ```ts
 const client = await FerricStoreClient.fromUrl("ferric://127.0.0.1:6388");
-const query = `FROM runs
+
+// Partitioned run list (DESC or ASC must be explicit on each ORDER BY field)
+const listQuery = `FROM runs
 WHERE partition_key = @partition AND type = @type AND state = @state
-ORDER BY updated_at_ms ASC LIMIT 25 RETURN RECORDS`;
+ORDER BY updated_at_ms DESC LIMIT 25 RETURN RECORDS`;
 const params = { partition: "partition-a", type: "invoice", state: "queued" };
 
-const result = await client.query(query, params);
-const plan = await client.explain(query, params);
+const result = await client.query(listQuery, params);
+const plan = await client.explain(listQuery, params);
+const analyzed = await client.explainAnalyze(listQuery, params);
 const indexes = await client.queryIndexes();
 ```
+
+Built-in integer `ORDER BY` fields (1–2 distinct fields, each with explicit
+`ASC` or `DESC`): `updated_at_ms`, `created_at_ms`, `next_run_at_ms` (not
+`run_at_ms`), `lease_deadline_ms`, `version`, `priority`, `attempts`, and
+`max_active_ms`.
+
+### Common FQL1 query shapes
+
+```ts
+// Point read: run_id = @id is required (partition_key = @partition is optional).
+// Note: run_id in WHERE/RETURN maps to "id" in returned record maps.
+const point = await client.query(
+  "FROM runs WHERE partition_key = @partition AND run_id = @id RETURN RECORD",
+  { partition: "partition-a", id: "run-1" }
+);
+
+// Exact count within a partition
+const counted = await client.query(
+  `FROM runs
+   WHERE partition_key = @partition AND type = @type AND state = @state
+   RETURN COUNT`,
+  { partition: "partition-a", type: "invoice", state: "queued" }
+);
+if (counted.kind === "count") {
+  console.log("queued invoices:", counted.count);
+}
+
+// Attribute predicate (use attribute.<name> or attribute['<name>'], NOT attr.*;
+// state_meta.<state>.<name> / state_meta['<state>']['<name>'] also requires type = @type)
+const byAttribute = await client.query(
+  `FROM runs
+   WHERE partition_key = @partition
+     AND type = @type
+     AND attribute['customer'] = @customer
+     AND state_meta['review']['risk'] = @risk
+   ORDER BY updated_at_ms DESC LIMIT 25 RETURN RECORDS`,
+  { partition: "partition-a", type: "invoice", customer: "acme", risk: "high" }
+);
+
+// Event history via FQL (requires run_id = @id and ORDER BY event_id ASC|DESC LIMIT n)
+const fqlEvents = await client.query(
+  `FROM events
+   WHERE run_id = @id AND partition_key = @partition
+   ORDER BY event_id ASC LIMIT 50 RETURN RECORDS`,
+  { id: "run-1", partition: "partition-a" }
+);
+```
+
+### Cursor pagination
+
+Cursors are opaque `@param` tokens (`CURSOR @cursor`) with a 5-minute TTL,
+bound to the query digest, and invalidated on server restart. Always reuse the
+same query shape and filter parameters across pages:
+
+```ts
+const firstPageQuery = `FROM runs
+WHERE partition_key = @partition AND type = @type AND state = @state
+ORDER BY updated_at_ms DESC LIMIT 25 RETURN RECORDS`;
+const nextPageQuery = `FROM runs
+WHERE partition_key = @partition AND type = @type AND state = @state
+ORDER BY updated_at_ms DESC LIMIT 25 CURSOR @cursor RETURN RECORDS`;
+const pageParams = { partition: "partition-a", type: "invoice", state: "queued" };
+
+let cursor: string | undefined;
+const allRuns = [];
+do {
+  const page = cursor == null
+    ? await client.query(firstPageQuery, pageParams)
+    : await client.query(nextPageQuery, { ...pageParams, cursor });
+  if (page.kind !== "records") break;
+  allRuns.push(...page.records);
+  cursor = page.page.hasMore ? page.page.cursor : undefined;
+} while (cursor != null);
+```
+
+### Convenience query helpers and `FLOW.HISTORY`
+
+For standard partition-scoped reads, the client compiles typed helpers directly
+to FQL1 `FLOW.QUERY`:
+
+- `list(type, options)` — runs by type and state (defaults to `state: "queued"`, newest `updated_at_ms` first).
+- `search(type, options)` — runs filtered by indexed `attributes` and/or `stateMeta`.
+- `terminals(type, options)` — `completed`, `failed`, or `cancelled` runs for a concrete type.
+- `failures(type, options)` — failed runs for a type.
+- `byParent(parentFlowId, options)`, `byRoot(rootFlowId, options)`, `byCorrelation(correlationId, options)` — lineage queries.
+- `stuck(type, options)` — `running` flows whose `lease_deadline_ms` is at or before `nowMs - olderThanMs`.
+
+Use `client.history(id, options)` for direct `FLOW.HISTORY` audit event reads
+(with event, time, and version bounds, reverse order, and payload/value
+hydration), or `FROM events` via `client.query()`. Do **not** use the
+deprecated legacy `FERRICSTORE.TELEMETRY` methods `client.flowQuery()` or
+`client.flowHistory()` — they are legacy Elixir-only commands and are
+unsupported on `ferricstore2` and embedded nodes.
+
+### Indexes and result projections
 
 Each index reports `coveringFields`, which identifies the built-in and dynamic
 `attribute.*` or `state_meta.*` fields that it can return without record
@@ -106,6 +207,61 @@ const projected = projectFlowQuery(
   FlowProjection.run.attribute("customer")
 );
 const result = await client.query(projected, { partition: "partition-a", run: "run-1" });
+```
+
+### Common FQL1 Pitfalls (`unsupported_query_shape`)
+
+- **Missing partition scope**: `FROM runs` collections (`RETURN RECORDS`) and
+  counts (`RETURN COUNT`) require exactly one `partition_key = @p` equality
+  predicate.
+- **Wrong timestamp field name**: use `next_run_at_ms`, not `run_at_ms`.
+- **Wrong attribute / state metadata prefix**: use `attribute.<name>` or
+  `attribute['<name>']` (never `attr.*`), and `state_meta.<state>.<name>` or
+  `state_meta['<state>']['<name>']`.
+- **Parameterized or out-of-range `LIMIT`**: `LIMIT` must be an integer literal
+  from `1` through `100` (not `LIMIT @limit`).
+- **Missing `ASC`/`DESC` or invalid `ORDER BY`**: provide 1–2 distinct built-in
+  integer `ORDER BY` fields (`updated_at_ms`, `created_at_ms`,
+  `next_run_at_ms`, `lease_deadline_ms`, `version`, `priority`, `attempts`,
+  `max_active_ms`), each with an explicit `ASC` or `DESC`.
+- **Inline cursor string or expired cursor**: `CURSOR @cursor` must be a named
+  `@param`; cursors expire after 5 minutes, are bound to the query digest, and
+  are invalidated on restart.
+- **Range bounds**: `FROM ... TO ...` is half-open `[a, b)` on the four
+  timestamp fields only (`updated_at_ms`, `created_at_ms`, `next_run_at_ms`,
+  `lease_deadline_ms`); `BETWEEN ... AND ...` is closed `[a, b]`.
+- **Returned ID field name**: `run_id` in `WHERE`/`RETURN` maps to `"id"` in
+  returned record maps.
+- **Unbounded `FROM events`**: `FROM events` requires `run_id = @id` (with
+  optional `partition_key = @p`) and `ORDER BY event_id ASC|DESC LIMIT n RETURN RECORDS`.
+- **Legacy telemetry helpers**: avoid deprecated `flowQuery()` and
+  `flowHistory()`; use `query()` / convenience helpers and `history()`.
+
+### Handling `FlowQueryError`
+
+Server-side FQL1 syntax, planning, and scope errors throw `FlowQueryError`. Its
+`message` formats the server message alongside `code`, source `position`,
+`detail`, and `hint` so stack traces and logs are immediately actionable, while
+structured fields remain available programmatically:
+
+```ts
+import { FlowQueryError } from "@ferricstore/ferricstore";
+
+try {
+  await client.query(query, params);
+} catch (error) {
+  if (error instanceof FlowQueryError) {
+    console.error(error.message);
+    console.error({
+      code: error.code,
+      detail: error.detail,
+      hint: error.hint,
+      position: error.position,
+      serverMessage: error.serverMessage
+    });
+  }
+  throw error;
+}
 ```
 
 ## HTTP transport
@@ -423,9 +579,14 @@ await flow.close(); // stops the node too
   payloads is not held twice. It is not a limit on one payload: a request
   larger than it waits until the node holds nothing else, then goes alone.
 - ferricstore2 serves the Flow API: queues, workflows, timers, fan-out,
-  queries, named values and governance, payloads of any size. It does not
-  serve the key-value, stream, pub/sub or transaction commands, nor the OpenAI
-  Agents and LangGraph stores built on them; use a FerricStore server for those.
+  `FLOW.QUERY` / FQL1, `FLOW.HISTORY`, named values, schedules, and governance,
+  with payloads of any size. It does not serve the key-value, stream, pub/sub
+  or transaction commands, nor the OpenAI Agents and LangGraph stores built on
+  them; use a FerricStore server for those.
+- Legacy `FERRICSTORE.TELEMETRY` methods (`flowQuery()`, `flowHistory()`) are
+  not supported on embedded `ferricstore2` — use `query()` (or `list()`,
+  `search()`, `terminals()`, `failures()`, `byParent()`, `byRoot()`,
+  `byCorrelation()`, `stuck()`) and `history()` instead.
 - ferricstore2 is pre-release.
 
 ## Explicit Workflow

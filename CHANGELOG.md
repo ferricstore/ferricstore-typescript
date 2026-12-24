@@ -6,6 +6,27 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Changed
+
+- `FlowQueryError.message` now formats the server message alongside `code`,
+  source `position` (`line`, `column`, `byte`), `detail`, and `hint` when
+  present (with `FlowQueryError.serverMessage` preserving the raw server
+  message and `formatFlowQueryErrorMessage()` exported as a helper), so stack
+  traces and logged query errors are immediately actionable.
+- Expanded FQL1 (`FLOW.QUERY`), `FLOW.HISTORY`, `FlowQueryError`, and embedded
+  `ferricstore2` documentation in `README.md`, method JSDoc comments, and
+  regenerated TypeDoc output.
+
+### Fixed
+
+- `client.query()` now validates query text before checking for a leading
+  `EXPLAIN` prefix, rejecting `null`, `undefined`, and non-string inputs with a
+  clean `TypeError("FLOW.QUERY query must be text")` instead of throwing a
+  property-access error.
+- `FLOW.QUERY` diagnostic position decoding now accepts zero-based `byte: 0`
+  offsets (e.g., parse errors at line 1, column 1) instead of falling back to a
+  generic `FerricStoreError`.
+
 ### Deprecated
 
 - Deprecated legacy `FERRICSTORE.TELEMETRY` helpers `client.flowQuery()` and
