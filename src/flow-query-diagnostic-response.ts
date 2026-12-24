@@ -185,7 +185,7 @@ function decodePosition(value: unknown): FlowQueryErrorPosition | undefined {
   if (value == null) return undefined;
   const mapping = requiredMap(value, "FLOW.QUERY diagnostic position");
   return Object.freeze({
-    byte: nonNegativeInteger(field(mapping, "byte"), "FLOW.QUERY diagnostic position byte"),
+    byte: positiveInteger(field(mapping, "byte"), "FLOW.QUERY diagnostic position byte"),
     line: positiveInteger(field(mapping, "line"), "FLOW.QUERY diagnostic position line"),
     column: positiveInteger(
       field(mapping, "column"),

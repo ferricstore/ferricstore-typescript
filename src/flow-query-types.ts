@@ -52,7 +52,7 @@ export interface FlowQueryCountResult extends FlowQueryResultBase {
 export type FlowQueryResult = FlowQueryRecordsResult | FlowQueryCountResult;
 
 export interface FlowQueryErrorPosition {
-  /** Zero-based UTF-8 byte offset within the submitted FQL1 query text. */
+  /** One-based UTF-8 byte offset within the submitted FQL1 query text. */
   readonly byte: number;
   /** One-based line number within the submitted FQL1 query text. */
   readonly line: number;

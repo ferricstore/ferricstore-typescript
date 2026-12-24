@@ -23,9 +23,6 @@ The format is based on Keep a Changelog, and this project follows semver once it
   `EXPLAIN` prefix, rejecting `null`, `undefined`, and non-string inputs with a
   clean `TypeError("FLOW.QUERY query must be text")` instead of throwing a
   property-access error.
-- `FLOW.QUERY` diagnostic position decoding now accepts zero-based `byte: 0`
-  offsets (e.g., parse errors at line 1, column 1) instead of falling back to a
-  generic `FerricStoreError`.
 
 ### Deprecated
 

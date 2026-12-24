@@ -71,9 +71,9 @@ describe("FlowQueryError formatting and query input validation", () => {
       formatFlowQueryErrorMessage({
         code: "parse_error",
         message: "unexpected token",
-        position: { byte: 0, line: 1, column: 1 }
+        position: { byte: 1, line: 1, column: 1 }
       })
-    ).toBe("unexpected token [parse_error] (line 1, column 1, byte 0)");
+    ).toBe("unexpected token [parse_error] (line 1, column 1, byte 1)");
 
     expect(
       formatFlowQueryErrorMessage({
@@ -85,7 +85,7 @@ describe("FlowQueryError formatting and query input validation", () => {
     ).toBe("unexpected token [parse_error]");
   });
 
-  it("decodes zero-based byte positions from server diagnostics and rejects invalid positions", async () => {
+  it("decodes one-based positions from server diagnostics and rejects invalid positions", async () => {
     const diagnostic = {
       code: "parse_error",
       message: "expected FROM clause",
@@ -94,7 +94,7 @@ describe("FlowQueryError formatting and query input validation", () => {
       retryable: false,
       safe_to_retry: false,
       retry_after_ms: 0,
-      position: { byte: 0, line: 1, column: 1 }
+      position: { byte: 1, line: 1, column: 1 }
     };
     const client = new FerricStoreClient(
       new FakeExecutor([new FerricStoreError("expected FROM clause", { raw: diagnostic })])
@@ -107,17 +107,17 @@ describe("FlowQueryError formatting and query input validation", () => {
     expect(error).toBeInstanceOf(FlowQueryError);
     if (!(error instanceof FlowQueryError)) throw new Error("expected FlowQueryError");
     expect(error.serverMessage).toBe("expected FROM clause");
-    expect(error.position).toEqual({ byte: 0, line: 1, column: 1 });
+    expect(error.position).toEqual({ byte: 1, line: 1, column: 1 });
     expect(error.message).toBe(
-      "expected FROM clause [parse_error] (line 1, column 1, byte 0) " +
+      "expected FROM clause [parse_error] (line 1, column 1, byte 1) " +
       "— Queries must begin with FROM runs or FROM events. " +
       "Hint: Start with FROM runs WHERE partition_key = @partition ..."
     );
 
     for (const badPosition of [
-      { byte: -1, line: 1, column: 1 },
-      { byte: 0, line: 0, column: 1 },
-      { byte: 0, line: 1, column: 0 }
+      { byte: 0, line: 1, column: 1 },
+      { byte: 1, line: 0, column: 1 },
+      { byte: 1, line: 1, column: 0 }
     ]) {
       expect(
         tryDecodeFlowQueryError({ ...diagnostic, position: badPosition })
