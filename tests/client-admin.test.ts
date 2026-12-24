@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   FerricStoreClient,
@@ -172,7 +174,10 @@ describe("FerricStoreClient administration and response validation", () => {
     await expect(client.quotaUsage("tenant:")).resolves.toEqual({ keys: 1 });
     await expect(client.clusterInfo()).resolves.toEqual({ nodes: 1 });
     await expect(client.namespaceUsage("tenant:")).resolves.toEqual({ keys: 1 });
+    // Legacy FERRICSTORE.TELEMETRY wrappers remain callable during deprecation.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     await expect(client.flowQuery({ type: "order" })).resolves.toEqual([["id", "flow-1"]]);
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     await expect(client.flowHistory("flow-1", { partition: "tenant:" })).resolves.toEqual([["event", "created"]]);
 
     expect(executor.calls).toEqual([
@@ -189,6 +194,32 @@ describe("FerricStoreClient administration and response validation", () => {
       ["FERRICSTORE.TELEMETRY", "FLOW_QUERY", "TYPE", "order"],
       ["FERRICSTORE.TELEMETRY", "FLOW_HISTORY", "flow-1", "PARTITION", "tenant:"]
     ]);
+  });
+
+  it("marks legacy FERRICSTORE.TELEMETRY flowQuery and flowHistory helpers as @deprecated", () => {
+    const source = readFileSync(
+      fileURLToPath(new URL("../src/client-administration.ts", import.meta.url)),
+      "utf8"
+    );
+
+    const flowQueryDoc = /\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*async flowQuery\(/u.exec(source)?.[0];
+    const flowHistoryDoc = /\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*async flowHistory\(/u.exec(source)?.[0];
+
+    expect(flowQueryDoc).toContain("@deprecated");
+    expect(flowQueryDoc).toContain("FERRICSTORE.TELEMETRY FLOW_QUERY");
+    expect(flowQueryDoc).toContain("ferricstore2");
+    expect(flowQueryDoc).toContain("FLOW.QUERY");
+    expect(flowQueryDoc).toContain("{@link query}");
+    expect(flowQueryDoc).toContain("{@link list}");
+    expect(flowQueryDoc).toContain("{@link search}");
+    expect(flowQueryDoc).toContain("{@link terminals}");
+    expect(flowQueryDoc).toContain("{@link failures}");
+
+    expect(flowHistoryDoc).toContain("@deprecated");
+    expect(flowHistoryDoc).toContain("FERRICSTORE.TELEMETRY FLOW_HISTORY");
+    expect(flowHistoryDoc).toContain("ferricstore2");
+    expect(flowHistoryDoc).toContain("FLOW.HISTORY");
+    expect(flowHistoryDoc).toContain("{@link history}");
   });
 
   it("builds invocation helper commands and carries request context", async () => {
