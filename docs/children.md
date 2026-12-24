@@ -60,9 +60,11 @@ What happened:
 - **Make the children's ids from the parent's id**, such as `film-7:480p`. If the step runs
   again, it asks for the same children and starts nothing twice.
 - **Give `waitState` a name without a function**, so that no worker claims the waiting parent.
-- Children go into the partition of their parent unless they name another one. Even a
-  parent made without a partition has one that the server chose, so workers of the children need
-  `partitionKey: "ANY"` or the parent's partition.
+- Children go into the partition of their parent. Even a parent made without a partition has one
+  that the server chose, so workers of the children need `partitionKey: "ANY"` or the parent's
+  partition.
+- A child that names another partition than its parent's is usually refused with `CROSSSLOT`,
+  because the server keeps a family in one place.
 - One step can start up to 100,000 children.
 
 ## Wait for all, or for the first?
