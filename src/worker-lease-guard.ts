@@ -9,8 +9,34 @@ import {
 
 type LeasedJob = FlowRecord | ClaimedItem;
 
-/** Raised when a worker loses the ability to renew a claimed job's lease. */
+/**
+ * A worker could not keep the lease of a job it is working on, so another worker may have the job
+ * now.
+ *
+ * `run()` and `runOnce()` throw it. The job is not lost: it is given out again. See `cause` for the
+ * reason,
+ * such as a lost connection.
+ *
+ * @example Start the worker again
+ * ```ts
+ * const stop = new AbortController();
+ * process.once("SIGTERM", () => stop.abort());
+ * while (!stop.signal.aborted) {
+ *   try {
+ *     await queue.worker({ signal: stop.signal }).run(async (job) => await sendEmail(job.id, "Hello"));
+ *   } catch (error) {
+ *     if (!(error instanceof LeaseRenewalError)) throw error;
+ *     console.warn("lost a lease, starting again", error.cause);
+ *   }
+ * }
+ * ```
+ */
 export class LeaseRenewalError extends Error {
+  /**
+   * Made by the SDK's workers.
+   *
+   * @param cause - Why the lease could not be renewed.
+   */
   constructor(cause: unknown) {
     super("FerricStore lease renewal failed", { cause });
     this.name = "LeaseRenewalError";

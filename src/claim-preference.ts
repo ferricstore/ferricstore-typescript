@@ -1,7 +1,17 @@
 import { snapshotOwnStringArray } from "./string-array-snapshot.js";
 import type { CommandArgument } from "./internal.js";
 
-/** What a worker prefers: a fixed list, or a function it asks before each claim. */
+/**
+ * The partitions a worker takes from first: a list, best first, or a function that is asked before
+ * each claim.
+ *
+ * @example Prefer the customers whose data is in memory
+ * ```ts
+ * const cache = new Map<string, unknown>([["customer-42", {}]]);
+ * const preferPartitions: PreferredPartitions = () => [...cache.keys()].slice(0, 16);
+ * const worker = queue.worker({ partitionKey: "ANY", preferPartitions });
+ * ```
+ */
 export type PreferredPartitions = readonly string[] | (() => readonly string[]);
 
 /** The partitions one claim takes Flows from first. */

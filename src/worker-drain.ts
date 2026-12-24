@@ -9,13 +9,37 @@ import type { LeaseRenewalGuard } from "./worker-lease-guard.js";
 /** Under the 30 seconds that Kubernetes and most spot notices give. */
 const DEFAULT_DRAIN_TIMEOUT_MS = 25_000;
 
+/**
+ * How a worker is stopped. For {@link QueueWorker.drain} and {@link WorkflowWorker.drain}.
+ *
+ * @example A spot machine that goes in two minutes
+ * ```ts
+ * const options: WorkerDrainOptions = { timeoutMs: 110_000, reason: "spot machine reclaimed" };
+ * await queue.worker().drain(options);
+ * ```
+ */
 export interface WorkerDrainOptions {
-  /** How long running handlers may take to finish. Defaults to 25,000 ms. */
+  /**
+   * How long running handlers may take to finish, in milliseconds. 25,000 by default, which fits
+   * into the 30 seconds that Kubernetes gives.
+   */
   timeoutMs?: number;
-  /** Kept in the history of each Flow handed back, 1 to 64 bytes. Defaults to "drain". */
+  /**
+   * Why, in 1 to 64 bytes. Kept in the history of each Flow that is handed back. `"drain"` by
+   * default.
+   */
   reason?: string;
 }
 
+/**
+ * What stopping a worker did.
+ *
+ * @example Log it
+ * ```ts
+ * const result: WorkerDrainResult = await queue.worker().drain();
+ * console.log(result.released, result.timedOut);
+ * ```
+ */
 export interface WorkerDrainResult {
   /** How many claimed Flows were handed back. */
   released: number;

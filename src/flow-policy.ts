@@ -4,50 +4,144 @@ import type { FlowStateMode } from "./client-options.js";
 
 export const MAX_FLOW_POLICY_GENERATION = Number.MAX_SAFE_INTEGER;
 
+/**
+ * How the wait between two attempts grows: `"none"` tries again at once, `"fixed"` waits the same
+ * each time,
+ * `"linear"` adds the first wait each time, `"exponential"` doubles it.
+ *
+ * @example Is this type retried at once?
+ * ```ts
+ * const kind: FlowPolicyBackoffKind = (await client.policyGet("payment")).retry.backoff.kind;
+ * console.log(kind === "none");
+ * ```
+ */
 export type FlowPolicyBackoffKind = "none" | "fixed" | "linear" | "exponential";
 
+/**
+ * The waits between attempts, as the server keeps them.
+ *
+ * @example Show them to an operator
+ * ```ts
+ * const backoff: FlowPolicyBackoffSnapshot = (await client.policyGet("payment")).retry.backoff;
+ * console.log(`from ${backoff.baseMs} ms to ${backoff.maxMs} ms`);
+ * ```
+ */
 export interface FlowPolicyBackoffSnapshot {
+  /** How the wait grows. `exponential` unless set. */
   readonly kind: FlowPolicyBackoffKind;
+  /** The first wait, in milliseconds. 1,000 unless set. */
   readonly baseMs: number;
+  /** The longest wait, in milliseconds. 30,000 unless set. */
   readonly maxMs: number;
+  /**
+   * How much each wait varies, in percent, so that Flows that failed together do not all come back
+   * together. 20 unless set.
+   */
   readonly jitterPct: number;
 }
 
+/**
+ * How failed attempts are repeated, as the server keeps it.
+ *
+ * @example How often is a payment tried in all?
+ * ```ts
+ * const retryRule: FlowPolicyRetrySnapshot = (await client.policyGet("payment")).retry;
+ * console.log(1 + retryRule.maxRetries);
+ * ```
+ */
 export interface FlowPolicyRetrySnapshot {
+  /** How many times a Flow is tried again. 3 unless set. */
   readonly maxRetries: number;
+  /** The waits between attempts. */
   readonly backoff: FlowPolicyBackoffSnapshot;
+  /** The state a Flow goes to when they are used up. `failed` unless set. */
   readonly exhaustedTo: string;
 }
 
+/**
+ * How long Flows are kept after they end, as the server keeps it.
+ *
+ * @example In days
+ * ```ts
+ * const retention: FlowPolicyRetentionSnapshot = (await client.policyGet("order")).retention;
+ * console.log(retention.ttlMs / 86_400_000);
+ * ```
+ */
 export interface FlowPolicyRetentionSnapshot {
+  /** The time in milliseconds. 7 days unless set. */
   readonly ttlMs: number;
+  /** How many events of a Flow's history are kept. 100,000 unless set. */
   readonly historyMaxEvents: number;
 }
 
+/**
+ * The rules that hold in one state.
+ *
+ * @example Which states work one Flow at a time?
+ * ```ts
+ * const states: Readonly<Record<string, FlowPolicyStateSnapshot>> = (await client.policyGet("order")).states ?? {};
+ * console.log(Object.keys(states).filter((name) => states[name]?.mode === "fifo"));
+ * ```
+ */
 export interface FlowPolicyStateSnapshot {
+  /** How its Flows are given out. See {@link FlowStateMode}. */
   readonly mode: FlowStateMode;
+  /** How long a Flow may take in all, in milliseconds, when there is a limit. */
   readonly maxActiveMs?: number;
+  /** How failed attempts in this state are repeated. */
   readonly retry: FlowPolicyRetrySnapshot;
+  /** How long Flows are kept that end from here. */
   readonly retention: FlowPolicyRetentionSnapshot;
+  /**
+   * How many Flows may run at once in this state, when that is limited. In the server's own field
+   * names.
+   */
   readonly governance?: Readonly<Record<string, unknown>>;
 }
 
-/** Resolved policy state returned by FLOW.POLICY.SET and FLOW.POLICY.GET. */
+/**
+ * The rules of a type as the server keeps them, with its defaults filled in.
+ *
+ * {@link FerricStoreClient.installPolicy} and {@link FerricStoreClient.policyGet} return it.
+ *
+ * @example Change a policy only if nobody else has
+ * ```ts
+ * const policy: FlowPolicySnapshot = await client.policyGet("order");
+ * await client.installPolicy("order", {
+ *   expectedGeneration: policy.generation,
+ *   retry: { maxRetries: policy.retry.maxRetries + 2 }
+ * });
+ * ```
+ */
 export interface FlowPolicySnapshot {
+  /** The type the rules are for. */
   readonly type: string;
-  /** Server-allocated monotonic generation in the JavaScript safe-integer range. */
+  /**
+   * Goes up with every change. 0 when no policy was ever set. Give it as `expectedGeneration` to
+   * change only what you have read.
+   */
   readonly generation: number;
+  /** The state you asked for, when it was one. */
   readonly state?: string;
+  /** The policy's own version mark, when the server has one. */
   readonly version?: string | number;
+  /** How Flows of the asked state are given out. */
   readonly mode?: FlowStateMode;
+  /** How long a Flow may take in all, in milliseconds, when there is a limit. */
   readonly maxActiveMs?: number;
   /** How often a Flow may be released before it moves on, when the policy sets it. */
   readonly maxReleases?: number;
+  /** How failed attempts are repeated. */
   readonly retry: FlowPolicyRetrySnapshot;
+  /** How long Flows are kept after they end. */
   readonly retention: FlowPolicyRetentionSnapshot;
+  /** The attributes that can be listed and counted. */
   readonly indexedAttributes: readonly string[];
+  /** The one state fact that is indexed, when there is one. */
   readonly indexedStateMeta?: string;
+  /** How many Flows may run at once, when that is limited. In the server's own field names. */
   readonly governance?: Readonly<Record<string, unknown>>;
+  /** The rules of single states, by state name. */
   readonly states?: Readonly<Record<string, FlowPolicyStateSnapshot>>;
   /** Original protocol value for forward-compatible fields not yet modeled by the SDK. */
   readonly raw: unknown;

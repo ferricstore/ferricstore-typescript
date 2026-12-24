@@ -335,8 +335,8 @@ export interface CreateOptions {
  */
 export interface CreateManyOptions extends Omit<CreateOptions, "payload" | "partitionKey" | "returnRecord"> {
   /**
-   * One partition for all of them. Left out, each Flow goes to the partition its item names, or to
-   * one chosen from its id.
+   * One partition for all of them. Left out, either every item names its own, or none does and the
+   * server chooses one from each id.
    */
   partitionKey?: string;
   /**

@@ -26,9 +26,31 @@ import { valueRefToString } from "./workflow-utilities.js";
 
 const MISSING_VALUE = Symbol("ferricstore.missingValue");
 
+/**
+ * The Flow that a handler works on: its input, its values, and ways to move it on.
+ *
+ * @example Read the input and an earlier step's result
+ * ```ts
+ * new WorkflowClient(client).workflow({ type: "order" }).state("ship", async (ctx) => {
+ *   const { sku } = ctx.payload as { sku: string };
+ *   const chargeId = await ctx.value("chargeId");
+ *   console.log(`shipping ${sku}, paid with ${String(chargeId)}`);
+ *   return complete({ result: { shipped: true } });
+ * });
+ * ```
+ */
 export class WorkflowContext {
+  /** The workflow this handler belongs to. */
   readonly workflow: Workflow;
+  /**
+   * The claimed Flow as it came from the server. After {@link step} or {@link advance} the tokens
+   * in it are old; use `ctx.leaseToken`.
+   */
   readonly job: FlowRecord | ClaimedItem;
+  /**
+   * Further calls for this Flow with id, partition and tokens filled in. See
+   * {@link WorkflowFlowCommands}.
+   */
   readonly flow: WorkflowFlowCommands;
   private appliedMutation = false;
   private currentStateName: string;
@@ -38,6 +60,20 @@ export class WorkflowContext {
   private mutationCoordinator?: MutationCoordinator;
   private readonly valueCache = new Map<string, unknown>();
 
+  /**
+   * Made by the worker for each claimed Flow. Make one yourself only to test a handler.
+   *
+   * @param workflow - The workflow.
+   * @param job - The claimed Flow.
+   * @param stateName - The state it was claimed from.
+   *
+   * @example Call a handler without a worker
+   * ```ts
+   * const orders = new WorkflowClient(client).workflow({ type: "order" });
+   * const ctx = new WorkflowContext(orders, job, "queued");
+   * console.log(ctx.id, ctx.stateName);
+   * ```
+   */
   constructor(
     workflow: Workflow,
     job: FlowRecord | ClaimedItem,
@@ -50,84 +86,135 @@ export class WorkflowContext {
     this.flow = new WorkflowFlowCommands(this);
   }
 
-  /** @internal */
+  /**
+   * Connects the context with the worker that renews its lease. For the SDK's own use.
+   *
+   * @param leaseJob - The claimed Flow.
+   * @param coordinator - Pauses the renewal while a step is stored.
+   */
   protected configureWorkerMutation(leaseJob: ClaimedItem, coordinator: MutationCoordinator): void {
     this.leaseJob = leaseJob;
     this.mutationCoordinator = coordinator;
   }
 
+  /** The connected client, for everything the context has no method for. */
   get client(): FerricStoreClient {
     return this.workflow.client;
   }
 
+  /**
+   * The state the Flow was claimed from, or the step it went on to. The one to compare in a handler
+   * that serves several states.
+   */
   get stateName(): string {
     return this.currentStateName;
   }
 
+  /** The Flow's id. A good base for idempotency keys of other systems. */
   get id(): string {
     return this.leaseJob.id;
   }
 
+  /** What kind of work it is. */
   get type(): string {
     return this.leaseJob.type ?? this.workflow.type;
   }
 
+  /** Always `running` while the handler runs. See {@link stateName} for the state you mean. */
   get state(): string {
     return this.leaseJob.state;
   }
 
+  /** Another name for {@link stateName}. */
   get logicalState(): string {
     return this.currentStateName;
   }
 
+  /** The Flow's partition. */
   get partitionKey(): string | undefined {
     return this.leaseJob.partitionKey;
   }
 
+  /**
+   * The Flow's input, decoded. `undefined` when it has none, or when the state is registered with
+   * `claimPayload: false`.
+   */
   get payload(): unknown {
     return this.job.payload;
   }
 
+  /**
+   * The named values that came with the claim, as chosen by `claimValues`. Read others with
+   * {@link value}.
+   */
   get values(): Record<string, unknown> {
     return "values" in this.job && this.job.values != null ? this.job.values : {};
   }
 
+  /** Facts about its states: state to name to value. Text values are bytes; use `String(value)`. */
   get stateMeta(): Record<string, unknown> {
     return "stateMeta" in this.job && this.job.stateMeta != null ? this.job.stateMeta : {};
   }
 
+  /** The state fact that the type's policy indexes, when there is one. */
   get indexedStateMeta(): string | undefined {
     return "indexedStateMeta" in this.job ? this.job.indexedStateMeta : undefined;
   }
 
+  /** The references of its named values, as they were at the claim. */
   get valueRefs(): Record<string, unknown> {
     return "valueRefs" in this.job && this.job.valueRefs != null ? this.job.valueRefs : {};
   }
 
+  /** The current lease token, also after {@link step} and {@link advance}. */
   get leaseToken(): Buffer {
     return Buffer.from(this.leaseJob.leaseToken);
   }
 
+  /** The current fencing token, also after {@link step} and {@link advance}. */
   get fencingToken(): FencingToken {
     return this.leaseJob.fencingToken;
   }
 
+  /** How many changes the Flow had seen when it was claimed. */
   get version(): number {
     return "version" in this.job ? this.job.version : 0;
   }
 
+  /** The Flow it came from, when that was noted or when it is a child. */
   get parentFlowId(): string | undefined {
     return "parentFlowId" in this.job ? this.job.parentFlowId : undefined;
   }
 
+  /** The first Flow of its family. */
   get rootFlowId(): string | undefined {
     return "rootFlowId" in this.job ? this.job.rootFlowId : undefined;
   }
 
+  /** Your own id for it, when it was made with one. */
   get correlationId(): string | undefined {
     return "correlationId" in this.job ? this.job.correlationId : undefined;
   }
 
+  /**
+   * Goes to the next state and keeps the Flow. Return the result from the handler; the worker goes
+   * on with the next state's handler.
+   *
+   * Returning {@link transition} is the usual way. This one saves a claim when the same worker does
+   * both states.
+   *
+   * @param toState - The next state.
+   * @param options - What to store, and how long to hold the Flow.
+   * @returns The outcome to return from the handler.
+   * @throws {@link StaleLeaseError} when the Flow was lost.
+   *
+   * @example Pack and ship without letting go
+   * ```ts
+   * new WorkflowClient(client).workflow({ type: "order" })
+   *   .state("queued", async (ctx) => await ctx.advance("ship", { values: { parcel: "p-1" } }))
+   *   .state("ship", async () => complete());
+   * ```
+   */
   async advance(
     toState: string,
     options: Omit<AdvanceOptions, "toState"> = {}
@@ -148,6 +235,37 @@ export class WorkflowContext {
     return alreadyApplied(refreshed);
   }
 
+  /**
+   * Does a piece of work, stores its result, and goes to the next state, so that the work is not
+   * repeated.
+   *
+   * After a crash the stored result comes back and `run` is not called. One gap is left: when the
+   * process
+   * stops between the work and the storing, it runs again, so give other systems an idempotency
+   * key.
+   *
+   * If the step ran now (`applied` is `true`), return it: the worker goes on with the next state's
+   * handler. If it
+   * is a stored one, go on yourself.
+   *
+   * @typeParam TResult - The type of the result.
+   * @param options - The step's name, the work, and the next state.
+   * @returns The result, and whether the work ran now.
+   * @throws {@link StaleLeaseError} when the Flow was lost.
+   * @throws Whatever `run` throws. Then nothing is stored.
+   *
+   * @example Charge a card, and never twice for the same order
+   * ```ts
+   * new WorkflowClient(client).workflow({ type: "order" }).state("queued", async (ctx) => {
+   *   const charge = await ctx.step({
+   *     name: "charge-card",
+   *     toState: "send-receipt",
+   *     run: () => chargeCard(ctx.id, 1_999)
+   *   });
+   *   return charge.applied ? charge : transition("send-receipt");
+   * });
+   * ```
+   */
   async step<TResult>(options: StepOptions<TResult>): Promise<WorkflowStepResult<TResult>> {
     let applied = false;
     const stepped = await runDurableStep(this.client, this.durableClaim(), options, {
@@ -164,22 +282,41 @@ export class WorkflowContext {
       : replayedStep(stepped.job, stepped.result);
   }
 
-  /** @internal */
+  /**
+   * @internal
+   *
+   * Whether this run has already moved the Flow.
+   */
   get hasAppliedMutation(): boolean {
     return this.appliedMutation;
   }
 
-  /** @internal */
+  /**
+   * @internal
+   *
+   * The error of a change that may or may not have reached the server.
+   */
   get uncertainMutationFailure(): unknown {
     return this.mutationPhase === "uncertain" ? this.mutationFailure : undefined;
   }
 
-  /** @internal */
+  /**
+   * @internal
+   *
+   * Whether such a change exists.
+   */
   get hasUncertainMutation(): boolean {
     return this.mutationPhase === "uncertain";
   }
 
-  /** @internal */
+  /**
+   * @internal
+   *
+   * Checks that a returned outcome belongs to this run.
+   *
+   * @param outcome - What the handler returned.
+   * @throws An `Error` when it does not.
+   */
   assertAppliedOutcome(outcome: AlreadyAppliedOutcome): void {
     if (!this.appliedMutation || !outcome.job.leaseToken.equals(this.leaseJob.leaseToken) ||
         outcome.job.fencingToken !== this.leaseJob.fencingToken) {
@@ -187,7 +324,32 @@ export class WorkflowContext {
     }
   }
 
-  async value(name: string, defaultValue?: unknown, options: { localCache?: boolean } = {}): Promise<unknown> {
+  /**
+   * Reads one named value of the Flow, for example what an earlier state has stored.
+   *
+   * It shows the values as they were when the Flow was claimed: one stored during this run is not
+   * seen.
+   *
+   * @param name - The value's name.
+   * @param defaultValue - What to return when there is none. `undefined` by default.
+   * @param options - Whether to keep it for this run.
+   * @returns The decoded value, or `defaultValue`.
+   *
+   * @example The charge of the step before
+   * ```ts
+   * new WorkflowClient(client).workflow({ type: "order" }).state("ship", async (ctx) => {
+   *   const chargeId = await ctx.value("chargeId", "unknown");
+   *   return complete({ result: { chargeId } });
+   * });
+   * ```
+   */
+  async value(name: string, defaultValue?: unknown, options: {
+    /**
+     * Whether to keep the value for the rest of this run. The workflow's `valueConfig` decides by
+     * default.
+     */
+    localCache?: boolean;
+  } = {}): Promise<unknown> {
     const useLocalCache = options.localCache ?? this.workflow.valueConfig.localCache;
     if (useLocalCache && this.valueCache.has(name)) {
       const cached = this.valueCache.get(name);
@@ -218,7 +380,28 @@ export class WorkflowContext {
     return defaultValue;
   }
 
-  async valueMany(names: string[], options: { localCache?: boolean } = {}): Promise<Record<string, unknown>> {
+  /**
+   * Reads several named values of the Flow with one request.
+   *
+   * @param names - The values' names.
+   * @param options - Whether to keep them for this run.
+   * @returns The decoded values by name. A missing one is `undefined`.
+   *
+   * @example Address and invoice together
+   * ```ts
+   * new WorkflowClient(client).workflow({ type: "order" }).state("ship", async (ctx) => {
+   *   const { address, invoice } = await ctx.valueMany(["address", "invoice"]);
+   *   return complete({ result: { address, invoice } });
+   * });
+   * ```
+   */
+  async valueMany(names: string[], options: {
+    /**
+     * Whether to keep the values for the rest of this run. The workflow's `valueConfig` decides by
+     * default.
+     */
+    localCache?: boolean;
+  } = {}): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = {};
     const useLocalCache = options.localCache ?? this.workflow.valueConfig.localCache;
     const namesByRef = new Map<string, string[]>();

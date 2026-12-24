@@ -33,13 +33,43 @@ interface GuardedQueueJob {
   readonly job: QueueJob;
 }
 
+/**
+ * Does the jobs of a queue: claims them, calls your handler, keeps the leases, and stores the
+ * outcomes.
+ *
+ * Make one with {@link Queue.worker}. Run it in as many processes and on as many machines as you
+ * like.
+ *
+ * @example The usual loop
+ * ```ts
+ * const stop = new AbortController();
+ * process.once("SIGTERM", () => stop.abort());
+ *
+ * const worker = queue.worker({ concurrency: 10, blockMs: 5_000, signal: stop.signal });
+ * await worker.run(async (job) => await sendEmail(job.id, "Hello"));
+ * ```
+ */
 export class QueueWorker {
+  /** The queue it works for. */
   readonly queue: Queue;
+  /** Its settings. */
   readonly options: WorkerConfig;
   private activeBatcher?: QueueCompletionBatcher;
   private readonly holding: WorkerDrain;
   private readonly pendingCompletions: QueuePendingCompletions;
 
+  /**
+   * Makes a worker. {@link Queue.worker} is the shorter way.
+   *
+   * @param queue - The queue to work for.
+   * @param options - How many jobs at once, for how long to hold them, and when to stop.
+   * @throws {@link TypeError} for settings that cannot work.
+   *
+   * @example Without the queue's own method
+   * ```ts
+   * const worker = new QueueWorker(queue, { concurrency: 5 });
+   * ```
+   */
   constructor(queue: Queue, options: WorkerConfig) {
     this.queue = queue;
     this.options = normalizeWorkerConfig(options);
@@ -48,13 +78,29 @@ export class QueueWorker {
   }
 
   /**
-   * Stop, and hand back every Flow this worker does not finish in time.
+   * Stops the worker within a set time, and hands back every job it does not finish.
    *
-   * No more Flows are claimed. Claimed Flows whose handler has not started are
-   * released at once, and running handlers may finish. When the time is up,
-   * finished Flows are completed and those still running released. JavaScript
-   * cannot stop their handlers, but nothing they still send for their Flow is
-   * taken. Needs ferricstore2 0.2.11 or newer.
+   * Call it when the process is told to stop. Nothing more is claimed, jobs that wait for a free
+   * place go
+   * back at once, and running handlers may finish. When the time is up, the rest is handed back
+   * too, and
+   * other workers can take it without waiting for the lease. JavaScript cannot stop a running
+   * handler, but
+   * nothing it still sends for its job is taken. Needs ferricstore2 0.2.11 or newer.
+   *
+   * @param options - How long to wait, and the reason for the history.
+   * @returns How many jobs were handed back, and whether the time was up.
+   *
+   * @example Leave within the 30 seconds that Kubernetes gives
+   * ```ts
+   * const worker = queue.worker({ concurrency: 10, blockMs: 5_000 });
+   * process.once("SIGTERM", async () => {
+   *   const { released, timedOut } = await worker.drain({ timeoutMs: 20_000, reason: "deploy" });
+   *   console.log(`handed back ${released} jobs`, timedOut ? "(some were still running)" : "");
+   *   await client.close();
+   * });
+   * await worker.run(async (job) => await sendEmail(job.id, "Hello"));
+   * ```
    */
   async drain(options: WorkerDrainOptions = {}): Promise<WorkerDrainResult> {
     return await this.holding.drain(
@@ -64,6 +110,21 @@ export class QueueWorker {
     );
   }
 
+  /**
+   * Claims once, does those jobs, and returns. For tests, cron jobs and loops of your own.
+   *
+   * @param handler - Your function for one job.
+   * @returns How many jobs were claimed, and how they ended. All zeros when nothing was due.
+   * @throws {@link QueueCompletionError} when the work was done but could not be stored.
+   * @throws Whatever the handler throws, with the exception policy `"raise"`.
+   *
+   * @example In a test
+   * ```ts
+   * await queue.enqueue("email-1", { payload: { to: "ada@example.com" } });
+   * const result = await queue.worker().runOnce(async () => "sent");
+   * console.log(result.completed); // 1
+   * ```
+   */
   async runOnce(handler: QueueHandler): Promise<QueueWorkerResult> {
     return await this.holding.track(async () => await this.claimAndHandle(handler, false), emptyResult());
   }
@@ -145,14 +206,54 @@ export class QueueWorker {
     }
   }
 
+  /**
+   * Claims once, and gives all those jobs to your handler together. For work that is cheaper in
+   * batches.
+   *
+   * @param handler - Your function for the batch. It is not called when nothing was due.
+   * @returns How many jobs were claimed, and how they ended.
+   * @throws {@link QueueCompletionError} when the work was done but could not be stored.
+   * @throws Whatever the handler throws, with the exception policy `"raise"`.
+   *
+   * @example Write 200 rows with one statement
+   * ```ts
+   * const worker = queue.worker({ batchSize: 200 });
+   * await worker.runBatchOnce(async (jobs) => {
+   *   console.log("INSERT", jobs.map((job) => job.payload));
+   * });
+   * ```
+   */
   async runBatchOnce(handler: QueueBatchHandler): Promise<QueueWorkerResult> {
     return await this.runBatchOnceWithClaim(handler);
   }
 
+  /**
+   * Like {@link runBatchOnce}, but only for the partitions you name in this call.
+   *
+   * For a program that shares the partitions out among its workers itself.
+   *
+   * @param handler - Your function for the batch.
+   * @param partitionKeys - The partitions to claim from. With none, nothing is claimed.
+   * @param options - How many jobs at most this time.
+   * @returns How many jobs were claimed, and how they ended.
+   * @throws {@link QueueCompletionError} when the work was done but could not be stored.
+   *
+   * @example The two customers this process looks after
+   * ```ts
+   * await queue.worker({ batchSize: 100 }).runBatchOnceForPartitionKeys(
+   *   async (jobs) => console.log(jobs.length),
+   *   ["customer-42", "customer-43"],
+   *   { claimCredit: 20 }
+   * );
+   * ```
+   */
   async runBatchOnceForPartitionKeys(
     handler: QueueBatchHandler,
     partitionKeys: readonly string[],
-    options: { readonly claimCredit?: number } = {}
+    options: {
+      /** Claim at most this many this time, also when `batchSize` is larger. 0 claims nothing. */
+      readonly claimCredit?: number;
+    } = {}
   ): Promise<QueueWorkerResult> {
     const claimCredit = options.claimCredit == null
       ? undefined
@@ -169,6 +270,22 @@ export class QueueWorker {
     });
   }
 
+  /**
+   * Waits until everything that was finished is also stored.
+   *
+   * Needed only with `completeAsyncDepth` and your own loop around {@link runOnce} or
+   * {@link runBatchOnce}; `run()` does it by itself.
+   *
+   * @returns How many jobs were stored by this call.
+   * @throws {@link QueueCompletionError} when some could not be stored.
+   *
+   * @example At the end of your own loop
+   * ```ts
+   * const worker = queue.worker({ profile: "throughput" });
+   * while ((await worker.runBatchOnce(async () => {})).claimed > 0);
+   * await worker.flush();
+   * ```
+   */
   async flush(): Promise<number> {
     return await this.pendingCompletions.drain(true);
   }
@@ -230,6 +347,27 @@ export class QueueWorker {
     }
   }
 
+  /**
+   * Works until it is stopped: claims, calls your handler, and claims again.
+   *
+   * It ends when the `signal` of the options is aborted, or after {@link drain}. Without either it
+   * runs for ever.
+   *
+   * @param handler - Your function for one job.
+   * @throws {@link QueueCompletionError} when the work was done but could not be stored.
+   * @throws {@link LeaseRenewalError} when a lease could not be kept. Start the worker again.
+   * @throws Whatever the handler throws, with the exception policy `"raise"`.
+   *
+   * @example Run, and stop on Ctrl-C
+   * ```ts
+   * const stop = new AbortController();
+   * process.once("SIGINT", () => stop.abort());
+   * await queue.worker({ blockMs: 5_000, signal: stop.signal }).run(async (job) => {
+   *   await sendEmail(job.id, "Hello");
+   * });
+   * await client.close();
+   * ```
+   */
   async run(handler: QueueHandler): Promise<void> {
     await this.holding.track(async () => await this.runUntilStopped(handler), undefined);
   }

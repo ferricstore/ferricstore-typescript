@@ -6,71 +6,233 @@ const ALREADY_APPLIED_BRAND = Symbol("ferricstore.alreadyApplied");
 const REPLAYED_STEP_BRAND = Symbol("ferricstore.replayedStep");
 const WAIT_FOR_CHILDREN_BRAND = Symbol("ferricstore.waitForChildren");
 
+/**
+ * What a handler decides about its Flow: {@link transition}, {@link complete}, {@link retry},
+ * {@link fail} or {@link release}.
+ *
+ * @example One handler, three ends
+ * ```ts
+ * async function send(job: QueueJob): Promise<Outcome> {
+ *   if (!job.payload) return fail({ error: "no address" });
+ *   await sendEmail(job.id, "Hello");
+ *   return complete({ result: "sent" });
+ * }
+ * await queue.worker().runOnce(send);
+ * ```
+ */
 export type Outcome = TransitionOutcome | CompleteOutcome | RetryOutcome | FailOutcome | ReleaseOutcome;
 
-/** A workflow handler mutation already committed with this refreshed claim. */
+/**
+ * Tells the worker that the handler has already moved the Flow, so there is nothing left to do.
+ *
+ * {@link WorkflowContext.advance} returns it; return it from the handler.
+ *
+ * @example Move on, then let go
+ * ```ts
+ * new WorkflowClient(client).workflow({ type: "order" })
+ *   .state("queued", async (ctx) => await ctx.advance("pack"));
+ * ```
+ */
 export interface AlreadyAppliedOutcome {
+  /** The Flow with its new tokens. */
   readonly job: ClaimedItem;
+  /** Always `"already_applied"`. */
   readonly kind: "already_applied";
 }
 
-/** A durable workflow step result that is also an already-applied outcome. */
+/**
+ * A step that ran now: its result is stored and the Flow is at the next step.
+ *
+ * Returning it from the handler ends this turn; the worker goes on with the next step's handler.
+ *
+ * @typeParam TResult - The type of the step's result.
+ *
+ * @example Charge, then let the next state's handler go on
+ * ```ts
+ * new WorkflowClient(client).workflow({ type: "order" }).state("queued", async (ctx) => {
+ *   const step = await ctx.step({ name: "charge", toState: "pack", run: () => chargeCard(ctx.id, 1_999) });
+ *   return step.applied ? step : transition("pack");
+ * });
+ * ```
+ */
 export interface AppliedStepOutcome<TResult> extends AlreadyAppliedOutcome {
+  /** Always `true`. A stored result has `false`. */
   readonly applied: true;
+  /** What the work returned. */
   readonly result: TResult;
 }
 
-/** A stored durable-step result recovered without a mutation in this invocation. */
+/**
+ * A step that had run before: its stored result, and the work was not done again.
+ *
+ * The Flow did not move now, so go on in the handler.
+ *
+ * @typeParam TResult - The type of the step's result.
+ *
+ * @example Notice a repeated attempt
+ * ```ts
+ * new WorkflowClient(client).workflow({ type: "order" }).state("queued", async (ctx) => {
+ *   const step = await ctx.step({ name: "charge", toState: "pack", run: () => chargeCard(ctx.id, 1_999) });
+ *   if (!step.applied) console.log("was charged before", step.result.id);
+ *   return transition("ship");
+ * });
+ * ```
+ */
 export interface ReplayedStepResult<TResult> {
+  /** Always `false`. */
   readonly applied: false;
+  /** The Flow with its current tokens. */
   readonly job: ClaimedItem;
+  /** What the work returned the first time. */
   readonly result: TResult;
 }
 
-/** Result of a context durable step, distinguishing a new commit from replay. */
+/**
+ * What {@link WorkflowContext.step} gives back: a step that ran now, or the stored result of an
+ * earlier one. `applied` tells which.
+ *
+ * @typeParam TResult - The type of the step's result.
+ *
+ * @example Use the result either way
+ * ```ts
+ * new WorkflowClient(client).workflow({ type: "order" }).state("queued", async (ctx) => {
+ *   const charge: WorkflowStepResult<{ id: string }> = await ctx.step({
+ *     name: "charge",
+ *     toState: "pack",
+ *     run: () => chargeCard(ctx.id, 1_999)
+ *   });
+ *   return transition("ship", { values: { chargeId: charge.result.id } });
+ * });
+ * ```
+ */
 export type WorkflowStepResult<TResult> = AppliedStepOutcome<TResult> | ReplayedStepResult<TResult>;
 
+/**
+ * What a handler can store with its Flow while it moves on. Part of most outcomes.
+ *
+ * @example Leave a result for the next step
+ * ```ts
+ * const stored: NamedValueMutation = {
+ *   values: { chargeId: "ch_123" },
+ *   attributesMerge: { paid: true }
+ * };
+ * const next = transition("ship", stored);
+ * ```
+ */
 export interface NamedValueMutation {
+  /** Named values to store, each encoded by the codec. */
   values?: Record<string, unknown>;
+  /** Named values that point at bytes already stored: name to reference. */
   valueRefs?: Record<string, string>;
+  /** Names of values to take away. */
   dropValues?: string[];
+  /**
+   * Names that may replace a value that is there. Without it, a name that is already set refuses
+   * the change.
+   */
   overrideValues?: string[];
+  /** Attributes to set. Others stay as they are. */
   attributesMerge?: Record<string, CommandArgument>;
+  /** Names of attributes to remove. */
   attributesDelete?: string[];
+  /** Facts about the state the Flow goes to. */
   stateMeta?: StateMeta;
 }
 
+/**
+ * "Move the Flow to another state." Made by {@link transition}.
+ *
+ * @example Look at a decision in a test
+ * ```ts
+ * const outcome: TransitionOutcome = transition("ship", { runAtMs: Date.now() + 3_600_000 });
+ * console.log(outcome.toState); // "ship"
+ * ```
+ */
 export interface TransitionOutcome extends NamedValueMutation {
+  /** Always `"transition"`. */
   readonly kind: "transition";
+  /** The state it goes to. */
   readonly toState: string;
+  /** A new payload for the next step. Unchanged by default. */
   readonly payload?: unknown;
+  /** A new priority: 0, 1 or 2. Unchanged by default. */
   readonly priority?: number;
+  /** Not before this time, in milliseconds since 1970. Now by default. */
   readonly runAtMs?: number;
 }
 
+/**
+ * "The Flow is done." Made by {@link complete}.
+ *
+ * @example Look at a decision in a test
+ * ```ts
+ * const outcome: CompleteOutcome = complete({ result: { sent: true } });
+ * console.log(outcome.result);
+ * ```
+ */
 export interface CompleteOutcome extends NamedValueMutation {
+  /** Always `"complete"`. */
   readonly kind: "complete";
+  /** A new payload. Unchanged by default. */
   readonly payload?: unknown;
+  /** What came out, encoded by the codec. */
   readonly result?: unknown;
+  /** Keep the finished Flow this long, in milliseconds, in place of its retention. */
   readonly ttlMs?: number;
 }
 
+/**
+ * "This attempt failed, try again later." Made by {@link retry}.
+ *
+ * @example Look at a decision in a test
+ * ```ts
+ * const outcome: RetryOutcome = retry({ error: "mail server is busy" });
+ * console.log(outcome.kind); // "retry"
+ * ```
+ */
 export interface RetryOutcome extends NamedValueMutation {
+  /** Always `"retry"`. */
   readonly kind: "retry";
+  /** What went wrong, encoded by the codec. */
   readonly error?: unknown;
+  /** A new payload for the next attempt. Unchanged by default. */
   readonly payload?: unknown;
+  /** Try again at this time, in milliseconds since 1970, in place of the policy's wait. */
   readonly runAtMs?: number;
 }
 
+/**
+ * "The Flow cannot be done." Made by {@link fail}.
+ *
+ * @example Look at a decision in a test
+ * ```ts
+ * const outcome: FailOutcome = fail({ error: "unknown address" });
+ * console.log(outcome.error);
+ * ```
+ */
 export interface FailOutcome extends NamedValueMutation {
+  /** Always `"fail"`. */
   readonly kind: "fail";
+  /** What went wrong, encoded by the codec. */
   readonly error?: unknown;
+  /** A new payload. Unchanged by default. */
   readonly payload?: unknown;
+  /** Keep the failed Flow this long, in milliseconds, in place of its retention. */
   readonly ttlMs?: number;
 }
 
-/** Hands the claimed Flow back with no attempt spent (ferricstore2 0.2.11+). */
+/**
+ * "Somebody else should do this." Made by {@link release}. Counts as no attempt. Needs ferricstore2
+ * 0.2.11 or newer.
+ *
+ * @example Look at a decision in a test
+ * ```ts
+ * const outcome: ReleaseOutcome = release({ reason: "needs a GPU" });
+ * console.log(outcome.reason);
+ * ```
+ */
 export interface ReleaseOutcome {
+  /** Always `"release"`. */
   readonly kind: "release";
   /** Why the worker hands the Flow back: 1 to 64 bytes, kept in the history. */
   readonly reason?: string;
@@ -79,25 +241,75 @@ export interface ReleaseOutcome {
 }
 
 /**
- * Spawns a child group and parks the parent in `waitState` in one fenced
- * command. FerricStore moves the parent to `success` or `failure` when the
- * group resolves; a worker then reads the children with `childResults()`.
+ * "Start these Flows, and wait for them." Made by {@link waitForChildren}.
+ *
+ * @example Look at a decision in a test
+ * ```ts
+ * const outcome: WaitForChildrenOutcome = waitForChildren(
+ *   [{ id: "film-7:480p", type: "encode" }],
+ *   { waitState: "waiting-for-sizes", success: "publish", failure: "clean-up" }
+ * );
+ * console.log(outcome.children.length); // 1
+ * ```
  */
 export interface WaitForChildrenOutcome {
+  /** Always `"wait_for_children"`. */
   readonly kind: "wait_for_children";
+  /** The Flows to start. */
   readonly children: readonly ChildSpec[];
+  /** The state the parent waits in. Choose one without a handler, so that no worker claims it. */
   readonly waitState: string;
+  /** The state the parent goes to when it need not wait any longer. */
   readonly success: string;
+  /** The state it goes to when a child fails and that counts. */
   readonly failure: string;
+  /**
+   * A name for this group of children. `"default"` by default; give one when a parent starts
+   * several groups.
+   */
   readonly groupId?: string;
+  /** `"all"`, the default: until every child has ended. `"any"`: until one has completed. */
   readonly wait?: "all" | "any";
+  /**
+   * `"fail_parent"`, the default: one failed child sends the parent to `failure`. `"ignore"`: a
+   * failed child counts as ended.
+   */
   readonly onChildFailed?: "fail_parent" | "ignore";
+  /**
+   * What happens when the parent ends first. `"cancel_children"`, the default, or
+   * `"abandon_children"`, which lets them go on.
+   */
   readonly onParentClosed?: "cancel_children" | "abandon_children";
+  /** Give up on each child this long after it was made, in milliseconds, or `"infinity"`. */
   readonly maxActiveMs?: MaxActiveMs;
+  /** Named values to give to every child, each encoded by the codec. */
   readonly values?: Record<string, unknown>;
+  /**
+   * Named values for every child that point at bytes already stored. Store a large input once and
+   * share it this way.
+   */
   readonly valueRefs?: Record<string, string>;
 }
 
+/**
+ * Return this from a workflow handler to move the Flow to another state.
+ *
+ * Whichever worker handles that state takes it from there. In a queue there are no states to go to:
+ * a
+ * queue handler that returns it causes an error.
+ *
+ * @param toState - The next state.
+ * @param options - What to store, and when the Flow is due there.
+ * @returns The outcome to return from the handler.
+ *
+ * @example Charge first, then pack
+ * ```ts
+ * new WorkflowClient(client).workflow({ type: "order" }).state("queued", async (ctx) => {
+ *   const charge = await chargeCard(ctx.id, 1_999);
+ *   return transition("pack", { values: { chargeId: charge.id } });
+ * });
+ * ```
+ */
 export function transition(
   toState: string,
   options: Omit<TransitionOutcome, "kind" | "toState"> = {}
@@ -105,23 +317,114 @@ export function transition(
   return brandOutcome({ ...options, kind: "transition", toState });
 }
 
+/**
+ * Return this from a handler to finish the Flow with success.
+ *
+ * Returning a plain value does the same with that value as the result. Use this form to store more,
+ * or to
+ * say how long the Flow is kept.
+ *
+ * @param options - The result, and what else to store.
+ * @returns The outcome to return from the handler.
+ *
+ * @example Finish, and keep the record for a day only
+ * ```ts
+ * await queue.worker().runOnce(async (job) => {
+ *   await sendEmail(job.id, "Hello");
+ *   return complete({ result: { sent: true }, ttlMs: 86_400_000 });
+ * });
+ * ```
+ */
 export function complete(options: Omit<CompleteOutcome, "kind"> = {}): CompleteOutcome {
   return brandOutcome({ ...options, kind: "complete" });
 }
 
+/**
+ * Return this from a handler to say that the attempt failed and may work later.
+ *
+ * Throwing an error does the same by default. Use this form to choose the time, or to store more
+ * than the error.
+ *
+ * @param options - What went wrong, and when to try again. The type's policy decides the time by
+ *   default.
+ * @returns The outcome to return from the handler.
+ *
+ * @example The other service asks for a pause
+ * ```ts
+ * await queue.worker().runOnce(async () => (
+ *   retry({ error: "too many requests", runAtMs: Date.now() + 60_000 })
+ * ));
+ * ```
+ */
 export function retry(options: Omit<RetryOutcome, "kind"> = {}): RetryOutcome {
   return brandOutcome({ ...options, kind: "retry" });
 }
 
+/**
+ * Return this from a handler to end the Flow without success, because trying again would not help.
+ *
+ * @param options - What went wrong.
+ * @returns The outcome to return from the handler.
+ *
+ * @example An address that cannot be right
+ * ```ts
+ * await queue.worker().runOnce(async (job) => {
+ *   const { to } = job.payload as { to: string };
+ *   if (!to.includes("@")) return fail({ error: { code: "bad-address", to } });
+ *   await sendEmail(to, "Hello");
+ *   return complete();
+ * });
+ * ```
+ */
 export function fail(options: Omit<FailOutcome, "kind"> = {}): FailOutcome {
   return brandOutcome({ ...options, kind: "fail" });
 }
 
-/** Hand the claimed Flow back, for a reason that is the worker's and not the Flow's. */
+/**
+ * Return this from a handler to hand the Flow back undone, for a reason that is the worker's and
+ * not the Flow's.
+ *
+ * It counts as no attempt, and another worker can take it at once. Needs ferricstore2 0.2.11 or
+ * newer.
+ *
+ * @param options - Why, and when the Flow is due again.
+ * @returns The outcome to return from the handler.
+ *
+ * @example This machine's disk is full
+ * ```ts
+ * await queue.worker().runOnce(async () => release({ reason: "disk full", runAtMs: Date.now() + 5_000 }));
+ * ```
+ */
 export function release(options: Omit<ReleaseOutcome, "kind"> = {}): ReleaseOutcome {
   return brandOutcome({ ...options, kind: "release" });
 }
 
+/**
+ * Return this from a workflow handler to start smaller Flows and wait until they are done.
+ *
+ * Nobody is kept busy meanwhile. When the children are done, the server moves the Flow to `success`
+ * or
+ * `failure`, and that state's handler reads the results with
+ * {@link WorkflowFlowCommands.childResults}.
+ *
+ * @param children - The Flows to start, up to 100,000. Make their ids from the parent's id, so that
+ *   a repeated attempt starts nothing twice.
+ * @param options - Where to wait, and where to go afterwards.
+ * @returns The outcome to return from the handler.
+ *
+ * @example Encode a film in three sizes, then publish it
+ * ```ts
+ * const films = new WorkflowClient(client).workflow({ type: "film", initialState: "split" });
+ * films.state("split", async (ctx) => waitForChildren(
+ *   ["480p", "720p", "1080p"].map((size) => ({ id: `${ctx.id}:${size}`, type: "encode", payload: { size } })),
+ *   { waitState: "waiting-for-sizes", success: "publish", failure: "clean-up" }
+ * ));
+ * films.state("publish", async (ctx) => {
+ *   const { children } = await ctx.flow.childResults<{ url: string }>();
+ *   return complete({ result: children.map((child) => child.result?.url) });
+ * });
+ * ```
+ */
 export function waitForChildren(
   children: readonly ChildSpec[],
   options: Omit<WaitForChildrenOutcome, "kind" | "children">

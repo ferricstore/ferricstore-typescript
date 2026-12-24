@@ -25,29 +25,119 @@ export type {
   WorkerRefillStrategy
 } from "./worker-types.js";
 
+/**
+ * How long a Flow may take from its creation to its end, in milliseconds, or `"infinity"` for no
+ * limit.
+ *
+ * @example Give up on a checkout after ten minutes
+ * ```ts
+ * const maxActiveMs: MaxActiveMs = 10 * 60_000;
+ * await client.create("checkout-5", { type: "checkout", maxActiveMs });
+ * ```
+ */
 export type MaxActiveMs = number | "infinity";
-/** An exact Flow fencing token; bigint is used beyond JavaScript's safe integer range. */
+/**
+ * A number that goes up with every claim of a Flow. The server refuses changes with an old one, so
+ * a
+ * slow worker cannot overwrite the work of the one that took over.
+ *
+ * It is a `bigint` when it is too large for a safe JavaScript number.
+ *
+ * @example Compare two tokens of the same Flow
+ * ```ts
+ * const mine: FencingToken = job.fencingToken;
+ * const now = (await client.get(job.id, { partitionKey: job.partitionKey }))?.fencingToken ?? 0;
+ * if (BigInt(now) > BigInt(mine)) console.log("another worker has it");
+ * ```
+ */
 export type FencingToken = number | bigint;
 
+/**
+ * One Flow to start for a parent. For {@link waitForChildren} and
+ * {@link FerricStoreClient.spawnChildren}.
+ *
+ * @example One child for each size of a film
+ * ```ts
+ * const children: ChildSpec[] = ["480p", "720p"].map((size) => (
+ *   { id: `film-7:${size}`, type: "encode", payload: { size } }
+ * ));
+ * ```
+ */
 export interface ChildSpec {
+  /**
+   * The child's id. Make it from the parent's id, so that a repeated step asks for the same
+   * children.
+   */
   id: string;
+  /** What kind of work it is. Workers of this type take it. */
   type: string;
+  /** The child's input, encoded by the codec. */
   payload?: unknown;
+  /** The group it belongs to. The parent's partition by default. */
   partitionKey?: string;
+  /** Named values for this child only, each encoded by the codec. */
   values?: Record<string, unknown>;
+  /** Named values that point at bytes already stored: name to reference. */
   valueRefs?: Record<string, string>;
 }
 
+/**
+ * One fact about a state: a text, a number, a boolean or bytes, up to 256 bytes.
+ *
+ * @example Two facts
+ * ```ts
+ * const reviewer: StateMetaValue = "team-a";
+ * const urgent: StateMetaValue = true;
+ * ```
+ */
 export type StateMetaValue = string | number | boolean | Buffer;
+/**
+ * Facts about one state of a Flow, by name. Each state keeps its own, so the next state does not
+ * overwrite them.
+ *
+ * @example Note who reviewed an order
+ * ```ts
+ * const stateMeta: StateMeta = { reviewer: "team-a", minutes: 12 };
+ * await client.transition(job.id, { ...job, fromState: "running", toState: "pack", stateMeta });
+ * ```
+ */
 export type StateMeta = Record<string, StateMetaValue>;
 
+/**
+ * One Flow of a batch: its id, and what is different from the others.
+ *
+ * @example Two parcels
+ * ```ts
+ * const parcels: CreateItem[] = [
+ *   { id: "parcel-1", payload: { weight: 2 }, partitionKey: "customer-42" },
+ *   { id: "parcel-2", payload: { weight: 5 }, partitionKey: "customer-43" }
+ * ];
+ * await client.enqueueMany(parcels, { type: "parcel" });
+ * ```
+ */
 export interface CreateItem {
+  /** Your name for it, unique within its partition. */
   id: string;
+  /** Its input, encoded by the codec. */
   payload?: unknown;
+  /**
+   * The group it belongs to. In one batch either all items name one or none does. Without any, the
+   * batch's partition counts, else one is chosen from each id.
+   */
   partitionKey?: string;
+  /**
+   * Facts to filter by. In one batch they must be the same for every item, so put them into the
+   * options.
+   */
   attributes?: Record<string, CommandArgument>;
+  /** Named values for this Flow, each encoded by the codec. */
   values?: Record<string, unknown>;
+  /** Named values that point at bytes already stored: name to reference. */
   valueRefs?: Record<string, string>;
+  /**
+   * Facts about its first state. In one batch they must be the same for every item, so put them
+   * into the options.
+   */
   stateMeta?: StateMeta;
 }
 
@@ -62,25 +152,69 @@ export interface ClaimedItemWire {
   fencingToken: FencingToken;
 }
 
+/**
+ * A Flow that you hold: what you need to work on it and to finish it.
+ *
+ * {@link FerricStoreClient.claimJobs}, `step` and `advance` return it. It can be spread into the
+ * options
+ * of `complete`, `retry`, `fail`, `release` and `transition`.
+ *
+ * @typeParam TPayload - The payload's type after decoding. It is not checked.
+ *
+ * @example Claim, work, finish
+ * ```ts
+ * const [email] = await client.claimJobs("email", { worker: "mailer-1", limit: 1, payload: true });
+ * if (email) {
+ *   await sendEmail(email.id, "Hello");
+ *   await client.complete(email.id, { ...email, result: "sent" });
+ * }
+ * ```
+ */
 export interface ClaimedItem<TPayload = unknown> {
+  /** The Flow's id. */
   id: string;
+  /** Proof that you hold it. A new claim, `step` or `advance` gives a new one. */
   leaseToken: Buffer;
+  /** The number of the claim. See {@link FencingToken}. */
   fencingToken: FencingToken;
+  /** Its partition. Pass it on in every later call. */
   partitionKey?: string;
-  /** Present when supplied by a full response or known compact-claim context. */
+  /** What kind of work it is, when the server's answer or the claim says so. */
   type?: string;
+  /** `running` as long as you hold it. */
   state: string;
+  /**
+   * The step it is at: the state you claimed it from, or went on to. Present when you asked for it,
+   * or claimed only one state.
+   */
   runState?: string;
+  /** Its input, when the claim asked for it. */
   payload?: TPayload | null;
+  /** Its attributes, when the claim asked for them. Text values are bytes; use `String(value)`. */
   attributes?: Record<string, unknown>;
   /** @internal */
   [CLAIMED_ITEM_WIRE]?: ClaimedItemWire;
 }
 
+/**
+ * A Flow to change together with others: its id, and its current tokens. {@link FlowRecord} and
+ * {@link ClaimedItem} fit.
+ *
+ * @example Cancel two Flows you have read
+ * ```ts
+ * const waiting = await client.list("order", { partitionKey: "customer-42" });
+ * const items: FencedItem[] = waiting.map(({ id, fencingToken }) => ({ id, fencingToken }));
+ * await client.cancelMany("customer-42", items, { reason: "account closed" });
+ * ```
+ */
 export interface FencedItem {
+  /** The Flow's id. */
   id: string;
+  /** Its current fencing token. `0` before the first claim. */
   fencingToken: FencingToken;
+  /** Its lease token, when a worker holds it. */
   leaseToken?: Buffer;
+  /** Its partition, when the batch does not name one. */
   partitionKey?: string;
 }
 
@@ -123,17 +257,53 @@ export interface FetchOrComputeComputeResult {
 export type FetchOrComputeFencedResult = FetchOrComputeComputeResult;
 export type FetchOrComputeResult<T = unknown> = FetchOrComputeHitResult<T> | FetchOrComputeComputeResult;
 
+/**
+ * The error of a Flow that took longer than its `maxActiveMs`. Read it from
+ * {@link FlowRecord.error}.
+ *
+ * @example Tell a timeout from other failures
+ * ```ts
+ * const checkout = await client.get("checkout-5", { payload: true });
+ * if (checkout?.failureReason === "max_active_ms") {
+ *   const { maxActiveMs } = checkout.error as FlowMaxActiveFailure;
+ *   console.log(`given up after ${maxActiveMs / 60_000} minutes`);
+ * }
+ * ```
+ */
 export interface FlowMaxActiveFailure {
+  /** The limit it ran into, in milliseconds. */
   readonly maxActiveMs: number;
+  /** Always `max_active_ms`. */
   readonly reason: "max_active_ms";
 }
 
+/**
+ * A Flow as the server keeps it: where it is, who holds it, and what is stored with it.
+ *
+ * @typeParam TPayload - The payload's type after decoding. It is not checked.
+ *
+ * @example Follow an order
+ * ```ts
+ * const order: FlowRecord | undefined = await client.get("order-1001", { payload: true });
+ * if (order?.state === "running") console.log("a worker is at", order.runState);
+ * else console.log("it is", order?.state, order?.result);
+ * ```
+ */
 export interface FlowRecord<TPayload = unknown> {
+  /** The Flow's id. */
   id: string;
+  /** What kind of work it is. */
   type: string;
+  /**
+   * Where it is now. `running` while a worker holds it; `completed`, `failed` and `cancelled` are
+   * the ends.
+   */
   state: string;
+  /** Its partition. One that begins with `__flow_auto__:` was chosen from the id. */
   partitionKey: string;
+  /** While it runs: the state it was claimed from. */
   runState?: string;
+  /** Its input, when the read asked for it. */
   payload?: TPayload | null;
   /**
    * The payload's reference, read with `valueMGet()`. Reads report it beside
@@ -149,27 +319,48 @@ export interface FlowRecord<TPayload = unknown> {
    * caller set `payloadMaxBytes`.
    */
   payloadOmitted?: boolean;
+  /** Proof of the current claim. Empty when nobody holds the Flow. */
   leaseToken: Buffer;
+  /** The number of the last claim. See {@link FencingToken}. */
   fencingToken: FencingToken;
+  /** Goes up by one with every change. */
   version: number;
+  /** The Flow it came from, when that was noted or when it is a child. */
   parentFlowId?: string;
+  /** The first Flow of its family. Its own id when it has no parent. */
   rootFlowId?: string;
+  /** Your own id for it, when it was made with one. */
   correlationId?: string;
+  /** How long it may take in all, in milliseconds, when there is a limit. */
   maxActiveMs?: number;
   /** How often workers handed the Flow back since it last moved on, when they did. */
   releases?: number;
   /** A terminal Flow's decoded result, when the read returned it (for example `get(id, { full: true })`). */
   result?: unknown;
+  /**
+   * What went wrong, after `fail` or the last retry, or the reason of a cancellation. Present when
+   * the read asked for the payload.
+   */
   error?: unknown;
+  /** The server's own reason for ending it, such as `max_active_ms`. */
   failureReason?: string;
+  /** The references of its named values, by name. */
   valueRefs?: Record<string, unknown>;
+  /** The named values the read asked for, decoded. */
   values?: Record<string, unknown>;
+  /** The sizes of named values in bytes, by name. */
   valueSizes?: Record<string, unknown>;
+  /** The named values that were left out because they are too large. */
   valueOmitted?: Record<string, unknown>;
+  /** The names the read asked for that the Flow does not have. */
   valueMissing?: Record<string, unknown>;
+  /** Its attributes. Text values are bytes; use `String(value)`. */
   attributes?: Record<string, unknown>;
+  /** Facts about its states: state to name to value. Text values are bytes. */
   stateMeta?: Record<string, unknown>;
+  /** The state fact that the type's policy indexes, when there is one. */
   indexedStateMeta?: string;
+  /** The server's answer as it came, for fields the SDK does not know. */
   raw?: unknown;
 }
 
