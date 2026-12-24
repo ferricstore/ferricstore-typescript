@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Fixed
+
+- `npx @ferricstore/ferricstore2` runs the node, from ferricstore2 0.2.14 on:
+  it failed with "could not determine executable to run", as only the platform
+  packages named a command. The main package names it now, and they do not: with
+  npm 10 their command went missing, because npm removed the one of the same name
+  of each package it skipped for another platform.
+
 ### Documentation
 
 - Every public class, method, option, type and error has a comment that says what it is for,
