@@ -4,7 +4,8 @@
 // (@ferricstore/ferricstore2-<platform>-<arch>, its os and cpu set so npm
 // installs only the matching one) and @ferricstore/ferricstore2, which
 // depends on all of them optionally. FerricStoreClient.embedded() finds the
-// binary in the platform package.
+// binary in the platform package, and so does the main package's command,
+// `npx @ferricstore/ferricstore2`.
 //
 // Usage: node scripts/build-ferricstore2-packages.mjs <version> <assets-dir> <out-dir>
 // <assets-dir> holds ferricstore2-v<version>-<platform>.tar.gz for each platform.
@@ -25,6 +26,7 @@ export const PLATFORMS = [
 // binary itself comes from https://github.com/ferricstore/ferricstore2.
 const REPOSITORY = { type: "git", url: "git+https://github.com/ferricstore/ferricstore-typescript.git" };
 const HOMEPAGE = "https://github.com/ferricstore/ferricstore2";
+const PLATFORM_NAMES = PLATFORMS.map(({ platform }) => platform).join(", ");
 
 export function buildPackages(version, assetsDir, outDir) {
   if (!/^\d+\.\d+\.\d+$/u.test(version)) throw new Error(`version must be X.Y.Z, not ${version}`);
@@ -49,7 +51,8 @@ export function buildPackages(version, assetsDir, outDir) {
       homepage: HOMEPAGE,
       os: [os],
       cpu: [cpu],
-      bin: { ferricstore2: "bin/ferricstore2" },
+      // No `bin`: npm 10 removes the commands of the packages it skips, those
+      // for other platforms, and with them one of the same name it keeps.
       files: ["bin/ferricstore2", "LICENSE"],
       preferUnplugged: true
     });
@@ -61,13 +64,14 @@ export function buildPackages(version, assetsDir, outDir) {
   writeJson(join(meta, "package.json"), {
     name: "@ferricstore/ferricstore2",
     version,
-    description: "The ferricstore2 node binary for this platform, for FerricStoreClient.embedded().",
+    description: "The ferricstore2 node binary for this platform, to run and for FerricStoreClient.embedded().",
     license: "Apache-2.0",
     repository: REPOSITORY,
     homepage: HOMEPAGE,
     main: "index.js",
     types: "index.d.ts",
-    files: ["index.js", "index.d.ts"],
+    bin: { ferricstore2: "bin.js" },
+    files: ["bin.js", "index.js", "index.d.ts"],
     optionalDependencies: Object.fromEntries(
       PLATFORMS.map(({ platform }) => [`@ferricstore/ferricstore2-${platform}`, version])
     )
@@ -81,8 +85,33 @@ exports.binaryPath = function binaryPath() {
   return join(dirname(require.resolve(name + "/package.json")), "bin", "ferricstore2");
 };
 `);
+  writeFileSync(join(meta, "bin.js"), `#!/usr/bin/env node
+"use strict";
+const { binaryPath } = require("./index.js");
+
+function fail(why) {
+  console.error(why);
+  process.exit(1);
+}
+
+let binary;
+try {
+  binary = binaryPath();
+} catch {
+  fail(
+    "There is no ferricstore2 binary for " + process.platform + "-" + process.arch + " here. There are ones for " +
+      "${PLATFORM_NAMES}, which npm installs unless told to leave optional packages out."
+  );
+}
+if (typeof process.execve !== "function") {
+  fail("This command needs Node.js 22.15 or newer. The binary itself does not: " + binary);
+}
+// In place of this process: signals, standard input and the exit status are the node's.
+process.execve(binary, [binary, ...process.argv.slice(2)], process.env);
+`);
+  chmodSync(join(meta, "bin.js"), 0o755);
   writeFileSync(join(meta, "index.d.ts"), "/** The path of the ferricstore2 binary installed for this platform. */\nexport declare function binaryPath(): string;\n");
-  writeFileSync(join(meta, "README.md"), `# @ferricstore/ferricstore2\n\nThe ferricstore2 node binary, for \`FerricStoreClient.embedded()\` in \`@ferricstore/ferricstore\`. npm installs the package for this platform only (${PLATFORMS.map(({ platform }) => platform).join(", ")}).\n`);
+  writeFileSync(join(meta, "README.md"), `# @ferricstore/ferricstore2\n\nThe ferricstore2 node binary. Run a node with\n\n\`\`\`sh\nnpx @ferricstore/ferricstore2 --data-dir ./data\n\`\`\`\n\nor from an application with \`FerricStoreClient.embedded()\` in \`@ferricstore/ferricstore\`. npm installs the package for this platform only (${PLATFORM_NAMES}).\n`);
   built.push(meta);
   return built;
 }

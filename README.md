@@ -562,6 +562,9 @@ await flow.close(); // stops the node too
 - `@ferricstore/ferricstore2` installs the node binary for macOS (arm64, x64)
   and Linux (x64, arm64; glibc 2.35 or newer). Elsewhere, pass `binaryPath` or
   set `FERRICSTORE_BINARY`.
+- To run a node on its own, for `curl` or an application in another language:
+  `npx @ferricstore/ferricstore2 --data-dir ./.ferricstore` (ferricstore2
+  0.2.14 or newer).
 - The data stays in `dataDir` across restarts. One node holds a directory at a
   time: a second start on it waits for the first, then times out
   (`startTimeoutMs`, default 30 s).

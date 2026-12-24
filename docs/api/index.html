@@ -322,6 +322,9 @@ you choose. Nothing else to install or start:</p>
 <li><code>@ferricstore/ferricstore2</code> installs the node binary for macOS (arm64, x64)
 and Linux (x64, arm64; glibc 2.35 or newer). Elsewhere, pass <code>binaryPath</code> or
 set <code>FERRICSTORE_BINARY</code>.</li>
+<li>To run a node on its own, for <code>curl</code> or an application in another language:
+<code>npx @ferricstore/ferricstore2 --data-dir ./.ferricstore</code> (ferricstore2
+0.2.14 or newer).</li>
 <li>The data stays in <code>dataDir</code> across restarts. One node holds a directory at a
 time: a second start on it waits for the first, then times out
 (<code>startTimeoutMs</code>, default 30 s).</li>
