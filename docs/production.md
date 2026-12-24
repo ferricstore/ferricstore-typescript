@@ -100,8 +100,13 @@ is what happens when the first one had arrived:
 | `signal` | Counts twice, unless it has an `idempotencyKey` |
 | `claimJobs`, `claimDue` | Gives other jobs. The lost ones come back when their leases run out |
 | `step`, `advance`, `startAndClaim` | Refused. Let the lease run out: a worker goes on from what is stored |
+| `spawnChildren` | Accepted, with the same group and children. No more children are made |
+| `rewind` | Goes back once more, if no worker took the Flow since. With `expectState` it is refused |
 | `scheduleCreate` | Refused: it is there. `overwrite: true` replaces it |
+| `scheduleFire` | Makes another Flow. Look with `scheduleGet` first |
 | `effectReserve`, `budgetReserve` | Accepted, with the same key or `reservationId`. For an effect, `status` says how far the first one came |
+| `approvalRequest`, `approvalApprove`, `approvalReject` | Refused. Look with `approvalGet` |
+| `limitLease`, `limitSpend` | Takes credits again. The lost ones come back after `ttlMs` |
 
 ## Leases
 
@@ -129,7 +134,8 @@ console.log(count, abandoned.length);
 | `released` and `timedOut` after a drain | `timedOut` often: give more time, or cut the work into smaller steps |
 | `StaleLeaseError` in your logs | Now and then is normal. Often: longer leases |
 
-`queued` counts Flows that wait for a later time as well.
+`queued` counts Flows that wait for a later time as well. `info` does not count Flows in states of your own,
+such as `charge`: ask `stats` for each of them.
 
 The servers have pages for Prometheus and health checks of their own: see the server's
 documentation.

@@ -168,10 +168,11 @@ For a menu such as "EU (12), US (7)", let the type's policy index the attribute,
 ```ts
 await client.installPolicy("order", { indexedAttributes: ["region"] });
 
-for (const { value, count } of await client.attributeValues("order", "region", { partitionKey: "customer-42" })) {
-  console.log(String(value), count);
-}
+const regions = await client.attributeValues("order", "region", { partitionKey: "customer-42", state: "any" });
+for (const { value, count } of regions) console.log(String(value), count);
 ```
+
+Without a `state`, only Flows in the state `queued` are counted.
 
 Up to three attributes of a type can be indexed. Queries can filter by all attributes, indexed or not.
 

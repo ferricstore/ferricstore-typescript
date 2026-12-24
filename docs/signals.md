@@ -44,7 +44,7 @@ paid 1999, packing order-7
 | Option | What it does |
 | --- | --- |
 | `signal` | The name of what happened. It is kept in the history |
-| `ifState` | The signal counts only in this state, or in one of these |
+| `ifState` | It moves only from this state, or from one of these |
 | `transitionTo` | Where the Flow goes. It needs `ifState` |
 | `runAtMs` | It is due there at this time, and not at once |
 | `idempotencyKey` | The event's own id. A second signal with it changes nothing |
@@ -54,14 +54,20 @@ Webhooks are delivered more than once. With the `idempotencyKey` that does no ha
 
 A signal needs no lease and no tokens, so any program can send one.
 
+`ifState` is checked only together with `transitionTo`. A signal that does not move the Flow is
+taken in any state, also after the Flow has ended.
+
 ## Too early or too late
 
-When the Flow is not in `ifState`, the signal is refused with a `FerricStoreError` that says
+When the signal should move the Flow and it is not in `ifState`, the signal is refused with a `FerricStoreError` that says
 `ERR flow state mismatch`. The signal is not kept for later. Two cases are common:
 
 - **Too late**: the order was cancelled while the customer paid. Read the Flow and decide.
 - **Too early**: the payment came before the Flow got to its waiting state. Put the Flow into the
   waiting state first, and then start what brings the signal.
+
+While a worker holds a Flow, its state is `running`. A signal that should move it from
+`awaiting-payment` is refused then, too.
 
 ```ts
 try {

@@ -410,7 +410,8 @@ export class Workflow {
    * @param options - What happened, in which state it counts, and where the Flow goes then.
    * @returns The bytes `OK`.
    * @throws {@link FlowNotFoundError} when there is no such Flow in that partition.
-   * @throws {@link FerricStoreError} with "ERR flow state mismatch" when it is not in `ifState`.
+   * @throws {@link FerricStoreError} with "ERR flow state mismatch" when it should move, but is not
+   *   in `ifState`.
    *
    * @example The payment arrived
    * ```ts

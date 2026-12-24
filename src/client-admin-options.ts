@@ -215,7 +215,7 @@ export interface FlowStatsOptions {
  * ```
  */
 export interface AttributeQueryOptions {
-  /** Only Flows in this state. Every state by default. */
+  /** Only Flows in this state. `queued` by default; `"any"` looks at every state. */
   state?: string;
   /** Only this partition. Left out, only Flows that were made without one. */
   partitionKey?: string;
@@ -375,7 +375,7 @@ export interface ScheduleFireDueOptions {
 export interface ScheduleFireOptions {
   /**
    * Make the Flow as if it were this time, in milliseconds since 1970. Now by default. Leave it out
-   * for now: FerricStore 0.12.26 and ferricstore2 0.2.12 refuse a call with it, in the form this
+   * for now: FerricStore 0.12.26 and ferricstore2 0.2.13 refuse a call with it, in the form this
    * SDK sends.
    */
   fireAtMs?: number;

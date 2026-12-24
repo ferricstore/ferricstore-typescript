@@ -279,8 +279,9 @@ export interface CreateOptions {
    */
   retentionTtlMs?: number;
   /**
-   * Give up on the Flow this long after it was made: it then ends as `failed`. `"infinity"` lifts
-   * the limit of the type's policy for this Flow. Left out, the policy decides.
+   * Give up on the Flow this long after it was made: no change is accepted any more. It ends as
+   * `failed` when a worker next claims its type, or within ten minutes. `"infinity"` lifts the
+   * limit of the type's policy for this Flow. Left out, the policy decides.
    */
   maxActiveMs?: MaxActiveMs;
   /**
@@ -497,8 +498,8 @@ export interface ClaimDueOptions {
   includeState?: boolean;
   /**
    * With `jobOnly`: also bring the attributes. `false` by default, to keep the answer small.
-   * ferricstore2 0.2.12 answers this with empty attributes on a native connection; claim whole
-   * Flows there when you need them.
+   * ferricstore2 up to 0.2.13 answers this with empty attributes on a native connection; claim
+   * whole Flows there when you need them.
    */
   includeAttributes?: boolean;
   /**

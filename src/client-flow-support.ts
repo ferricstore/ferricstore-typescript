@@ -163,7 +163,8 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
    *
    * @param group - The name given to {@link fork}.
    * @param options - Why.
-   * @returns The copies that were cancelled.
+   * @returns The copies that were cancelled, how many had ended before, and those that could not be
+   *   cancelled. Call it again for these.
    *
    * @example Stop an experiment that costs too much
    * ```ts
@@ -231,10 +232,13 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
   /**
    * Counts the Flows of a type that are waiting, running and finished.
    *
-   * It sees only Flows that were made without a partition. For the others use {@link stats}.
+   * It sees only Flows that were made without a partition, and only the states that every type has:
+   * a Flow that waits in a state of your own, such as `charge`, is in none of the numbers. For the
+   * others use {@link stats}.
    *
    * @param type - The kind of work.
-   * @returns The numbers as `queued`, `running`, `completed`, `failed`, `cancelled` and `inflight`.
+   * @returns The numbers as `queued`, `running`, `completed`, `failed`, `cancelled` and `inflight`,
+   *   which is how many a worker holds.
    *
    * @example Is the queue growing?
    * ```ts
@@ -361,7 +365,10 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
      * `"abandon_children"`, which lets them go on.
      */
     onParentClosed?: string;
-    /** Give up on each child this long after it was made, in milliseconds, or `"infinity"`. */
+    /**
+     * Give up on each child this long after it was made, in milliseconds, or `"infinity"`. It ends
+     * when a worker next claims its type, or within ten minutes.
+     */
     maxActiveMs?: MaxActiveMs;
     /** Named values to give to every child, each encoded by the codec. */
     values?: Record<string, unknown>;
@@ -429,7 +436,8 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
   }
 
   /**
-   * Sets the rules for a type: retries, one-at-a-time states, limits and how long Flows are kept.
+   * Sets the rules for a type: retries, one-at-a-time states, time limits and how long Flows are
+   * kept.
    *
    * Call it when your program starts; it is safe to repeat. By default only what you name is
    * changed. Rules hold for Flows that are already there too, except where the option says
@@ -505,13 +513,14 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
   }
 
   /**
-   * Removes Flows whose retention is over, now and not at the server's next round.
+   * Removes Flows whose retention is over, now and not at the server's next round. It also ends the
+   * Flows that ran past their `maxActiveMs`.
    *
    * The server does this by itself. Call it in tests, or to free space at once. It removes at most
    * 100 at a time.
    *
-   * @returns The numbers of what was removed, as `flows`, `history` and `values`. `more?` is true
-   *   when there is more to do.
+   * @returns The numbers of what was removed, as `flows`, `history` and `values`, and of Flows that
+   *   ran out of time, as `active_timeouts`. `more?` is true when there is more to do.
    *
    * @example Remove everything that is due for removal
    * ```ts

@@ -85,7 +85,7 @@ quotes.state("ask", async (ctx) => waitForChildren(
     success: "choose",
     failure: "choose",
     onChildFailed: "ignore",
-    maxActiveMs: 60_000 // nobody waits longer than a minute for one of them
+    maxActiveMs: 60_000 // a supplier who needs longer than a minute has failed
   }
 ));
 quotes.state("choose", async (ctx) => {
@@ -95,6 +95,9 @@ quotes.state("choose", async (ctx) => {
   return complete({ result: prices.length > 0 ? Math.min(...prices) : null });
 });
 ```
+
+A child that is past its `maxActiveMs` ends when a worker next claims its type, at the latest ten minutes
+later. As long as a worker for `ask-supplier` runs, the parent goes on in time.
 
 ## Give all children the same input
 

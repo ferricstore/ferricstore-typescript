@@ -297,8 +297,8 @@ export class FlowNotFoundError extends FerricStoreError {
  * Someone else moved it on, or the command belongs to another step. Read the Flow again and decide
  * from its present state; repeating the same command gives the same error.
  *
- * A signal with `ifState` is the exception: it throws a plain {@link FerricStoreError} with the
- * text "ERR flow state mismatch".
+ * A signal with `ifState` and `transitionTo` is the exception: it throws a plain
+ * {@link FerricStoreError} with the text "ERR flow state mismatch".
  *
  * @example Accept that somebody else let the parcels go already
  * ```ts

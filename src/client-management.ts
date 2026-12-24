@@ -104,7 +104,8 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
   /**
    * Lists which attribute names the Flows of a type have, and how many Flows have each.
    *
-   * Only names that the type's policy lists in `indexedAttributes` are counted.
+   * Only names that the type's policy lists in `indexedAttributes` are counted. Without a `state`,
+   * only Flows in the state `queued` are looked at.
    *
    * @param type - The kind of work.
    * @param options - The state, the partition, and how many names at most.
@@ -112,7 +113,9 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    *
    * @example What can I filter orders by?
    * ```ts
-   * for (const { name, count } of await client.attributes("order")) console.log(String(name), count);
+   * for (const { name, count } of await client.attributes("order", { state: "any" })) {
+   *   console.log(String(name), count);
+   * }
    * ```
    */
   async attributes(type: string, options: AttributeQueryOptions = {}): Promise<FlowAdminRecord[]> {
@@ -125,7 +128,8 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * Lists the values of one attribute, and how many Flows have each. Good for a filter menu or a
    * small report.
    *
-   * The type's policy must list the attribute in `indexedAttributes`.
+   * The type's policy must list the attribute in `indexedAttributes`. Without a `state`, only Flows
+   * in the state `queued` are looked at.
    *
    * @param type - The kind of work.
    * @param attribute - The attribute's name.
@@ -136,7 +140,7 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * @example Orders by region
    * ```ts
    * await client.installPolicy("order", { indexedAttributes: ["region"] });
-   * for (const { value, count } of await client.attributeValues("order", "region")) {
+   * for (const { value, count } of await client.attributeValues("order", "region", { state: "any" })) {
    *   console.log(String(value), count);
    * }
    * ```
@@ -167,7 +171,8 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    *   earlier attempt got at least this far. Then `status` says how far: `reserved` (nobody knows
    *   whether it happened), `confirmed` (it did), `failed` or `compensated`.
    * @throws {@link FerricStoreError} when the same effect was reserved with another digest.
-   *   `String(error.raw.code)` holds the server's code, such as `GOVERNANCE_CONFLICT`.
+   *   `error.raw` has the server's `code`, `GOVERNANCE_CONFLICT`. FerricStore 0.12.26 sends the
+   *   reason in a form this version cannot read; the message is then about a "duplicate map key".
    * @throws {@link StaleLeaseError} when you no longer hold the Flow.
    *
    * @example Charge a card once, whatever happens to the worker
@@ -736,7 +741,7 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    *
    * @param scope - The limit's name.
    * @param options - The number you leased with, and the ids from {@link limitSpend}.
-   * @returns The credits of this worker as they are now.
+   * @returns The whole limit as it is now, with `free` and the `leases` of all workers.
    * @throws `TypeError` when an id is empty or given twice, or when `amount` is not the number of
    *   ids.
    *

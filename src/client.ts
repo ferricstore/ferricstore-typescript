@@ -397,8 +397,12 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * @returns The bytes `OK`. A repeat with the same `idempotencyKey` is answered as the first one
    *   and changes nothing.
    * @throws {@link FlowNotFoundError} when there is no such Flow in that partition.
-   * @throws {@link FerricStoreError} with "ERR flow state mismatch" when it is not in `ifState`.
-   *   Often that means the signal came too early or too late.
+   * @throws {@link FerricStoreError} with "ERR flow state mismatch" when `transitionTo` is given
+   *   and the Flow is not in `ifState`. Often that means the signal came too early or too late.
+   *   With "ERR flow signal idempotency conflict" when the `idempotencyKey` was used by another
+   *   signal.
+   * @throws {@link FlowAlreadyExistsError} when a named value is there with other content and is
+   *   not in `overrideValues`.
    *
    * @example The payment service reports the money
    * ```ts
@@ -421,7 +425,11 @@ export class FerricStoreClient extends FerricStoreProducerClient {
      * twice does no harm.
      */
     idempotencyKey?: string;
-    /** Only if the Flow is in this state, or in one of these. Any state by default. */
+    /**
+     * Move it only from this state, or from one of these. A Flow that a worker holds is in state
+     * `running`. Checked only together with `transitionTo`: without it, the servers take the signal
+     * in any state.
+     */
     ifState?: string | string[];
     /** Move it to this state. Needs `ifState`. It stays where it is by default. */
     transitionTo?: string;

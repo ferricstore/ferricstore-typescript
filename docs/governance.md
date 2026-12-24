@@ -12,7 +12,9 @@ another company counts your calls. These five tools are for that work.
 | leave a broken service alone for a while | a [circuit](#circuits) |
 
 They are records in the server that all your workers share. None of them stops a worker by itself:
-your code asks first and then acts on the answer.
+your code asks first and then acts on the answer. (The server can limit by itself how many Flows of a state
+run at once, with the `running` limit of a policy. This SDK shows that limit in `policyGet()`, but cannot set it
+yet.)
 
 ```ts run
 import { FerricStoreClient, JsonCodec } from "@ferricstore/ferricstore";
@@ -195,8 +197,15 @@ The server does not count failures and does not hold work back. It keeps the swi
 `client.governanceOverview()` counts effects, approvals, budgets, limits and circuits for a status page.
 `budgetList`, `limitList` and `approvalList` give the details.
 
-When one of these calls is refused, `error.message` says why. The server's own code, such as
+## When a call is refused
+
+You get a `FerricStoreError`, and `error.message` says why. The server's own code, such as
 `GOVERNANCE_CONFLICT`, is in `error.raw`; `error.code` is only `ferricstore_error` in this version.
+
+**FerricStore 0.12.26** sends these refusals in a form that this version of the SDK cannot read. The
+call is refused all the same, but the message is `native protocol response contains duplicate map key "code"`, and
+`retryAfterMs` and `raw` are missing. With such a server, treat this message as "no": wait a time of your own
+choice when a budget is used up. ferricstore2 is not affected.
 
 ## Next
 

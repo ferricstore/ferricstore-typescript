@@ -226,8 +226,8 @@ export interface WorkerConfig {
   /** The named values to bring along, by name. None by default. */
   claimValues?: string[];
   /**
-   * Whether to bring the attributes. `false` by default. ferricstore2 0.2.12 answers with empty
-   * ones on a native connection; read them with {@link FerricStoreClient.get} there.
+   * Whether to bring the attributes. `false` by default. ferricstore2 up to 0.2.13 answers with
+   * empty ones on a native connection; read them with {@link FerricStoreClient.get} there.
    */
   claimAttributes?: boolean;
   /** Leave out a named value larger than this, in bytes. */
