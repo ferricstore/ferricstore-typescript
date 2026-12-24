@@ -1,29 +1,9 @@
-# Agent framework persistence
+# Agent frameworks
 
-FerricStore's TypeScript package has optional adapters for LangGraph.js and the
-OpenAI Agents SDK. They live in separate package entry points, so the base SDK
-does not load either framework.
-
-## Install
-
-For LangGraph.js:
-
-```bash
-npm install @ferricstore/ferricstore @langchain/langgraph @langchain/core
-```
-
-For the OpenAI Agents SDK:
-
-```bash
-npm install @ferricstore/ferricstore @openai/agents
-```
-
-Both adapters accept the normal `FerricStoreClient`. Their serialization is
-independent of the client's configured codec.
-
-## LangGraph.js checkpoints
-
-`FerricStoreSaver` implements LangGraph's `BaseCheckpointSaver` contract:
+An agent forgets everything when its process ends. These adapters keep its memory in
+FerricStore: the checkpoints and the long-term memory of LangGraph.js, and the conversations
+of the OpenAI Agents SDK. A third one runs a LangGraph graph as a step of a workflow, with
+retries, timers and approvals.
 
 ```ts
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
@@ -31,146 +11,154 @@ import { FerricStoreClient } from "@ferricstore/ferricstore";
 import { FerricStoreSaver } from "@ferricstore/ferricstore/langgraph";
 
 const client = await FerricStoreClient.fromUrl("ferric://127.0.0.1:6388");
-const saver = new FerricStoreSaver(client);
 
-const State = Annotation.Root({ count: Annotation<number>() });
+const State = Annotation.Root({
+  visits: Annotation<number>({ reducer: (sum, more) => sum + more, default: () => 0 })
+});
 const graph = new StateGraph(State)
-  .addNode("increment", ({ count }) => ({ count: count + 1 }))
-  .addEdge(START, "increment")
-  .addEdge("increment", END)
-  .compile({ checkpointer: saver });
+  .addNode("greet", () => ({ visits: 1 }))
+  .addEdge(START, "greet")
+  .addEdge("greet", END)
+  .compile({ checkpointer: new FerricStoreSaver(client) });
 
-await graph.invoke(
-  { count: 0 },
-  { configurable: { thread_id: "agent-42" } }
-);
+// The second run, perhaps on another machine, knows about the first.
+const config = { configurable: { thread_id: "customer-42" } };
+await graph.invoke({ visits: 0 }, config);
+const { visits } = await graph.invoke({ visits: 0 }, config);
+console.log(visits); // 2
+await client.close();
 ```
 
-The saver supports named checkpoint namespaces, latest and exact reads,
-ordered and filtered listing, parent chains, pending writes, retry-safe write
-indexes, global listing, and complete thread deletion. It uses LangGraph's
-serializer, so framework-specific values round-trip correctly.
+They need the FerricStore (Elixir) server; ferricstore2 and the [embedded node](embedded.md)
+have only Flows.
 
-Checkpoint mutations are serialized per thread with renewable,
-ownership-checked locks. Indexes are published before the final checkpoint
-record; readers validate each record and skip incomplete entries. This makes a
-process failure during publication invisible and a retry safe.
+## Install
 
-## LangGraph.js long-term memory
+They have entry points of their own, so the package loads neither framework unless you ask
+for it:
 
-`FerricStoreStore` implements `BaseStore`:
+```bash
+npm install @ferricstore/ferricstore @langchain/langgraph @langchain/core
+```
+
+```bash
+npm install @ferricstore/ferricstore @openai/agents
+```
+
+| Import from | You get |
+| --- | --- |
+| `@ferricstore/ferricstore/langgraph` | `FerricStoreSaver`, `FerricStoreStore`, `LangGraphFlow` |
+| `@ferricstore/ferricstore/openai-agents` | `FerricStoreSession` |
+
+All of them take the `FerricStoreClient` that you have. Whatever codec it uses, they store
+their data in a form of their own.
+
+## Checkpoints
+
+`FerricStoreSaver` is a LangGraph checkpointer: give it to `compile()`, as above. It keeps
+every checkpoint of a thread, the namespaces of subgraphs, and writes that are not finished.
+It uses LangGraph's serializer, so messages and other objects of the framework come back as
+they were.
+
+Several processes can work on the same thread. A checkpoint becomes visible only when all of
+it is stored, so a crash in between leaves nothing half done, and the same call can be made
+again.
+
+## Long-term memory
+
+`FerricStoreStore` keeps what an agent should know in all conversations:
 
 ```ts
 import { FerricStoreStore } from "@ferricstore/ferricstore/langgraph";
 
 const store = new FerricStoreStore(client);
+await store.put(["customers", "42"], "preferences", { language: "en", newsletter: true });
 
-await store.put(["users", "u-42"], "preferences", {
-  language: "en",
-  notifications: true
-});
-
-const memories = await store.search(["users", "u-42"], {
-  filter: { notifications: true }
-});
+const readers = await store.search(["customers"], { filter: { newsletter: true } });
+console.log(readers.map((item) => item.namespace));
 ```
 
-It supports hierarchical namespaces, atomic per-item mutation ordering,
-batched operations, exact and comparison filters (`$eq`, `$ne`, `$gt`, `$gte`,
-`$lt`, `$lte`, `$in`, `$nin`), ordered pagination, namespace listing, updates,
-and deletion.
-Semantic `query` search currently throws a clear error because no vector index
-is configured; it never silently returns unranked data.
+Filters know `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in` and `$nin`. A search by
+meaning, with `query`, throws an error: there is no vector index, and it does not pretend to
+have one.
 
-## Run LangGraph inside FerricFlow
+## A graph as a step of a workflow
 
-The checkpointer makes graph steps resumable. `LangGraphFlow` adds the durable
-outer lifecycle: leases and fencing, retries, scheduled work, signals,
-approvals, workflow history, and terminal state.
+A checkpointer lets a graph go on where it was. But who starts it again after a crash, tries
+again when the model is overloaded, or wakes it when a person has approved? A Flow does.
+`LangGraphFlow` connects the two:
 
 ```ts
 import { LangGraphFlow } from "@ferricstore/ferricstore/langgraph";
 
-const agentFlow = new LangGraphFlow(graph, {
-  interruptState: "waiting_for_approval"
-});
+const agent = new LangGraphFlow(graph, { interruptState: "waiting-for-approval" });
+const support = new WorkflowClient(client).workflow({ type: "support", initialState: "asked" });
 
-workflow.state("running", agentFlow.handler.bind(agentFlow));
+support.state("asked", (ctx) => agent.handler(ctx));
+support.state("approved", (ctx) => agent.resume(ctx, { approved: true }));
+
+await support.start("question-1", { payload: { question: "Please refund order-1001." } });
 ```
 
-By default, the bridge derives a stable LangGraph `thread_id` from the Flow
-type, partition, and ID. It sends the Flow payload on the first invocation and
-uses `null` input when a checkpoint already exists. LangGraph runtime context
-includes the active `WorkflowContext`. Completed graphs become `complete()`
-outcomes; interrupts can transition to a chosen Flow state or use a custom
-outcome mapper. Call `resume(flowContext, value)` from a handler to send a
-LangGraph `Command({ resume: value })`.
+- The Flow's payload is the graph's input, and the graph's result is the Flow's result.
+- Each Flow has a LangGraph thread of its own, the same in every try. When it has a checkpoint
+  already, the graph goes on from there.
+- When the graph calls `interrupt()`, the Flow moves to `interruptState` and waits there
+  without a worker. A [signal](signals.md) moves it to `approved`, and `resume()` gives the
+  graph its answer.
+- The nodes find the Flow in `runtime.context`.
 
-Static `invokeOptions` and values returned by the `config` callback are merged,
-including their nested `configurable` and `metadata` objects. Dynamic values
-override static values; the bridge always owns `thread_id`, `checkpoint_ns`, and
-the `ferricflow_*` metadata fields. An explicitly supplied runtime context is
-preserved.
+Use a checkpointer in such a graph: without one, a new try begins from the start.
 
-The graph checkpointer and FerricFlow solve different layers and are intended
-to be used together:
+Options change each of these: `input`, `threadId`, `context`, `config`, `onComplete` and
+`onInterrupt`. `config` wins over `invokeOptions`, also inside `configurable` and `metadata`;
+`thread_id`, `checkpoint_ns` and the `ferricflow_*` metadata are always set by the adapter.
 
-```text
-FerricFlow durable run lifecycle
-        ↓
-LangGraphFlow invocation bridge
-        ↓
-LangGraph graph + FerricStoreSaver
-        ↓
-FerricStore
-```
-
-## OpenAI Agents SDK Session
-
-`FerricStoreSession` implements the base `Session` contract plus the optional
-history rewrite and atomic transaction capabilities used by the current
-OpenAI Agents SDK:
+## Conversations of the OpenAI Agents SDK
 
 ```ts
 import { Agent, run } from "@openai/agents";
 import { FerricStoreSession } from "@ferricstore/ferricstore/openai-agents";
 
-const session = new FerricStoreSession(client, {
-  sessionId: "customer-42"
-});
-const agent = new Agent({ name: "Support", instructions: "Be helpful." });
+const agent = new Agent({ name: "Support", instructions: "Help with orders." });
+const session = new FerricStoreSession(client, { sessionId: "customer-42" });
 
-await run(agent, "Where is my order?", { session });
+await run(agent, "My order is order-1001.", { session });
+await run(agent, "When will it arrive?", { session }); // knows which order
 ```
 
-The adapter provides chronological reads with tail limits, append, pop,
-clear, compaction replacement, function-call history rewrites, and atomic
-`append_items` / `replace_suffix` transactions. A transaction stores its
-operation ID and history mutation in one atomic record. Repeating the same
-operation is a no-op; reusing its ID for different content or replacing a
-non-matching suffix fails without changing history. Versioned transaction
-digests are deterministic across worker locales, while receipts created by the
-original locale-ordered format remain valid during migration. When an existing
-deployment also changes locale, pass its previous locale tags through
-`legacyReceiptLocales` until its receipts have been replayed and upgraded.
+The conversation is one record: a reader sees it before or after a change, never in between,
+and a change that is sent twice counts once. It also has the newer abilities of a session,
+which the Agents SDK uses by itself: rewriting the history and changing it in one transaction.
+`clearSession()` removes everything.
 
-All session mutations use a renewable FerricStore lock for contention control
-and a native compare-and-swap commit for correctness. Reads see either the old
-or new complete session record, never a partial history, and a writer whose
-lock expires cannot overwrite a newer state. `clearSession()` also clears
-transaction receipts. Session persistence stores conversation history; put the
-overall agent run in FerricFlow when it also needs durable leases, retries,
-timers, signals, or multi-step business state.
+A session keeps the conversation only. When the run itself must survive a crash, call it from
+a [workflow](workflows.md).
 
-## Operational options
+## Options they share
 
-All three adapters accept `keyPrefix`, `lockTtlMs`, `lockWaitMs`, and
-`lockRetryMs`. The saver and store also accept `scanCount`; the saver accepts a
-custom LangGraph serializer. Defaults are suitable for ordinary use. Give
-different applications or environments different prefixes when they share a
-FerricStore deployment. `lockRetryMs` must be lower than `lockTtlMs`. Before
-publishing authoritative state, the adapters use FerricStore CAS. LangGraph
-checkpoint deletion advances a thread epoch, and BaseStore deletion writes a
-CAS tombstone; their discovery indexes are append-only and validated on reads.
-These rules make late commands from expired writers harmless even across
-processes.
+| Option | Default | |
+| --- | --- | --- |
+| `keyPrefix` | `langgraph:checkpoint`, `langgraph:store`, `openai:agents:session` | What the keys on the server begin with. Give each application its own |
+| `lockTtlMs` | 5 minutes | How long a lock may last when its process has died |
+| `lockWaitMs` | 30 seconds | How long a change waits for another one |
+| `lockRetryMs` | 10 ms | How often it looks. Less than `lockTtlMs` |
+
+`FerricStoreSaver` and `FerricStoreStore` also have `scanCount`, how many keys are read at a
+time when they list, and the saver takes a LangGraph serializer of your own.
+
+A lock saves work, but it is not what keeps the data right: every change also checks that the
+record is still the one that was read. So a process that comes back late cannot overwrite
+newer data.
+
+If the session history was written by the first version of this adapter, and your servers have
+changed their language setting since, name the old settings in `legacyReceiptLocales`, such as
+`["de-DE"]`, until all transactions of that time have been repeated.
+
+## Next
+
+- [langgraph.ts](https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/langgraph.ts)
+  and
+  [openai-agents-session.ts](https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/openai-agents-session.ts):
+  whole programs
+- [Workflows](workflows.md) and [Signals](signals.md)

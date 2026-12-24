@@ -1,81 +1,62 @@
-# SDK Design
+# Design
 
-FerricFlow is centered on durable state-machine records.
+Why the SDK works the way it does. Read it when you want to know what you can rely on, or
+before you change the SDK itself.
 
-The TypeScript SDK keeps that visible. A workflow has a `type`, `id`, current `state`, payload/value refs, lease/fencing data, retry metadata, history, and terminal status. Workers claim a state, execute normal TypeScript code, then explicitly write one of five outcomes:
+## The Flow is the truth, not your code
 
-```ts
-return transition("charged");
-return complete({ result: { ok: true } });
-return retry({ error: "rate limited" });
-return fail({ error: "bad input" });
-return release({ reason: "spot" });
-```
-
-## What The SDK Does
-
-- Builds typed `FLOW.*` commands over FerricStore's native protocol.
-- Uses the SDK native adapter with Buffer-safe binary values.
-- Provides a low-level `FerricStoreClient` for direct command control.
-- Provides `QueueClient` for durable queue-shaped workloads.
-- Provides `WorkflowClient` for explicit state-machine workflows.
-- Keeps payload serialization in an SDK codec, not in FerricStore.
-
-## What The SDK Does Not Do
-
-- It does not replay workflow code.
-- It does not require decorators.
-- It does not instrument user functions.
-- It does not require a TypeScript service to own every workflow state.
-
-This matters because a Flow can move between services. For example, one TypeScript worker can handle `created`, a Go service can handle `charged`, and a Python service can handle `receipt`. FerricFlow stores the durable state between them.
-
-## Relation To Temporal And DBOS Examples
-
-Temporal’s TypeScript SDK separates clients, workers, workflow code, and activities. DBOS TypeScript examples register workflows and steps. Those are useful API references for how TypeScript users expect to organize workflow code.
-
-FerricFlow’s runtime model is different. The important unit is not a replayed TypeScript function. The important unit is the Flow record and its explicit state transitions.
-
-That is why this SDK uses ordinary handler registration:
+A workflow is a record on the server: its type and id, the state it is in, its values, who holds
+it, what was tried, and its history. A worker claims the record, runs an ordinary function, and
+writes one of five outcomes back:
 
 ```ts
-order.state("created", async (ctx) => {
-  await chargeCard(ctx.payload);
-  return transition("charged");
+const orders = new WorkflowClient(client).workflow({ type: "order", initialState: "charge" });
+
+orders.state("charge", async (ctx) => {
+  const { sku, amount } = ctx.payload as { sku?: string; amount: number };
+  if (sku == null) return fail({ error: "nothing was ordered" });
+  if (process.env.PAYMENTS === "off") return release({ reason: "payments are off here" });
+  const { id } = await chargeCard(`order:${ctx.id}`, amount);
+  if (id === "") return retry({ error: "the payment service is busy" });
+  return transition("ship", { values: { charge: id } });
 });
+orders.state("ship", async () => complete({ result: { shipped: true } }));
 ```
 
-The handler is just code. Ordinary outcomes become explicit Flow mutations.
-For an operation that needs replayable output, `step()` validates the current
-lease, runs the closure in the caller's JavaScript execution context, and
-atomically stores its result with `FLOW.STEP_CONTINUE`. Recovery reads a
-committed result without rerunning the closure; a closure whose result was not
-committed may run again, so external providers still require stable
-idempotency keys.
+Other systems run your function again from the start to find out where it was. This one does not.
+So your code may read the clock, use random numbers and change from one release to the next, and
+nothing has to be registered, wrapped or compiled in a special way.
 
-A timer, signal, approval, or scheduled state is persisted before the current
-claim is released. Waiting therefore does not consume worker concurrency. Once
-the condition becomes runnable, any available worker can claim a fresh lease
-and continue from the durable state; completed durable steps replay their
-stored results instead of running again.
+It also means that no program owns a workflow. One state can be handled by a TypeScript worker,
+the next by a service in Go and the last in Python.
 
-`stepContinue()` is retained only as a deprecated low-level migration API.
-Applications should use chainable `advance()` for state-only transitions and
-`step()` for a journaled closure plus transition.
+## What the SDK does
 
-The SDK does not use a global executor or thread pool for step closures. It
-awaits the value returned by the caller or worker-owned callback. CPU-bound
-closures therefore need the application's normal Node.js worker-thread or
-service isolation strategy.
+- It turns method calls into `FLOW.*` commands and answers into objects, over the native protocol
+  or HTTP. Bytes stay bytes.
+- `Queue` and `Workflow` are thin: a claim, your function, an outcome. Everything they do can be
+  done with `FerricStoreClient`, and what has no method yet with `client.command()`.
+- Payloads are encoded by a codec in your program. The server does not look into them.
 
-## Throughput-Oriented Choices
+## A step is stored together with its result
 
-The SDK keeps the hot path thin:
+`step()` checks that the worker still holds the Flow, runs your function, and stores its result
+and the move to the next state in one command. When the Flow comes back later, the stored result
+is returned and the function is not run. If the process dies before the result was stored, the
+function runs again: that gap cannot be closed from here, so services outside need an
+idempotency key that stays the same.
 
-- no local replay sandbox;
-- no generated wrappers around handler code;
-- Native commands use FerricStore's multiplexed `ferric://` protocol;
-- batch APIs such as `enqueueMany`, `completeMany`, `retryMany`, and `failMany` are exposed directly;
-- value refs let workers hydrate only the named values they need.
+The function runs where you call it, in the same thread. The SDK has no pool of threads. For work
+that keeps the processor busy, use Node's worker threads or a process of its own.
 
-The storage throughput story belongs mostly to FerricStore itself: FerricStore owns the storage path and FerricFlow state is stored inside FerricStore, not through an external workflow database client from this SDK.
+## Waiting is a record, not a program
+
+A timer, a signal, an approval or a schedule is on disk before the worker lets the Flow go. So a
+Flow that waits takes no place in a worker, and any worker can go on with it.
+
+## Speed
+
+- Many calls share one connection.
+- Calls for many Flows, such as `enqueueMany` and `completeJobs`, are one request.
+- A worker brings the payload along with the claim, and only those named values that you name.
+- All the storage is in the server. No other database is involved.
