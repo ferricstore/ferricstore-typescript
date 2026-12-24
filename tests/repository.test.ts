@@ -32,8 +32,8 @@ function codeLines(source: string): number {
   const visit = (node: ts.Node): void => {
     if (ts.isJSDoc(node)) return;
     const children = node.getChildren(file);
-    if (children.length > 0) return children.forEach(visit);
-    if (node.getWidth(file) === 0) return;
+    children.forEach(visit);
+    if (children.length > 0 || node.getWidth(file) === 0) return;
     const first = file.getLineAndCharacterOfPosition(node.getStart(file)).line;
     const last = file.getLineAndCharacterOfPosition(node.end).line;
     for (let line = first; line <= last; line += 1) lines.add(line);
