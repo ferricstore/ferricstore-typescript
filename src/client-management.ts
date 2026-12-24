@@ -163,11 +163,11 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * @param effectType - What kind it is, such as `payment`.
    * @param options - The claim's tokens, a hash of what will be done, and the key you give the
    *   other system. All four are required by the server.
-   * @returns An object with `decision`: `reserved` for a new one, `already_reserved` when an
-   *   earlier attempt got this far, `already_applied` when it is confirmed.
-   * @throws {@link FerricStoreError} when the same effect was reserved with another digest, or has
-   *   already failed or been undone. `String(error.raw.code)` holds the server's code, such as
-   *   `GOVERNANCE_CONFLICT`.
+   * @returns The effect. `decision` is `reserved` for a new one, and `already_reserved` when an
+   *   earlier attempt got at least this far. Then `status` says how far: `reserved` (nobody knows
+   *   whether it happened), `confirmed` (it did), `failed` or `compensated`.
+   * @throws {@link FerricStoreError} when the same effect was reserved with another digest.
+   *   `String(error.raw.code)` holds the server's code, such as `GOVERNANCE_CONFLICT`.
    * @throws {@link StaleLeaseError} when you no longer hold the Flow.
    *
    * @example Charge a card once, whatever happens to the worker
@@ -177,7 +177,7 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    *   operationDigest: "sha256:amount=1999;currency=EUR",
    *   idempotencyKey: `${job.id}:charge`
    * });
-   * if (String(effect.decision) !== "already_applied") {
+   * if (String(effect.status) !== "confirmed") {
    *   const charge = await chargeCard(`${job.id}:charge`, 1_999);
    *   await client.effectConfirm(job.id, "charge", { ...job, externalId: charge.id });
    * }
@@ -208,7 +208,8 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * @param id - The Flow's id. You hold it.
    * @param effectKey - The effect's name.
    * @param options - The claim's tokens, and what the other system calls it.
-   * @returns An object with `decision`; `already_applied` when it was confirmed before.
+   * @returns The effect, with `decision` `confirmed`, or `already_applied` when it was confirmed
+   *   before.
    * @throws {@link FlowNotFoundError} when it was never reserved.
    * @throws {@link FerricStoreError} when it has failed or been undone.
    * @throws {@link StaleLeaseError} when you no longer hold the Flow.

@@ -234,7 +234,9 @@ export interface WorkerConfig {
   valueMaxBytes?: number;
   /**
    * When nothing is due, let the server hold the claim this long and answer as soon as there is
-   * work, in milliseconds. Better than asking again and again. Not set by default.
+   * work, in milliseconds. Better than asking again and again. Not set by default. A workflow's
+   * worker does this only when it has a single state; with several it asks again after
+   * `idleSleepMs`.
    */
   blockMs?: number;
   /**
