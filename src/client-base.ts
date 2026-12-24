@@ -117,7 +117,7 @@ export class FerricStoreClientBase {
    *
    * @param args - The command name, followed by its arguments, each one separate.
    * @returns The server's answer, undecoded.
-   * @throws CommandExecutionError or one of its more specific errors when the server refuses the
+   * @throws {@link FerricStoreError} or one of its more specific errors when the server refuses the
    *   command.
    *
    * @example Ask which role this node has
@@ -139,7 +139,7 @@ export class FerricStoreClientBase {
    *
    * @param args - The command name, followed by its arguments.
    * @returns The server's answer, undecoded.
-   * @throws CommandExecutionError or one of its more specific errors when the server refuses the
+   * @throws {@link FerricStoreError} or one of its more specific errors when the server refuses the
    *   command.
    *
    * @example Delete a long list of keys
@@ -164,7 +164,7 @@ export class FerricStoreClientBase {
    * @param options - Set `throwOnItemError: false` to get the failures inside the result array.
    *   Left out: the first failure is thrown, although the other commands did run.
    * @returns One answer per command, in the same order.
-   * @throws CommandExecutionError when a command failed and `throwOnItemError` is not `false`.
+   * @throws {@link FerricStoreError} when a command failed and `throwOnItemError` is not `false`.
    *
    * @example Read the counters of a dashboard in one trip
    * ```ts

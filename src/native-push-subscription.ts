@@ -12,9 +12,58 @@ import {
   type ProtocolCommand
 } from "./protocol.js";
 
+/**
+ * What a {@link FlowPushSubscription} needs from its connection. {@link NativeAdapter} provides it.
+ *
+ * You need it only to test code that uses a subscription without a server.
+ *
+ * @example A transport that accepts everything
+ * ```ts
+ * const transport: FlowPushTransport = {
+ *   executeProtocolCommand: async () => null,
+ *   sendNoReplyProtocolCommand: async () => undefined,
+ *   unregisterFlowPushSubscription: () => undefined
+ * };
+ * const subscription = new FlowPushSubscription(transport, 1n, 1);
+ * ```
+ */
 export interface FlowPushTransport {
+  /**
+   * Sends a message and waits for the answer.
+   *
+   * @param command - The message.
+   * @param laneId - The lane to use.
+   * @returns The answer.
+   *
+   * @example A transport that logs
+   * ```ts
+   * const send: FlowPushTransport["executeProtocolCommand"] = async (command) => { console.log(command.opcode); };
+   * ```
+   */
   executeProtocolCommand(command: ProtocolCommand, laneId?: number): Promise<unknown>;
+  /**
+   * Sends a message that gets no answer.
+   *
+   * @param command - The message.
+   * @param laneId - The lane to use.
+   * @returns A promise that resolves when the message is on its way.
+   *
+   * @example A transport that ignores credits
+   * ```ts
+   * const send: FlowPushTransport["sendNoReplyProtocolCommand"] = async () => undefined;
+   * ```
+   */
   sendNoReplyProtocolCommand(command: ProtocolCommand, laneId?: number): Promise<void>;
+  /**
+   * Stops handing pushed Flows to a subscription.
+   *
+   * @param subscriptionId - The number of the subscription.
+   *
+   * @example A transport with nothing to forget
+   * ```ts
+   * const forget: FlowPushTransport["unregisterFlowPushSubscription"] = () => undefined;
+   * ```
+   */
   unregisterFlowPushSubscription(subscriptionId: bigint): void;
 }
 
@@ -28,19 +77,51 @@ interface PushWaiter {
   timer?: NodeJS.Timeout;
 }
 
-/** Credit-based push subscription backed by a `NativeAdapter` (ADR-037). */
+/**
+ * Receives due Flows that the server sends by itself.
+ *
+ * Get one from {@link NativeAdapter.openFlowPushSubscription}. Read it with `for await`, or batch
+ * by
+ * batch with {@link next}. After taking work, grant new credits, or the server stops sending.
+ *
+ * Each job is an array: id, partition key, lease token, fencing token, as in the compact answer of
+ * a
+ * claim.
+ *
+ * @example Work on each job, then ask for the next
+ * ```ts
+ * async function consume(jobs: FlowPushSubscription): Promise<void> {
+ *   for await (const batch of jobs) {
+ *     for (const job of batch as [Buffer, Buffer, Buffer, bigint][]) console.log(String(job[0]));
+ *     await jobs.grantCredits(batch.length);
+ *   }
+ * }
+ * ```
+ */
 export class FlowPushSubscription {
   private readonly queue: PushQueueItem[] = [];
   private readonly waiters: PushWaiter[] = [];
   private closedState = false;
   private closedByCaller = false;
 
+  /**
+   * Made by {@link NativeAdapter.openFlowPushSubscription}; call it yourself only in a test.
+   *
+   * @param transport - The connection.
+   * @param subscriptionId - The number the client gave to the subscription.
+   * @param laneId - The lane its messages use.
+   */
   constructor(
     private readonly transport: FlowPushTransport,
+    /** The number of the subscription on its connection. */
     readonly subscriptionId: bigint,
     private readonly laneId: number
   ) {}
 
+  /**
+   * Whether the subscription has ended: closed by you, ended by the server, or its connection was
+   * lost.
+   */
   get closed(): boolean {
     return this.closedState;
   }
@@ -61,6 +142,23 @@ export class FlowPushSubscription {
     this.pushItem({ kind: "error", error });
   }
 
+  /**
+   * Waits for the next batch of jobs.
+   *
+   * @param timeoutMs - How long to wait, in milliseconds. Left out: until something comes.
+   * @returns The jobs, or `undefined` when the time is over.
+   * @throws {@link FerricStoreError} when the subscription is closed or the connection was lost.
+   *
+   * @example Stop when nothing came for a minute
+   * ```ts
+   * async function drain(jobs: FlowPushSubscription): Promise<void> {
+   *   for (let batch = await jobs.next(60_000); batch != null; batch = await jobs.next(60_000)) {
+   *     console.log(`${batch.length} jobs`);
+   *     await jobs.grantCredits(batch.length);
+   *   }
+   * }
+   * ```
+   */
   async next(timeoutMs?: number): Promise<unknown[] | undefined> {
     const queued = this.queue.shift();
     if (queued != null) {
@@ -84,6 +182,27 @@ export class FlowPushSubscription {
     });
   }
 
+  /**
+   * Allows the server to send this many more jobs.
+   *
+   * Grant as many as you finished. Without new credits the server sends nothing.
+   *
+   * @param credits - How many jobs to add. `0` or less does nothing.
+   * @param noReply - `true`, the default, does not wait for the server's answer.
+   * @returns A promise that resolves when the message is sent, or answered when `noReply` is
+   *   `false`.
+   * @throws {@link FerricStoreError} when the subscription is closed.
+   *
+   * @example One job at a time
+   * ```ts
+   * async function oneByOne(jobs: FlowPushSubscription): Promise<void> {
+   *   for await (const [job] of jobs) {
+   *     console.log(job);
+   *     await jobs.grantCredits(1);
+   *   }
+   * }
+   * ```
+   */
   async grantCredits(credits: number, noReply = true): Promise<void> {
     if (this.closedState) {
       throw new FerricStoreError("flow push subscription is closed");
@@ -97,6 +216,20 @@ export class FlowPushSubscription {
     }
   }
 
+  /**
+   * Ends the subscription. A `for await` loop finishes after the jobs it already has.
+   *
+   * Jobs that arrived but that you did not work on stay claimed until their lease runs out.
+   *
+   * @returns A promise that resolves when the server knows.
+   *
+   * @example Stop on a signal from the operating system
+   * ```ts
+   * function stopOnSignal(jobs: FlowPushSubscription): void {
+   *   process.once("SIGTERM", () => void jobs.close());
+   * }
+   * ```
+   */
   async close(): Promise<void> {
     if (this.closedState) return;
     this.closedState = true;
@@ -118,9 +251,21 @@ export class FlowPushSubscription {
   }
 
   /**
-   * Yields batches until the subscription ends. Closing it with `close()` ends
-   * the loop after the batches already received; a server termination or a
-   * lost connection throws.
+   * Yields batches until the subscription ends. Closing it with `close()` ends the loop after the
+   * batches already received; a server termination or a lost connection throws.
+   *
+   * @returns The batches.
+   * @throws {@link FerricStoreError} when the server ends the subscription or the connection is
+   *   lost.
+   *
+   * @example Count what arrives
+   * ```ts
+   * async function count(jobs: FlowPushSubscription): Promise<number> {
+   *   let received = 0;
+   *   for await (const batch of jobs) received += batch.length;
+   *   return received;
+   * }
+   * ```
    */
   async *[Symbol.asyncIterator](): AsyncGenerator<unknown[], void, unknown> {
     while (!this.closedByCaller || this.queue.length > 0) {
@@ -147,10 +292,29 @@ export class FlowPushSubscription {
   }
 }
 
+/**
+ * What a push subscription delivers, and how much at once.
+ *
+ * @example Two workers' worth of thumbnails
+ * ```ts
+ * const options: OpenFlowPushOptions = {
+ *   claimCommand: ["FLOW.CLAIM_DUE", "thumbnail", "STATE", "queued", "WORKER", "gpu-1", "LEASE_MS", 60_000, "LIMIT", 2, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"],
+ *   initialCredits: 2,
+ *   maxBatch: 2
+ * };
+ * ```
+ */
 export interface OpenFlowPushOptions {
+  /**
+   * The `FLOW.CLAIM_DUE` command that says which Flows to deliver, for which worker and with which
+   * lease.
+   */
   readonly claimCommand: Command;
+  /** How many jobs the server may send before you grant more. */
   readonly initialCredits: number;
+  /** The most jobs in one batch. */
   readonly maxBatch: number;
+  /** The lane of the connection to use, 1 when left out. */
   readonly laneId?: number;
 }
 

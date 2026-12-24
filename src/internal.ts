@@ -7,6 +7,19 @@ export * from "./flow-argument-helpers.js";
 export * from "./internal-array-responses.js";
 export * from "./internal-timers.js";
 
+/**
+ * One part of a command: a name, a key, a number or a value.
+ *
+ * Text is sent as UTF-8, a `Buffer` as it is, numbers and booleans as their text. A list or an
+ * object
+ * is allowed only where the command takes one.
+ *
+ * @example Mix text, numbers and bytes
+ * ```ts
+ * const args: CommandArgument[] = ["SET", "avatar:42", Buffer.from([0x89, 0x50]), "EX", 3600];
+ * await client.commandArgs(args);
+ * ```
+ */
 export type CommandArgument =
   | string
   | Buffer
@@ -17,6 +30,15 @@ export type CommandArgument =
   | Record<string, unknown>
   | null
   | undefined;
+/**
+ * A whole command as an array: its name, then its arguments.
+ *
+ * @example Two commands for a pipeline
+ * ```ts
+ * const commands: Command[] = [["INCR", "visits"], ["EXPIRE", "visits", 86_400]];
+ * await client.pipeline(commands);
+ * ```
+ */
 export type Command = readonly CommandArgument[];
 export type RespMap = Map<unknown, unknown> | Record<PropertyKey, unknown>;
 

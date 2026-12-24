@@ -19,6 +19,24 @@ import type { RoutingRoute, RoutingTopology } from "./topology.js";
 import { isCasMutation } from "./command-retry-policy.js";
 import { routesByKey } from "./executor-routing.js";
 
+/**
+ * Wraps a connection and makes a new one when it is lost.
+ *
+ * {@link FerricStoreClient.fromUrl} does this for you. Use it to give an executor of your own the
+ * same
+ * behaviour. Commands that belong to one connection, such as `AUTH`, are refused, because a new
+ * connection would not remember them.
+ *
+ * @example Reconnect a connection you made by hand
+ * ```ts
+ * const executor = new ReconnectingExecutor(
+ *   async (signal) => await NativeAdapter.fromUrl("ferric://127.0.0.1:6388", { signal }),
+ *   { maxRetries: 5 }
+ * );
+ * await executor.ready();
+ * const client = new FerricStoreClient(executor);
+ * ```
+ */
 export class ReconnectingExecutor implements CommandExecutor {
   private readonly baseDelayMs: number;
   private closed = false;
@@ -30,6 +48,13 @@ export class ReconnectingExecutor implements CommandExecutor {
   private executorPromise: Promise<CommandExecutor>;
   private reconnectPromise?: Promise<CommandExecutor>;
 
+  /**
+   * Starts the first connection at once. Call {@link ready} to learn whether it worked.
+   *
+   * @param createExecutor - Makes one connection. It gets a signal that aborts when the executor is
+   *   closed.
+   * @param options - How often to try again and how long to wait in between.
+   */
   constructor(
     private readonly createExecutor: (signal?: AbortSignal) => Promise<CommandExecutor>,
     options: ReconnectOptions = {}
@@ -46,6 +71,22 @@ export class ReconnectingExecutor implements CommandExecutor {
     void this.executorPromise.catch(() => undefined);
   }
 
+  /**
+   * Sends a command, on a new connection when the old one is gone.
+   *
+   * A command that was certainly not sent is repeated. One that may have been sent is not.
+   *
+   * @param args - The command name and its arguments.
+   * @returns The answer, undecoded.
+   * @throws {@link ConnectionClosedError} when the connection was lost and the command may have
+   *   run.
+   *
+   * @example Ping through a restart of the server
+   * ```ts
+   * const executor = new ReconnectingExecutor(async () => await NativeAdapter.fromUrl("ferric://127.0.0.1:6388"));
+   * console.log(String(await executor.executeCommand("PING")));
+   * ```
+   */
   async executeCommand(...args: CommandArgument[]): Promise<unknown> {
     return await this.executeCommandArgs(args);
   }
@@ -61,10 +102,37 @@ export class ReconnectingExecutor implements CommandExecutor {
     );
   }
 
+  /**
+   * Waits until the first connection stands.
+   *
+   * @returns A promise that resolves when it does.
+   * @throws The error of the first attempt when it failed.
+   *
+   * @example Fail at start-up instead of at the first command
+   * ```ts
+   * const executor = new ReconnectingExecutor(async () => await NativeAdapter.fromUrl("ferric://127.0.0.1:6388"));
+   * await executor.ready();
+   * ```
+   */
   async ready(): Promise<void> {
     await this.executorPromise;
   }
 
+  /**
+   * Sends many commands together. A pipeline that breaks off is never repeated, because part of it
+   * may have run.
+   *
+   * @param commands - The commands.
+   * @param options - How failures are reported.
+   * @returns One answer per command.
+   * @throws {@link ConnectionClosedError} when the connection was lost on the way.
+   *
+   * @example Two reads
+   * ```ts
+   * const executor = new ReconnectingExecutor(async () => await NativeAdapter.fromUrl("ferric://127.0.0.1:6388"));
+   * console.log(await executor.executePipeline([["GET", "price:7"], ["GET", "stock:7"]]));
+   * ```
+   */
   async executePipeline(
     commands: readonly Command[],
     options: ExecutePipelineOptions = {}
@@ -114,6 +182,20 @@ export class ReconnectingExecutor implements CommandExecutor {
     }
   }
 
+  /**
+   * Reads the map of the cluster again, on a new connection when needed.
+   *
+   * @returns The map.
+   * @throws {@link FerricStoreError} when the connection inside does not follow a cluster.
+   *
+   * @example With a cluster pool inside
+   * ```ts
+   * const executor = new ReconnectingExecutor(
+   *   async () => await TopologyNativeAdapterPool.fromUrls(["ferric://10.0.0.1:6388"])
+   * );
+   * console.log((await executor.refreshTopology()).shardCount);
+   * ```
+   */
   async refreshTopology(): Promise<RoutingTopology> {
     return await this.withReconnect(async (executor) => {
       if (executor.refreshTopology == null) {
@@ -128,6 +210,21 @@ export class ReconnectingExecutor implements CommandExecutor {
     return executor != null && await routesByKey(executor);
   }
 
+  /**
+   * Finds the node and shard of a key.
+   *
+   * @param key - The full key.
+   * @returns The route.
+   * @throws {@link FerricStoreError} when the connection inside does not follow a cluster.
+   *
+   * @example With a cluster pool inside
+   * ```ts
+   * const executor = new ReconnectingExecutor(
+   *   async () => await TopologyNativeAdapterPool.fromUrls(["ferric://10.0.0.1:6388"])
+   * );
+   * console.log((await executor.route("cart:user-42")).shard);
+   * ```
+   */
   async route(key: string | Buffer): Promise<RoutingRoute> {
     return await this.withReconnect(async (executor) => {
       if (executor.route == null) {
@@ -137,6 +234,17 @@ export class ReconnectingExecutor implements CommandExecutor {
     }, isReadOnlyReconnectableClosedConnectionError);
   }
 
+  /**
+   * Closes the connection and stops trying to make new ones.
+   *
+   * @returns A promise that resolves when it is closed.
+   *
+   * @example When you made the executor yourself
+   * ```ts
+   * const executor = new ReconnectingExecutor(async () => await NativeAdapter.fromUrl("ferric://127.0.0.1:6388"));
+   * await executor.close();
+   * ```
+   */
   async close(): Promise<void> {
     if (this.closePromise != null) {
       await this.closePromise;
@@ -231,6 +339,24 @@ export class ReconnectingExecutor implements CommandExecutor {
   }
 }
 
+/**
+ * Tells whether an error means "the connection was gone before the command was sent".
+ *
+ * Only then is it safe to repeat any command. It is what {@link ReconnectingExecutor} uses.
+ *
+ * @param error - Anything that was thrown.
+ * @returns `true` for a {@link ConnectionClosedError} of a request that was certainly not sent.
+ *
+ * @example Repeat a command by hand
+ * ```ts
+ * try {
+ *   await client.kv.incr("orders");
+ * } catch (error) {
+ *   if (!isReconnectableClosedConnectionError(error)) throw error;
+ *   await client.kv.incr("orders");
+ * }
+ * ```
+ */
 export function isReconnectableClosedConnectionError(error: unknown): boolean {
   return error instanceof ConnectionClosedError && error.requestDisposition === "unsent";
 }

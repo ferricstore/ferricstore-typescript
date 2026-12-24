@@ -162,7 +162,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *
    * @param message - Text the server sends back. Left out: it answers `PONG`.
    * @returns A `Buffer` with `PONG` or your message.
-   * @throws ConnectionClosedError when the server cannot be reached.
+   * @throws {@link ConnectionClosedError} when the server cannot be reached.
    *
    * @example A readiness check for a web service
    * ```ts
@@ -244,7 +244,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param options - `local: true` changes only the node you are connected to. Left out: the
    *   setting is a cluster-wide one.
    * @returns `true` when the server accepted it.
-   * @throws CommandExecutionError for an unknown setting or a value it does not take.
+   * @throws {@link FerricStoreError} for an unknown setting or a value it does not take.
    *
    * @example Record every command that takes longer than 10 ms
    * ```ts
@@ -297,7 +297,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Needs the FerricStore (Elixir) server.
    *
    * @returns `true` when the settings are saved.
-   * @throws CommandExecutionError when the server cannot write its settings file.
+   * @throws {@link FerricStoreError} when the server cannot write its settings file.
    *
    * @example Change a setting for good
    * ```ts
@@ -424,7 +424,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param names - At least one command name. Upper and lower case mean the same.
    * @returns One entry per name, in the same order, with `null` for a command the server does not
    *   know.
-   * @throws InvalidCommandError when no name is given.
+   * @throws {@link InvalidCommandError} when no name is given.
    *
    * @example Find out whether a command writes
    * ```ts
@@ -463,7 +463,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *
    * @param command - The whole command, as an array of name and arguments.
    * @returns The keys, as `Buffer`. The array is empty for a command without keys.
-   * @throws CommandExecutionError when the server does not know the command.
+   * @throws {@link FerricStoreError} when the server does not know the command.
    *
    * @example See what a command would touch
    * ```ts
@@ -502,7 +502,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *
    * @param name - The name to show, without spaces.
    * @returns `true` when the name is set.
-   * @throws InvalidCommandError on a reconnecting or cluster client.
+   * @throws {@link InvalidCommandError} on a reconnecting or cluster client.
    *
    * @example Name the connections of a service
    * ```ts
@@ -559,7 +559,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param options - `type` is the kind of connection; every kind but `normal` gives an empty text.
    *   Left out: `normal`.
    * @returns One line with `id`, `addr`, `name` and `age`.
-   * @throws CommandExecutionError for a type the server does not know.
+   * @throws {@link FerricStoreError} for a type the server does not know.
    *
    * @example Show the address the server sees
    * ```ts
@@ -581,7 +581,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param _mode - Not used.
    * @param _options - Not used.
    * @returns Never.
-   * @throws InvalidCommandError always.
+   * @throws {@link InvalidCommandError} always.
    *
    * @example What you get
    * ```ts
@@ -606,7 +606,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *
    * @param _mode - Not used.
    * @returns Never.
-   * @throws InvalidCommandError always.
+   * @throws {@link InvalidCommandError} always.
    *
    * @example What you get
    * ```ts
@@ -872,6 +872,9 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * the
    * user already has; start with `reset` to begin from nothing.
    *
+   * On FerricStore a key pattern names keys. ferricstore2 has no keys: there `~tenant-a*` names the
+   * partitions whose Flows the user may touch.
+   *
    * Set a password for `default` first. As soon as a second user is switched on, FerricStore
    * refuses new
    * connections that bring no password, also those of programs that worked until then. Changing a
@@ -882,7 +885,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *   `>password`, `nopass`, `+command`, `-command`, `+@read`, `~key-pattern`, `%R~key-pattern` for
    *   reading only.
    * @returns `true` when the rules are in force.
-   * @throws CommandExecutionError for a rule the server does not know. Nothing is changed then.
+   * @throws {@link FerricStoreError} for a rule the server does not know. Nothing is changed then.
    *
    * @example A user that can only read reports
    * ```ts
@@ -904,7 +907,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *
    * @param usernames - The users to delete.
    * @returns How many were deleted.
-   * @throws CommandExecutionError when `default` is among them. FerricStore also refuses a user
+   * @throws {@link FerricStoreError} when `default` is among them. FerricStore also refuses a user
    *   that does not exist.
    *
    * @example Remove the user of a service that is gone
@@ -981,11 +984,15 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   }
 
   /**
-   * Saves all server users to disk, so changes are still there after a restart. Both servers have
-   * it.
+   * Saves all server users to disk. On FerricStore, changes that are not saved are lost at a
+   * restart.
+   *
+   * ferricstore2 has it too, but keeps every change by itself: there you need it only for a copy of
+   * the
+   * users.
    *
    * @returns `true` when the file is written.
-   * @throws CommandExecutionError when the server cannot write the file.
+   * @throws {@link FerricStoreError} when the server cannot write the file.
    *
    * @example Keep a new user
    * ```ts
@@ -1005,7 +1012,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * {@link ConnectionClosedError} although the users were loaded. Later calls connect again.
    *
    * @returns `true` when the server answers before it closes the connection.
-   * @throws ConnectionClosedError when the server closed the connection after loading.
+   * @throws {@link ConnectionClosedError} when the server closed the connection after loading.
    *
    * @example Go back to the saved users
    * ```ts
@@ -1031,8 +1038,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param password - The user's password.
    * @param username - The user. Left out: `default`.
    * @returns `true` when the server accepted it.
-   * @throws InvalidCommandError on a reconnecting or cluster client.
-   * @throws CommandExecutionError when the name or password is wrong.
+   * @throws {@link InvalidCommandError} on a reconnecting or cluster client.
+   * @throws {@link FerricStoreError} when the name or password is wrong.
    *
    * @example Sign in with options, the way that works after a reconnect
    * ```ts
@@ -1089,7 +1096,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param owner - A text that is different for each process, needed to extend and unlock.
    * @param ttlMs - How long the lock lasts, in milliseconds, unless extended.
    * @returns `true` when you hold the lock, also when this owner held it already.
-   * @throws LockHeldError when another owner holds it.
+   * @throws {@link LockHeldError} when another owner holds it.
    *
    * @example Let one server make the nightly report
    * ```ts
@@ -1114,8 +1121,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param key - The lock's name.
    * @param owner - The same text you locked with.
    * @returns `1`, also when the lock had already ended.
-   * @throws LockNotOwnedError when another owner holds it now, which means that yours ran out
-   *   during the work.
+   * @throws {@link LockNotOwnedError} when another owner holds it now, which means that yours ran
+   *   out during the work.
    *
    * @example Give the lock back even when the work fails
    * ```ts
@@ -1142,8 +1149,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param owner - The same text you locked with.
    * @param ttlMs - The new lifetime from now on, in milliseconds.
    * @returns `1` when the lock is extended.
-   * @throws LockNotOwnedError when you no longer hold it. Stop the work: someone else may have
-   *   started it.
+   * @throws {@link LockNotOwnedError} when you no longer hold it. Stop the work: someone else may
+   *   have started it.
    *
    * @example Hold a lock for as long as the import takes
    * ```ts
@@ -1218,7 +1225,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *   text handed to the one who computes.
    * @returns `hit: true` with `value`, or `shouldCompute: true` with the `computeToken` you need to
    *   finish.
-   * @throws CommandExecutionError with the message of the caller who computed, when that caller
+   * @throws {@link FerricStoreError} with the message of the caller who computed, when that caller
    *   reported an error.
    *
    * @example Compute the front page once for all visitors
@@ -1250,8 +1257,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *   token you got; an old one is refused.
    * @returns `true` when it is stored.
    * @throws TypeError when the token is missing.
-   * @throws CommandExecutionError when the token is no longer valid, because someone else computes
-   *   now.
+   * @throws {@link FerricStoreError} when the token is no longer valid, because someone else
+   *   computes now.
    *
    * @example Hand the result to the waiting callers
    * ```ts

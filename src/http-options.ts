@@ -2,20 +2,65 @@ import { Buffer } from "node:buffer";
 import { validateHeaderName, validateHeaderValue } from "node:http";
 import type { ConnectionOptions } from "node:tls";
 
+/**
+ * How a client talks to a server over HTTP: signing in, limits, and TLS.
+ *
+ * Pass it as `httpOptions` to {@link FerricStoreClient.fromUrl} with an `http://` or `https://`
+ * URL.
+ * Give either a bearer token, or a user name and password, or your own `authorization` header.
+ *
+ * @example Sign in over HTTPS and share one HTTP/2 connection
+ * ```ts
+ * const client = await FerricStoreClient.fromUrl("https://store.example.com", {
+ *   httpOptions: { username: "billing-api", password: process.env.FERRICSTORE_PASSWORD, http2: true }
+ * });
+ * ```
+ */
 export interface HTTPAdapterOptions {
+  /** A token sent as `Authorization: Bearer …`. Cannot be combined with a user name and password. */
   bearerToken?: string;
+  /**
+   * Extra headers for every request, for example for a gateway. They are also sent to the target of
+   * a redirect, whoever that is.
+   */
   headers?: Readonly<Record<string, string>>;
+  /** Use one HTTP/2 connection for all requests. `false` by default: a pool of HTTP/1.1 connections. */
   http2?: boolean;
+  /**
+   * The most commands in one request, 1,000 by default. A longer pipeline is refused before
+   * anything is sent.
+   */
   maxBatchItems?: number;
-  /** Maximum HTTP/1.1 sockets or concurrent streams on one HTTP/2 session. Defaults to 100. */
+  /**
+   * The most requests at the same time: connections with HTTP/1.1, streams of the one connection
+   * with HTTP/2. 100 by default. Further requests wait in this process.
+   */
   maxConnections?: number;
+  /** How many redirects to follow, 20 by default. `0` refuses them all. */
   maxRedirects?: number;
+  /**
+   * The largest request body in bytes, 1 MiB by default. A larger one is refused before it is sent.
+   * The server has a limit of its own.
+   */
   maxRequestBytes?: number;
+  /**
+   * The largest answer in bytes, 16 MiB by default. A larger one fails, although the commands did
+   * run.
+   */
   maxResponseBytes?: number;
+  /** The password for Basic authentication. It needs an `https://` URL. */
   password?: string;
-  /** Base whole-request deadline. Command-declared blocking waits are added; a zero block disables it. */
+  /**
+   * How long a whole request may take, in milliseconds. 30,000 by default. The time a blocking
+   * command may wait is added; a command that waits without limit switches the deadline off.
+   */
   timeoutMs?: number;
+  /**
+   * Node.js TLS settings, such as `ca` for your own certificate authority or `cert` and `key` for a
+   * client certificate.
+   */
   tlsOptions?: ConnectionOptions;
+  /** The user for Basic authentication, `default` when you give only a password. */
   username?: string;
 }
 

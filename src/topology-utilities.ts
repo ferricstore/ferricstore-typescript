@@ -5,10 +5,23 @@ import { normalizeFerricUrlHost } from "./internal.js";
 import type { NativeProtocolEvent } from "./adapters.js";
 export { crc32, crc32Utf8 } from "./crc32.js";
 
+/**
+ * The address of one node of a cluster, as the servers tell it.
+ *
+ * @example Print the nodes a client knows
+ * ```ts
+ * const { endpoints } = await cluster.refreshTopology();
+ * for (const endpoint of endpoints.values()) console.log(`${endpoint.host}:${endpoint.nativePort}`);
+ * ```
+ */
 export interface RoutingEndpoint {
+  /** The node's own name, such as `ferricstore@10.0.0.1`. */
   readonly node: string;
+  /** The host name or address to connect to. */
   readonly host: string;
+  /** The port for `ferric://` connections. */
   readonly nativePort: number;
+  /** The port for `ferrics://` connections. `undefined` when the node has none. */
   readonly nativeTlsPort?: number;
 }
 

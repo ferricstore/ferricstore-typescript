@@ -51,6 +51,21 @@ import { topologyRouteData } from "./topology-route-planner.js";
 import { TopologyScatterExecutor } from "./topology-scatter.js";
 import { isCasMutation } from "./command-retry-policy.js";
 import { canRetrySafeReroute } from "./topology-reroute-retry.js";
+/**
+ * Connections to all nodes of a cluster, with each command sent to the node that holds its key.
+ *
+ * {@link FerricStoreClient.fromUrls} makes one for you. Use it directly only to build a client by
+ * hand. It learns the nodes from the first one it reaches and follows shards that move.
+ *
+ * @example Build a cluster client by hand
+ * ```ts
+ * const pool = await TopologyNativeAdapterPool.fromUrls([
+ *   "ferric://fs0.example.com:6388",
+ *   "ferric://fs1.example.com:6388"
+ * ]);
+ * const client = new FerricStoreClient(pool);
+ * ```
+ */
 export class TopologyNativeAdapterPool implements CommandExecutor {
   private readonly adapterOptions: NativeAdapterOptions;
   private readonly seedAdapterOptions: NativeAdapterOptions;
@@ -143,6 +158,23 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
     });
   }
 
+  /**
+   * Connects to the first node that answers and reads the map of the cluster.
+   *
+   * @param urls - One or more nodes. Use only `ferric://` or only `ferrics://` URLs.
+   * @param options - Signing in, limits, and which learned nodes to trust.
+   * @returns The pool, ready for commands.
+   * @throws {@link FerricStoreError} when no node can be reached, or a node tells an address that
+   *   the policy does not trust.
+   *
+   * @example Connect with three known nodes
+   * ```ts
+   * const pool = await TopologyNativeAdapterPool.fromUrls(
+   *   ["ferric://10.0.0.1:6388", "ferric://10.0.0.2:6388", "ferric://10.0.0.3:6388"],
+   *   { endpointPolicy: "seed_hosts" }
+   * );
+   * ```
+   */
   static async fromUrls(urls: readonly string[], options: TopologyNativeAdapterOptions = {}): Promise<TopologyNativeAdapterPool> {
     const pool = new TopologyNativeAdapterPool(urls, snapshotTopologyNativeAdapterOptions(options));
     try {
@@ -154,6 +186,7 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
     }
   }
 
+  /** The map of the cluster as the pool knows it now. */
   get topology(): RoutingTopology {
     return this.topologyValue;
   }
@@ -183,6 +216,18 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
     }
   }
 
+  /**
+   * Reads the map again from a node. Calls at the same time share one request.
+   *
+   * @returns The map, the same object when nothing changed.
+   * @throws {@link FerricStoreError} when no node can be reached.
+   *
+   * @example After adding a node
+   * ```ts
+   * const pool = await TopologyNativeAdapterPool.fromUrls(["ferric://10.0.0.1:6388"]);
+   * console.log((await pool.refreshTopology()).endpoints.size);
+   * ```
+   */
   async refreshTopology(): Promise<RoutingTopology> {
     this.assertOpen();
     if (this.refreshPromise != null) {
@@ -234,6 +279,19 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
     throw new FerricStoreError("no FerricStore topology endpoint reachable", { raw: lastError });
   }
 
+  /**
+   * Finds the node and shard of a key on the present map, without asking a server.
+   *
+   * @param key - The full key.
+   * @returns The route.
+   * @throws {@link FerricStoreError} when the pool is closed or the node is not trusted.
+   *
+   * @example Where is this cart?
+   * ```ts
+   * const pool = await TopologyNativeAdapterPool.fromUrls(["ferric://10.0.0.1:6388"]);
+   * console.log(pool.route("cart:user-42").endpoint.host);
+   * ```
+   */
   route(key: string | Buffer): RoutingRoute {
     this.assertOpen();
     const route = this.topologyValue.routeKey(key);
@@ -241,6 +299,23 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
     return route;
   }
 
+  /**
+   * Sends a command to the node that holds its key.
+   *
+   * `MGET`, `DEL`, `EXISTS`, `UNLINK` and `FLOW.VALUE.MGET` with keys on several nodes are split
+   * and
+   * their answers put together; that is not one atomic step.
+   *
+   * @param args - The command name and its arguments.
+   * @returns The answer, undecoded.
+   * @throws {@link FerricStoreError} when the command fails or its keys cannot be used together.
+   *
+   * @example Read keys that live on different nodes
+   * ```ts
+   * const pool = await TopologyNativeAdapterPool.fromUrls(["ferric://10.0.0.1:6388"]);
+   * console.log(await pool.executeCommand("MGET", "cart:1", "cart:2"));
+   * ```
+   */
   async executeCommand(...args: CommandArgument[]): Promise<unknown> {
     return await this.executeCommandArgs(args);
   }
@@ -278,6 +353,22 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
     throw new StaleTopologyRouteError();
   }
 
+  /**
+   * Sends many commands, grouped by the node that holds their keys, and puts the answers in your
+   * order.
+   *
+   * @param commands - The commands.
+   * @param options - `ordered: true` when a later command needs the effect of an earlier one on
+   *   another node.
+   * @returns One answer per command.
+   * @throws {@link FerricStoreError} for the first failure, unless `throwOnItemError` is `false`.
+   *
+   * @example Two counters on two nodes
+   * ```ts
+   * const pool = await TopologyNativeAdapterPool.fromUrls(["ferric://10.0.0.1:6388"]);
+   * console.log(await pool.executePipeline([["INCR", "visits:lisbon"], ["INCR", "visits:porto"]]));
+   * ```
+   */
   async executePipeline(commands: readonly Command[], options: ExecutePipelineOptions = {}): Promise<unknown[]> {
     this.assertOpen();
     const snapshot = snapshotPipelineCommands(commands);
@@ -369,6 +460,17 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
     return await this.pipelineExecutor.execute(commands, options);
   }
 
+  /**
+   * Closes the connections to all nodes.
+   *
+   * @returns A promise that resolves when they are closed.
+   *
+   * @example When you made the pool yourself
+   * ```ts
+   * const pool = await TopologyNativeAdapterPool.fromUrls(["ferric://10.0.0.1:6388"]);
+   * await pool.close();
+   * ```
+   */
   async close(): Promise<void> {
     if (this.closePromise != null) {
       await this.closePromise;

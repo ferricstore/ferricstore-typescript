@@ -26,8 +26,9 @@ import {
  *
  * You reach them through {@link FerricStoreClient}. Applications that only create and process work
  * do
- * not need them. {@link capabilities} and {@link clusterRole} work on both servers; everything else
- * needs the FerricStore (Elixir) server.
+ * not need them. {@link capabilities}, {@link clusterRole}, {@link clusterPromote} and
+ * {@link clusterDemote} work on both servers; everything else needs the FerricStore (Elixir)
+ * server.
  *
  * @example Check the cluster before a release
  * ```ts
@@ -176,7 +177,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    *
    * @param level - The level to reach, at most `supported` from {@link clusterFeatures}.
    * @returns The levels after the change.
-   * @throws CommandExecutionError when a node does not support the level.
+   * @throws {@link FerricStoreError} when a node does not support the level.
    *
    * @example Finish an upgrade
    * ```ts
@@ -198,7 +199,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * @param options - `replace: true` throws away the data that node has and copies the cluster's.
    *   Left out: a node with data of its own is refused.
    * @returns `true` when the node has joined.
-   * @throws CommandExecutionError when the node is unknown, cannot be reached or has data.
+   * @throws {@link FerricStoreError} when the node is unknown, cannot be reached or has data.
    *
    * @example Add an empty node
    * ```ts
@@ -220,7 +221,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Needs the FerricStore (Elixir) server.
    *
    * @returns `true` when the node has left.
-   * @throws CommandExecutionError when the cluster cannot do without this node at the moment.
+   * @throws {@link FerricStoreError} when the cluster cannot do without this node at the moment.
    *
    * @example Retire a machine
    * ```ts
@@ -241,8 +242,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * @param shardIndex - The shard, from 0.
    * @param targetNode - The node that should lead it, such as `ferricstore@10.0.0.2`.
    * @returns `true` when leadership has moved.
-   * @throws CommandExecutionError when the server does not know the node or cannot hand the shard
-   *   over.
+   * @throws {@link FerricStoreError} when the server does not know the node or cannot hand the
+   *   shard over.
    *
    * @example Move shard 0 before maintenance
    * ```ts
@@ -256,9 +257,10 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Turns a replica into a voter for all shards, so it takes part in decisions and can lead.
    *
-   * Keep an odd number of voters. Needs the FerricStore (Elixir) server.
+   * Keep an odd number of voters. Both servers have it; ferricstore2 only when the node is in a
+   * group.
    *
-   * @param node - The replica, such as `ferricstore@10.0.0.4`.
+   * @param node - The replica, such as `ferricstore@10.0.0.4`, or `ferricstore2-3` on ferricstore2.
    * @returns `true` when the node is a voter.
    *
    * @example Replace a lost voter
@@ -274,11 +276,10 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Turns a voter into a replica for all shards. It keeps a copy but no longer takes part in
    * decisions.
    *
-   * Do not go below the number of voters you need to survive a failure. Needs the FerricStore
-   * (Elixir)
-   * server.
+   * Do not go below the number of voters you need to survive a failure. Both servers have it;
+   * ferricstore2 refuses it when too few of the voters that are left could vote.
    *
-   * @param node - The voter, such as `ferricstore@10.0.0.2`.
+   * @param node - The voter, such as `ferricstore@10.0.0.2`, or `ferricstore2-3` on ferricstore2.
    * @returns `true` when the node is a replica.
    *
    * @example Make a distant node follow only
@@ -301,7 +302,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    *   `"RESET", prefix`.
    * @returns `OK` for `SET` and `RESET`. For `GET` a flat array of names and values, one group per
    *   prefix.
-   * @throws CommandExecutionError for an unknown field or a value out of range.
+   * @throws {@link FerricStoreError} for an unknown field or a value out of range.
    *
    * @example Group the writes of an import for 5 ms
    * ```ts
@@ -387,7 +388,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    *   Follow a job with `"STATUS", id`, `"LIST"` or `"CANCEL", id`.
    * @returns An object: `status` and `checks` for a check, `job_id` for a background job, `jobs`
    *   for a list.
-   * @throws InvalidCommandError when the arguments do not form one of these.
+   * @throws {@link InvalidCommandError} when the arguments do not form one of these.
    *
    * @example Check everything after a disk problem
    * ```ts
@@ -426,7 +427,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * @param prefix - The namespace's prefix.
    * @param attrs - Settings by name. Left out: none.
    * @returns The namespace as the server stored it.
-   * @throws CommandExecutionError with "unsupported management command" when the server has no
+   * @throws {@link FerricStoreError} with "unsupported management command" when the server has no
    *   namespaces.
    *
    * @example Prepare a namespace for a new customer
@@ -451,7 +452,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    *
    * @param prefix - The namespace's prefix.
    * @returns The namespace, in the server's own shape.
-   * @throws CommandExecutionError with "unsupported management command" when the server has no
+   * @throws {@link FerricStoreError} with "unsupported management command" when the server has no
    *   namespaces.
    *
    * @example Look at a customer's namespace
@@ -471,7 +472,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Only servers with namespace management have it; the open-source server does not.
    *
    * @returns The namespaces, in the server's own shape.
-   * @throws CommandExecutionError with "unsupported management command" when the server has no
+   * @throws {@link FerricStoreError} with "unsupported management command" when the server has no
    *   namespaces.
    *
    * @example Print them
@@ -494,7 +495,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    *
    * @param prefix - The namespace's prefix.
    * @returns The server's answer.
-   * @throws CommandExecutionError with "unsupported management command" when the server has no
+   * @throws {@link FerricStoreError} with "unsupported management command" when the server has no
    *   namespaces.
    *
    * @example Remove a customer who left
@@ -517,7 +518,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * @param namespace - The namespace's prefix.
    * @param quotaSpec - Limits by name, as your server documents them.
    * @returns The quota as the server stored it.
-   * @throws CommandExecutionError with "unsupported management command" when the server has no
+   * @throws {@link FerricStoreError} with "unsupported management command" when the server has no
    *   quotas.
    *
    * @example Cap the storage of a trial customer
@@ -542,7 +543,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    *
    * @param namespace - The namespace's prefix.
    * @returns The limits, in the server's own shape.
-   * @throws CommandExecutionError with "unsupported management command" when the server has no
+   * @throws {@link FerricStoreError} with "unsupported management command" when the server has no
    *   quotas.
    *
    * @example Look a customer's limits up
@@ -677,7 +678,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * @param options - `requestContext` passes the caller's identity on, for servers behind a trusted
    *   proxy.
    * @returns `"OK"`.
-   * @throws CommandExecutionError when a field has the wrong type or the name is missing.
+   * @throws {@link FerricStoreError} when a field has the wrong type or the name is missing.
    *
    * @example Let callers start "send-email", and never twice for one request
    * ```ts
@@ -765,7 +766,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * @param options - Give an `idempotencyKey`, so that a repeated request starts the job only once.
    * @returns An object with `id`, `flow_type`, `partition_key` and `state`. A repeated key gives
    *   the same `id` again.
-   * @throws CommandExecutionError with `definition_not_found`, `idempotency_key_required` or
+   * @throws {@link FerricStoreError} with `definition_not_found`, `idempotency_key_required` or
    *   `payload_too_large`.
    *
    * @example Send a receipt once, even when the request is repeated
@@ -803,7 +804,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * @param options - `requestContext` passes the caller's identity on.
    * @returns An object with `id`, `name`, `flow_type`, `partition_key` and the rules for its
    *   values.
-   * @throws CommandExecutionError with `invocation_not_found` when there is none with that id.
+   * @throws {@link FerricStoreError} with `invocation_not_found` when there is none with that id.
    *
    * @example Check how a job is doing
    * ```ts
