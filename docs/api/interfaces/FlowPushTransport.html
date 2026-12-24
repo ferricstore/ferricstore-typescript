@@ -10,9 +10,19 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">FlowPushTransport</a></li></ul>
 <h1>Interface FlowPushTransport</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>What a <a href="../classes/FlowPushSubscription.html" class="tsd-kind-class">FlowPushSubscription</a> needs from its connection. <a href="../classes/NativeAdapter.html" class="tsd-kind-class">NativeAdapter</a> provides it.</p>
+<p>You need it only to test code that uses a subscription without a server.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-a-transport-that-accepts-everything">Example: A transport that accepts everything<a href="#example-a-transport-that-accepts-everything" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">transport</span><span class="hl-1">: </span><span class="hl-8">FlowPushTransport</span><span class="hl-1"> = {</span><br/><span class="hl-1">  </span><span class="hl-0">executeProtocolCommand</span><span class="hl-4">:</span><span class="hl-1"> </span><span class="hl-5">async</span><span class="hl-1"> () </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-5">null</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">sendNoReplyProtocolCommand</span><span class="hl-4">:</span><span class="hl-1"> </span><span class="hl-5">async</span><span class="hl-1"> () </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-5">undefined</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">unregisterFlowPushSubscription</span><span class="hl-4">:</span><span class="hl-1"> () </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-5">undefined</span><br/><span class="hl-1">};</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">subscription</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">FlowPushSubscription</span><span class="hl-1">(</span><span class="hl-4">transport</span><span class="hl-1">, </span><span class="hl-10">1</span><span class="hl-5">n</span><span class="hl-1">, </span><span class="hl-10">1</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">FlowPushTransport</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-call-signature" href="#executeprotocolcommand-1">executeProtocolCommand</a><span class="tsd-signature-symbol">(</span><br/>        <span class="tsd-kind-parameter">command</span><span class="tsd-signature-symbol">:</span> <a href="ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-kind-parameter">laneId</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#sendnoreplyprotocolcommand-1">sendNoReplyProtocolCommand</a><span class="tsd-signature-symbol">(</span><br/>        <span class="tsd-kind-parameter">command</span><span class="tsd-signature-symbol">:</span> <a href="ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-kind-parameter">laneId</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#unregisterflowpushsubscription-1">unregisterFlowPushSubscription</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">subscriptionId</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">bigint</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-push-subscription.ts#L15">src/native-push-subscription.ts:15</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-push-subscription.ts#L30">src/native-push-subscription.ts:30</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -33,41 +43,77 @@
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="executeprotocolcommand-1"><span class="tsd-kind-call-signature">executeProtocolCommand</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">command</span><span class="tsd-signature-symbol">:</span> <a href="ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">laneId</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#executeprotocolcommand-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Sends a message and waits for the answer.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">command</span>: <a href="ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a></span></li>
-<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">laneId</span>: <span class="tsd-signature-type">number</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">command</span>: <a href="ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a></span>
+<div class="tsd-comment tsd-typography"><p>The message.</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">laneId</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>The lane to use.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The answer.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-a-transport-that-logs">Example: A transport that logs<a href="#example-a-transport-that-logs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-0">send</span><span class="hl-1">: </span><span class="hl-8">FlowPushTransport</span><span class="hl-1">[</span><span class="hl-2">&quot;executeProtocolCommand&quot;</span><span class="hl-1">] = </span><span class="hl-5">async</span><span class="hl-1"> (</span><span class="hl-4">command</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> { </span><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-4">command</span><span class="hl-1">.</span><span class="hl-4">opcode</span><span class="hl-1">); };</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-push-subscription.ts#L16">src/native-push-subscription.ts:16</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-push-subscription.ts#L43">src/native-push-subscription.ts:43</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="sendnoreplyprotocolcommand"><span>send<wbr/>No<wbr/>Reply<wbr/>Protocol<wbr/>Command</span><a href="#sendnoreplyprotocolcommand" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="sendnoreplyprotocolcommand-1"><span class="tsd-kind-call-signature">sendNoReplyProtocolCommand</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">command</span><span class="tsd-signature-symbol">:</span> <a href="ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">laneId</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#sendnoreplyprotocolcommand-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Sends a message that gets no answer.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">command</span>: <a href="ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a></span></li>
-<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">laneId</span>: <span class="tsd-signature-type">number</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">command</span>: <a href="ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a></span>
+<div class="tsd-comment tsd-typography"><p>The message.</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">laneId</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>The lane to use.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves when the message is on its way.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-a-transport-that-ignores-credits">Example: A transport that ignores credits<a href="#example-a-transport-that-ignores-credits" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-0">send</span><span class="hl-1">: </span><span class="hl-8">FlowPushTransport</span><span class="hl-1">[</span><span class="hl-2">&quot;sendNoReplyProtocolCommand&quot;</span><span class="hl-1">] = </span><span class="hl-5">async</span><span class="hl-1"> () </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-5">undefined</span><span class="hl-1">;</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-push-subscription.ts#L17">src/native-push-subscription.ts:17</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-push-subscription.ts#L56">src/native-push-subscription.ts:56</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="unregisterflowpushsubscription"><span>unregister<wbr/>Flow<wbr/>Push<wbr/>Subscription</span><a href="#unregisterflowpushsubscription" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="unregisterflowpushsubscription-1"><span class="tsd-kind-call-signature">unregisterFlowPushSubscription</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">subscriptionId</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">bigint</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#unregisterflowpushsubscription-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Stops handing pushed Flows to a subscription.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">subscriptionId</span>: <span class="tsd-signature-type">bigint</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">subscriptionId</span>: <span class="tsd-signature-type">bigint</span></span>
+<div class="tsd-comment tsd-typography"><p>The number of the subscription.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-a-transport-with-nothing-to-forget">Example: A transport with nothing to forget<a href="#example-a-transport-with-nothing-to-forget" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-0">forget</span><span class="hl-1">: </span><span class="hl-8">FlowPushTransport</span><span class="hl-1">[</span><span class="hl-2">&quot;unregisterFlowPushSubscription&quot;</span><span class="hl-1">] = () </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-5">undefined</span><span class="hl-1">;</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-push-subscription.ts#L18">src/native-push-subscription.ts:18</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-push-subscription.ts#L67">src/native-push-subscription.ts:67</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

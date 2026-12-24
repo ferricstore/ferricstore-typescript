@@ -11,10 +11,13 @@
 <li><a href="" aria-current="page">IntegerReply</a></li></ul>
 <h1>Type Alias IntegerReply</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">IntegerReply</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">bigint</span></div>
-<div class="tsd-comment tsd-typography"><p>An exact integer reply: safe values are numbers and larger int64 values are bigints.</p>
+<div class="tsd-comment tsd-typography"><p>A whole number from the server: a <code>number</code> when JavaScript can hold it exactly, a <code>bigint</code> above
+2^53.</p>
+<p>Comparisons such as <code>reply &gt; 10</code> work with both. Convert with <code>Number(reply)</code> before mixing it
+with other numbers.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/store.ts#L38">src/store.ts:38</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/store.ts#L81">src/store.ts:81</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

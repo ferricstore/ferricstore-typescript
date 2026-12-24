@@ -11,10 +11,79 @@
 <li><a href="" aria-current="page">ZAddOptions</a></li></ul>
 <h1>Type Alias ZAddOptions</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">ZAddOptions</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">ch</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">}</span> <span class="tsd-signature-symbol">&amp;</span> (<br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">nx</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">xx</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">}</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">nx</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">xx</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">}</span> <span class="tsd-signature-symbol">&amp;</span> (<br/>        <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">}</span><br/>        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">}</span><br/>    )<br/>)</div>
-<div class="tsd-comment tsd-typography"><p>ZADD condition and comparison flags must form a valid server grammar.</p>
-</div><aside class="tsd-sources">
+<div class="tsd-comment tsd-typography"><p>Which members <a href="../classes/SortedSetStore.html#zadd" class="tsd-kind-method">SortedSetStore.zadd</a> may add or change.</p>
+</div>
+<div class="tsd-type-declaration">
+<h4>Type Declaration</h4>
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">ch</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">boolean</span></h5>
+<div class="tsd-comment tsd-typography"><p>Count changed scores too, not only new members, in the returned number. Default: false.</p>
+</div></li></ul>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/store.ts#L90">src/store.ts:90</a></li></ul></aside></div>
+<li><span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">nx</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">xx</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">}</span>
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">false</span></h5>
+<div class="tsd-comment tsd-typography"><p>Change a score only when the new one is higher. New members are still added. Not together
+with <code>lt</code> or <code>nx</code>.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">false</span></h5>
+<div class="tsd-comment tsd-typography"><p>Change a score only when the new one is lower. New members are still added. Not together
+with <code>gt</code> or <code>nx</code>.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">nx</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">boolean</span></h5>
+<div class="tsd-comment tsd-typography"><p>Only add new members; never change a score. Not together with <code>xx</code>, <code>gt</code> or <code>lt</code>.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">xx</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">false</span></h5>
+<div class="tsd-comment tsd-typography"><p>Only change members that exist; never add one. Not together with <code>nx</code>.</p>
+</div></li></ul></li>
+<li><span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">nx</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">xx</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">}</span> <span class="tsd-signature-symbol">&amp;</span> (<br/>    <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">}</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">}</span><br/>)
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">nx</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">false</span></h5>
+<div class="tsd-comment tsd-typography"><p>Only add new members; never change a score. Not together with <code>xx</code>, <code>gt</code> or <code>lt</code>.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">xx</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">boolean</span></h5>
+<div class="tsd-comment tsd-typography"><p>Only change members that exist; never add one. Not together with <code>nx</code>.</p>
+</div></li></ul>
+<ul>
+<li><span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">}</span>
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">boolean</span></h5>
+<div class="tsd-comment tsd-typography"><p>Change a score only when the new one is higher. New members are still added. Not together
+with <code>lt</code> or <code>nx</code>.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">false</span></h5>
+<div class="tsd-comment tsd-typography"><p>Change a score only when the new one is lower. New members are still added. Not together
+with <code>gt</code> or <code>nx</code>.</p>
+</div></li></ul></li>
+<li><span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">}</span>
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">gt</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">false</span></h5>
+<div class="tsd-comment tsd-typography"><p>Change a score only when the new one is higher. New members are still added. Not together
+with <code>lt</code> or <code>nx</code>.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">lt</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">boolean</span></h5>
+<div class="tsd-comment tsd-typography"><p>Change a score only when the new one is lower. New members are still added. Not together
+with <code>gt</code> or <code>nx</code>.</p>
+</div></li></ul></li></ul></li></ul></div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-keep-each-players-best-score-only">Example: Keep each player&#39;s best score only<a href="#example-keep-each-players-best-score-only" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">best</span><span class="hl-1">: </span><span class="hl-8">ZAddOptions</span><span class="hl-1"> = { </span><span class="hl-4">gt:</span><span class="hl-1"> </span><span class="hl-5">true</span><span class="hl-1"> };</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-4">zset</span><span class="hl-1">.</span><span class="hl-0">zadd</span><span class="hl-1">(</span><span class="hl-2">&quot;highscores&quot;</span><span class="hl-1">, [{ </span><span class="hl-4">member:</span><span class="hl-1"> </span><span class="hl-2">&quot;ada&quot;</span><span class="hl-1">, </span><span class="hl-4">score:</span><span class="hl-1"> </span><span class="hl-10">4_100</span><span class="hl-1"> }], </span><span class="hl-4">best</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/store.ts#L369">src/store.ts:369</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

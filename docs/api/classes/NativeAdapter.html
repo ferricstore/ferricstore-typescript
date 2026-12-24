@@ -10,12 +10,24 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">NativeAdapter</a></li></ul>
 <h1>Class NativeAdapter</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>One native connection to one server, without reconnecting.</p>
+<p><a href="FerricStoreClient.html#fromurl" class="tsd-kind-method">FerricStoreClient.fromUrl</a> makes and renews these for you. Use it directly when you need a
+single fixed connection: for push subscriptions, transactions with <code>MULTI</code> and <code>EXEC</code>, or to
+listen to a channel.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-a-transaction-on-one-connection">Example: A transaction on one connection<a href="#example-a-transaction-on-one-connection" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">connection</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">NativeAdapter</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferric://127.0.0.1:6388&quot;</span><span class="hl-1">);</span><br/><span class="hl-3">try</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">executeCommand</span><span class="hl-1">(</span><span class="hl-2">&quot;MULTI&quot;</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">executeCommand</span><span class="hl-1">(</span><span class="hl-2">&quot;DECR&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;stock:book-7&quot;</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">executeCommand</span><span class="hl-1">(</span><span class="hl-2">&quot;INCR&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;sold:book-7&quot;</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">executeCommand</span><span class="hl-1">(</span><span class="hl-2">&quot;EXEC&quot;</span><span class="hl-1">);</span><br/><span class="hl-1">} </span><span class="hl-3">finally</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">close</span><span class="hl-1">();</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <section class="tsd-panel">
 <h4>Implements</h4>
 <ul class="tsd-hierarchy">
 <li><a href="../interfaces/CommandExecutor.html" class="tsd-signature-type tsd-kind-interface">CommandExecutor</a></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L28">src/native-adapter.ts:28</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L48">src/native-adapter.ts:48</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -41,105 +53,217 @@
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="close-1"><span class="tsd-kind-call-signature">close</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#close-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<div class="tsd-comment tsd-typography"><p>Closes the connection. Requests without an answer fail with <a href="ConnectionClosedError.html" class="tsd-kind-class">ConnectionClosedError</a>.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves when it is closed.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-always-close-it">Example: Always close it<a href="#example-always-close-it" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">connection</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">NativeAdapter</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferric://127.0.0.1:6388&quot;</span><span class="hl-1">);</span><br/><span class="hl-3">try</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">executeCommand</span><span class="hl-1">(</span><span class="hl-2">&quot;PING&quot;</span><span class="hl-1">);</span><br/><span class="hl-1">} </span><span class="hl-3">finally</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">close</span><span class="hl-1">();</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/CommandExecutor.html">CommandExecutor</a>.<a href="../interfaces/CommandExecutor.html#close">close</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L211">src/native-adapter.ts:211</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L344">src/native-adapter.ts:344</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="executecommand"><span>execute<wbr/>Command</span><a href="#executecommand" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="executecommand-1"><span class="tsd-kind-call-signature">executeCommand</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">args</span><span class="tsd-signature-symbol">:</span> <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#executecommand-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Sends one command on this connection.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">args</span>: <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">[]</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">args</span>: <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">[]</span></span>
+<div class="tsd-comment tsd-typography"><p>The command name and its arguments.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The answer, undecoded.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="ConnectionClosedError.html" class="tsd-kind-class">ConnectionClosedError</a> when the connection is gone. This adapter does not
+reconnect.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-sign-in-as-another-user-on-a-fixed-connection">Example: Sign in as another user on a fixed connection<a href="#example-sign-in-as-another-user-on-a-fixed-connection" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">connection</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">NativeAdapter</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferric://127.0.0.1:6388&quot;</span><span class="hl-1">);</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">executeCommand</span><span class="hl-1">(</span><span class="hl-2">&quot;AUTH&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;reporting&quot;</span><span class="hl-1">, </span><span class="hl-4">process</span><span class="hl-1">.</span><span class="hl-4">env</span><span class="hl-1">.</span><span class="hl-6">REPORTING_PASSWORD</span><span class="hl-1"> ?? </span><span class="hl-2">&quot;&quot;</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/CommandExecutor.html">CommandExecutor</a>.<a href="../interfaces/CommandExecutor.html#executecommand">executeCommand</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L144">src/native-adapter.ts:144</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L198">src/native-adapter.ts:198</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="executecommandargs"><span>execute<wbr/>Command<wbr/>Args</span><a href="#executecommandargs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="executecommandargs-1"><span class="tsd-kind-call-signature">executeCommandArgs</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">args</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#executecommandargs-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Execute an already-built command without a JavaScript variadic-call limit.</p>
+<div class="tsd-comment tsd-typography"><p>Does the same with an array, without JavaScript's limit on the number of arguments.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">args</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">[]</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">args</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">[]</span></span>
+<div class="tsd-comment tsd-typography"><p>The command name and its arguments.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The answer.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-add-it-to-a-wrapper">Example: Add it to a wrapper<a href="#example-add-it-to-a-wrapper" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">wrap</span><span class="hl-1">(</span><span class="hl-4">inner</span><span class="hl-1">: </span><span class="hl-8">CommandExecutor</span><span class="hl-1">): </span><span class="hl-8">CommandExecutor</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-0">executeCommand</span><span class="hl-4">:</span><span class="hl-1"> (...</span><span class="hl-4">args</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">inner</span><span class="hl-1">.</span><span class="hl-0">executeCommand</span><span class="hl-1">(...</span><span class="hl-4">args</span><span class="hl-1">),</span><br/><span class="hl-1">    </span><span class="hl-0">executeCommandArgs</span><span class="hl-4">:</span><span class="hl-1"> (</span><span class="hl-4">args</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">inner</span><span class="hl-1">.</span><span class="hl-0">executeCommandArgs</span><span class="hl-1">?.(</span><span class="hl-4">args</span><span class="hl-1">) ?? </span><span class="hl-4">inner</span><span class="hl-1">.</span><span class="hl-0">executeCommand</span><span class="hl-1">(...</span><span class="hl-4">args</span><span class="hl-1">)</span><br/><span class="hl-1">  };</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/CommandExecutor.html">CommandExecutor</a>.<a href="../interfaces/CommandExecutor.html#executecommandargs">executeCommandArgs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L148">src/native-adapter.ts:148</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L202">src/native-adapter.ts:202</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="executepipeline"><span>execute<wbr/>Pipeline</span><a href="#executepipeline" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="executepipeline-1"><span class="tsd-kind-call-signature">executePipeline</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">commands</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../types/Command.html" class="tsd-signature-type tsd-kind-type-alias">Command</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/ExecutePipelineOptions.html" class="tsd-signature-type tsd-kind-interface">ExecutePipelineOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#executepipeline-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Sends many commands together on this connection.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">commands</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../types/Command.html" class="tsd-signature-type tsd-kind-type-alias">Command</a><span class="tsd-signature-symbol">[]</span></span></li>
-<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/ExecutePipelineOptions.html" class="tsd-signature-type tsd-kind-interface">ExecutePipelineOptions</a><span class="tsd-signature-symbol"> = {}</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">commands</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../types/Command.html" class="tsd-signature-type tsd-kind-type-alias">Command</a><span class="tsd-signature-symbol">[]</span></span>
+<div class="tsd-comment tsd-typography"><p>The commands.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/ExecutePipelineOptions.html" class="tsd-signature-type tsd-kind-interface">ExecutePipelineOptions</a><span class="tsd-signature-symbol"> = {}</span></span>
+<div class="tsd-comment tsd-typography"><p>How failures are reported.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>One answer per command, in the same order.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="FerricStoreError.html" class="tsd-kind-class">FerricStoreError</a> for the first failure, unless <code>throwOnItemError</code> is <code>false</code>.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-two-reads-in-one-trip">Example: Two reads in one trip<a href="#example-two-reads-in-one-trip" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">connection</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">NativeAdapter</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferric://127.0.0.1:6388&quot;</span><span class="hl-1">);</span><br/><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">executePipeline</span><span class="hl-1">([[</span><span class="hl-2">&quot;GET&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;price:7&quot;</span><span class="hl-1">], [</span><span class="hl-2">&quot;GET&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;stock:7&quot;</span><span class="hl-1">]]));</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/CommandExecutor.html">CommandExecutor</a>.<a href="../interfaces/CommandExecutor.html#executepipeline">executePipeline</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L179">src/native-adapter.ts:179</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L297">src/native-adapter.ts:297</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="executeprotocolcommand"><span>execute<wbr/>Protocol<wbr/>Command</span><a href="#executeprotocolcommand" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="executeprotocolcommand-1"><span class="tsd-kind-call-signature">executeProtocolCommand</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">command</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">laneId</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#executeprotocolcommand-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Sends a command that is already in the form of the native protocol. For work on the SDK itself.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">command</span>: <a href="../interfaces/ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a></span></li>
-<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">laneId</span>: <span class="tsd-signature-type">number</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">command</span>: <a href="../interfaces/ProtocolCommand.html" class="tsd-signature-type tsd-kind-interface">ProtocolCommand</a></span>
+<div class="tsd-comment tsd-typography"><p>The message type and its content.</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">laneId</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>The lane to use. Left out: one is chosen.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The answer, undecoded.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="ConnectionClosedError.html" class="tsd-kind-class">ConnectionClosedError</a> when the connection is gone.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-a-ping-by-its-number">Example: A ping by its number<a href="#example-a-ping-by-its-number" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">connection</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">NativeAdapter</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferric://127.0.0.1:6388&quot;</span><span class="hl-1">);</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">executeProtocolCommand</span><span class="hl-1">({ </span><span class="hl-4">opcode:</span><span class="hl-1"> </span><span class="hl-6">COMMAND_OPCODES</span><span class="hl-1">.</span><span class="hl-6">PING</span><span class="hl-1">, </span><span class="hl-4">payload:</span><span class="hl-1"> {} });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L162">src/native-adapter.ts:162</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L230">src/native-adapter.ts:230</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="openflowpushsubscription"><span>open<wbr/>Flow<wbr/>Push<wbr/>Subscription</span><a href="#openflowpushsubscription" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="openflowpushsubscription-1"><span class="tsd-kind-call-signature">openFlowPushSubscription</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/OpenFlowPushOptions.html" class="tsd-signature-type tsd-kind-interface">OpenFlowPushOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="FlowPushSubscription.html" class="tsd-signature-type tsd-kind-class">FlowPushSubscription</a><span class="tsd-signature-symbol">&gt;</span><a href="#openflowpushsubscription-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Asks the server to send due Flows to this connection as soon as there are any.</p>
+<p>A worker that claims asks again and again; here the server sends each Flow when it becomes due.
+The server never sends more than you gave credits for. Pushed Flows are claimed: you hold their
+lease and must complete, retry or fail them.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/OpenFlowPushOptions.html" class="tsd-signature-type tsd-kind-interface">OpenFlowPushOptions</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="FlowPushSubscription.html" class="tsd-signature-type tsd-kind-class">FlowPushSubscription</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/OpenFlowPushOptions.html" class="tsd-signature-type tsd-kind-interface">OpenFlowPushOptions</a></span>
+<div class="tsd-comment tsd-typography"><p>What to claim, and how much at once.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="FlowPushSubscription.html" class="tsd-signature-type tsd-kind-class">FlowPushSubscription</a><span class="tsd-signature-symbol">&gt;</span></h4><p>The subscription.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-3">Throws<a href="#throws-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="FerricStoreError.html" class="tsd-kind-class">FerricStoreError</a> when the server has no push delivery.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-receive-e-mail-jobs-ten-at-a-time">Example: Receive e-mail jobs, ten at a time<a href="#example-receive-e-mail-jobs-ten-at-a-time" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">connection</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">NativeAdapter</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferric://127.0.0.1:6388&quot;</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">jobs</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">openFlowPushSubscription</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-4">claimCommand:</span><span class="hl-1"> [</span><span class="hl-2">&quot;FLOW.CLAIM_DUE&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;email&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;STATE&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;queued&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;WORKER&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;mailer-1&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;LEASE_MS&quot;</span><span class="hl-1">, </span><span class="hl-10">30_000</span><span class="hl-1">, </span><span class="hl-2">&quot;LIMIT&quot;</span><span class="hl-1">, </span><span class="hl-10">10</span><span class="hl-1">, </span><span class="hl-2">&quot;PARTITION&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;ANY&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;RETURN&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;JOBS_COMPACT&quot;</span><span class="hl-1">],</span><br/><span class="hl-1">  </span><span class="hl-4">initialCredits:</span><span class="hl-1"> </span><span class="hl-10">10</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-4">maxBatch:</span><span class="hl-1"> </span><span class="hl-10">10</span><br/><span class="hl-1">});</span><br/><span class="hl-3">for</span><span class="hl-1"> </span><span class="hl-3">await</span><span class="hl-1"> (</span><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">batch</span><span class="hl-1"> </span><span class="hl-5">of</span><span class="hl-1"> </span><span class="hl-4">jobs</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-2">`</span><span class="hl-5">${</span><span class="hl-4">batch</span><span class="hl-9">.</span><span class="hl-4">length</span><span class="hl-5">}</span><span class="hl-2"> jobs`</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">jobs</span><span class="hl-1">.</span><span class="hl-0">grantCredits</span><span class="hl-1">(</span><span class="hl-4">batch</span><span class="hl-1">.</span><span class="hl-4">length</span><span class="hl-1">); </span><span class="hl-7">// ask for as many again</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L170">src/native-adapter.ts:170</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L274">src/native-adapter.ts:274</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="supportsflowpushdelivery"><span>supports<wbr/>Flow<wbr/>Push<wbr/>Delivery</span><a href="#supportsflowpushdelivery" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="supportsflowpushdelivery-1"><span class="tsd-kind-call-signature">supportsFlowPushDelivery</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#supportsflowpushdelivery-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
+<div class="tsd-comment tsd-typography"><p>Tells whether the server can push due Flows to this connection.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p><code>true</code> when <a href="#openflowpushsubscription" class="tsd-kind-method">openFlowPushSubscription</a> will work.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-fall-back-to-claiming">Example: Fall back to claiming<a href="#example-fall-back-to-claiming" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">connection</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">NativeAdapter</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferric://127.0.0.1:6388&quot;</span><span class="hl-1">);</span><br/><span class="hl-3">if</span><span class="hl-1"> (!</span><span class="hl-4">connection</span><span class="hl-1">.</span><span class="hl-0">supportsFlowPushDelivery</span><span class="hl-1">()) </span><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-2">&quot;claim with claimDue instead&quot;</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L166">src/native-adapter.ts:166</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L245">src/native-adapter.ts:245</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="fromurl"><code class="tsd-tag">Static</code><span>from<wbr/>Url</span><a href="#fromurl" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="fromurl-1"><span class="tsd-kind-call-signature">fromUrl</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">url</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/NativeAdapterOptions.html" class="tsd-signature-type tsd-kind-interface">NativeAdapterOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="" class="tsd-signature-type tsd-kind-class">NativeAdapter</a><span class="tsd-signature-symbol">&gt;</span><a href="#fromurl-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Connects to one server and signs in.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">url</span>: <span class="tsd-signature-type">string</span></span></li>
-<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/NativeAdapterOptions.html" class="tsd-signature-type tsd-kind-interface">NativeAdapterOptions</a><span class="tsd-signature-symbol"> = {}</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="" class="tsd-signature-type tsd-kind-class">NativeAdapter</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">url</span>: <span class="tsd-signature-type">string</span></span>
+<div class="tsd-comment tsd-typography"><p><code>ferric://</code> or, with TLS, <code>ferrics://</code>, with host and port. Ports 6388 and 6389
+when left out.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/NativeAdapterOptions.html" class="tsd-signature-type tsd-kind-interface">NativeAdapterOptions</a><span class="tsd-signature-symbol"> = {}</span></span>
+<div class="tsd-comment tsd-typography"><p>Signing in, time limits, buffers and TLS.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="" class="tsd-signature-type tsd-kind-class">NativeAdapter</a><span class="tsd-signature-symbol">&gt;</span></h4><p>The connection, ready for commands.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-4">Throws<a href="#throws-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>An error when the server cannot be reached or refuses the user.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-5">Throws<a href="#throws-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>TypeError</code> for an option that only <a href="FerricStoreClient.html#fromurl" class="tsd-kind-method">FerricStoreClient.fromUrl</a> takes, such as
+<code>haRouting</code>.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-connect-with-a-client-certificate">Example: Connect with a client certificate<a href="#example-connect-with-a-client-certificate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">readFile</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;node:fs/promises&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">connection</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">NativeAdapter</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferrics://store.example.com:6389&quot;</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-4">tlsOptions:</span><span class="hl-1"> { </span><span class="hl-4">ca:</span><span class="hl-1"> </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">readFile</span><span class="hl-1">(</span><span class="hl-2">&quot;ca.pem&quot;</span><span class="hl-1">), </span><span class="hl-4">cert:</span><span class="hl-1"> </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">readFile</span><span class="hl-1">(</span><span class="hl-2">&quot;client.pem&quot;</span><span class="hl-1">), </span><span class="hl-4">key:</span><span class="hl-1"> </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">readFile</span><span class="hl-1">(</span><span class="hl-2">&quot;client.key&quot;</span><span class="hl-1">) }</span><br/><span class="hl-1">});</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L123">src/native-adapter.ts:123</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/native-adapter.ts#L163">src/native-adapter.ts:163</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

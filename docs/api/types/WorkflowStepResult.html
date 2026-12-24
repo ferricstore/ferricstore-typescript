@@ -11,14 +11,23 @@
 <li><a href="" aria-current="page">WorkflowStepResult</a></li></ul>
 <h1>Type Alias WorkflowStepResult&lt;TResult&gt;</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">WorkflowStepResult</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/AppliedStepOutcome.html" class="tsd-signature-type tsd-kind-interface">AppliedStepOutcome</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#tresult">TResult</a><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span> <a href="../interfaces/ReplayedStepResult.html" class="tsd-signature-type tsd-kind-interface">ReplayedStepResult</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#tresult">TResult</a><span class="tsd-signature-symbol">&gt;</span></div>
-<div class="tsd-comment tsd-typography"><p>Result of a context durable step, distinguishing a new commit from replay.</p>
+<div class="tsd-comment tsd-typography"><p>What <a href="../classes/WorkflowContext.html#step" class="tsd-kind-method">WorkflowContext.step</a> gives back: a step that ran now, or the stored result of an
+earlier one. <code>applied</code> tells which.</p>
 </div>
 <section class="tsd-panel">
 <h4>Type Parameters</h4>
 <ul class="tsd-type-parameter-list">
-<li><span id="tresult"><span class="tsd-kind-type-parameter">TResult</span></span></li></ul></section><aside class="tsd-sources">
+<li><span id="tresult"><span class="tsd-kind-type-parameter">TResult</span></span>
+<div class="tsd-comment tsd-typography"><p>The type of the step's result.</p>
+</div></li></ul></section>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-use-the-result-either-way">Example: Use the result either way<a href="#example-use-the-result-either-way" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">WorkflowClient</span><span class="hl-1">(</span><span class="hl-4">client</span><span class="hl-1">).</span><span class="hl-0">workflow</span><span class="hl-1">({ </span><span class="hl-4">type:</span><span class="hl-1"> </span><span class="hl-2">&quot;order&quot;</span><span class="hl-1"> }).</span><span class="hl-0">state</span><span class="hl-1">(</span><span class="hl-2">&quot;queued&quot;</span><span class="hl-1">, </span><span class="hl-5">async</span><span class="hl-1"> (</span><span class="hl-4">ctx</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">charge</span><span class="hl-1">: </span><span class="hl-8">WorkflowStepResult</span><span class="hl-1">&lt;{ </span><span class="hl-4">id</span><span class="hl-1">: </span><span class="hl-8">string</span><span class="hl-1"> }&gt; = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">ctx</span><span class="hl-1">.</span><span class="hl-0">step</span><span class="hl-1">({</span><br/><span class="hl-1">    </span><span class="hl-4">name:</span><span class="hl-1"> </span><span class="hl-2">&quot;charge&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-4">toState:</span><span class="hl-1"> </span><span class="hl-2">&quot;pack&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-0">run</span><span class="hl-4">:</span><span class="hl-1"> () </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-0">chargeCard</span><span class="hl-1">(</span><span class="hl-4">ctx</span><span class="hl-1">.</span><span class="hl-4">id</span><span class="hl-1">, </span><span class="hl-10">1_999</span><span class="hl-1">)</span><br/><span class="hl-1">  });</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-0">transition</span><span class="hl-1">(</span><span class="hl-2">&quot;ship&quot;</span><span class="hl-1">, { </span><span class="hl-4">values:</span><span class="hl-1"> { </span><span class="hl-4">chargeId:</span><span class="hl-1"> </span><span class="hl-4">charge</span><span class="hl-1">.</span><span class="hl-4">result</span><span class="hl-1">.</span><span class="hl-4">id</span><span class="hl-1"> } });</span><br/><span class="hl-1">});</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/outcomes.ts#L31">src/outcomes.ts:31</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/outcomes.ts#L108">src/outcomes.ts:108</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

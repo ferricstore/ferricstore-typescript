@@ -10,9 +10,18 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">FlowQueryQuality</a></li></ul>
 <h1>Interface FlowQueryQuality</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>How exact and how fresh an answer is.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-does-it-include-the-change-of-a-moment-ago">Example: Does it include the change of a moment ago?<a href="#example-does-it-include-the-change-of-a-moment-ago" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">result</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">query</span><span class="hl-1">(</span><br/><span class="hl-1">  </span><span class="hl-2">&quot;FROM runs WHERE partition_key = @customer RETURN COUNT&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  { </span><span class="hl-4">customer:</span><span class="hl-1"> </span><span class="hl-2">&quot;customer-42&quot;</span><span class="hl-1"> }</span><br/><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">quality</span><span class="hl-1">: </span><span class="hl-8">FlowQueryQuality</span><span class="hl-1"> = </span><span class="hl-4">result</span><span class="hl-1">.</span><span class="hl-4">quality</span><span class="hl-1">;</span><br/><span class="hl-3">if</span><span class="hl-1"> (</span><span class="hl-4">quality</span><span class="hl-1">.</span><span class="hl-4">freshness</span><span class="hl-1"> !== </span><span class="hl-2">&quot;current&quot;</span><span class="hl-1">) </span><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-2">&quot;the newest changes may be missing&quot;</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">FlowQueryQuality</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#coverage">coverage</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;complete&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;unavailable&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#exactness">exactness</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;authoritative&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;projected_exact&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;exact&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;not_applicable&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#freshness">freshness</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;not_applicable&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;current&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;projection_watermark&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pagination">pagination</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;complete&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;none&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;authenticated_seek&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;live_seek&quot;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L13">src/flow-query-types.ts:13</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L100">src/flow-query-types.ts:100</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -30,24 +39,34 @@
 <section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="coverage"><code class="tsd-tag">Readonly</code><span>coverage</span><a href="#coverage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">coverage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;complete&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;unavailable&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">coverage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;complete&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;unavailable&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p><code>complete</code>, or <code>unavailable</code> for a plan that was refused.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L16">src/flow-query-types.ts:16</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L109">src/flow-query-types.ts:109</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="exactness"><code class="tsd-tag">Readonly</code><span>exactness</span><a href="#exactness" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">exactness</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;authoritative&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;projected_exact&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;exact&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;not_applicable&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">exactness</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;authoritative&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;projected_exact&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;exact&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;not_applicable&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p><code>authoritative</code>: read from the Flows themselves. <code>projected_exact</code>: read from an index that is
+exact up to a moment ago. <code>exact</code>: known without reading.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L14">src/flow-query-types.ts:14</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L105">src/flow-query-types.ts:105</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="freshness"><code class="tsd-tag">Readonly</code><span>freshness</span><a href="#freshness" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">freshness</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;not_applicable&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;current&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;projection_watermark&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">freshness</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;not_applicable&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;current&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;projection_watermark&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p><code>current</code>: with all changes so far. <code>projection_watermark</code>: the index may be a moment behind.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L15">src/flow-query-types.ts:15</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L107">src/flow-query-types.ts:107</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="pagination"><code class="tsd-tag">Readonly</code><span>pagination</span><a href="#pagination" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">pagination</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;complete&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;none&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;authenticated_seek&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;live_seek&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-property">pagination</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;complete&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;none&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;authenticated_seek&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;live_seek&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p><code>none</code>: there are no pages. <code>complete</code>: this was the last one. The two <code>seek</code> values: more
+pages follow, and changes in between can show in them.</p>
+</div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L17">src/flow-query-types.ts:17</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-types.ts#L114">src/flow-query-types.ts:114</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

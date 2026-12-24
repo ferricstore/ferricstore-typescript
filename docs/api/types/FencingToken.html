@@ -11,10 +11,18 @@
 <li><a href="" aria-current="page">FencingToken</a></li></ul>
 <h1>Type Alias FencingToken</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">FencingToken</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">bigint</span></div>
-<div class="tsd-comment tsd-typography"><p>An exact Flow fencing token; bigint is used beyond JavaScript's safe integer range.</p>
-</div><aside class="tsd-sources">
+<div class="tsd-comment tsd-typography"><p>A number that goes up with every claim of a Flow. The server refuses changes with an old one, so
+a slow worker cannot overwrite the work of the one that took over.</p>
+<p>It is a <code>bigint</code> when it is too large for a safe JavaScript number.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-compare-two-tokens-of-the-same-flow">Example: Compare two tokens of the same Flow<a href="#example-compare-two-tokens-of-the-same-flow" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">mine</span><span class="hl-1">: </span><span class="hl-8">FencingToken</span><span class="hl-1"> = </span><span class="hl-4">job</span><span class="hl-1">.</span><span class="hl-4">fencingToken</span><span class="hl-1">;</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">now</span><span class="hl-1"> = (</span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">get</span><span class="hl-1">(</span><span class="hl-4">job</span><span class="hl-1">.</span><span class="hl-4">id</span><span class="hl-1">, { </span><span class="hl-4">partitionKey:</span><span class="hl-1"> </span><span class="hl-4">job</span><span class="hl-1">.</span><span class="hl-4">partitionKey</span><span class="hl-1"> }))?.</span><span class="hl-4">fencingToken</span><span class="hl-1"> ?? </span><span class="hl-10">0</span><span class="hl-1">;</span><br/><span class="hl-3">if</span><span class="hl-1"> (</span><span class="hl-0">BigInt</span><span class="hl-1">(</span><span class="hl-4">now</span><span class="hl-1">) &gt; </span><span class="hl-0">BigInt</span><span class="hl-1">(</span><span class="hl-4">mine</span><span class="hl-1">)) </span><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-2">&quot;another worker has it&quot;</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/types.ts#L30">src/types.ts:30</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/types.ts#L52">src/types.ts:52</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

@@ -11,10 +11,39 @@
 <li><a href="" aria-current="page">ScheduleFireResult</a></li></ul>
 <h1>Type Alias ScheduleFireResult</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">ScheduleFireResult</span><span class="tsd-signature-symbol">:</span> <a href="FlowAdminRecord.html" class="tsd-signature-type tsd-kind-type-alias">FlowAdminRecord</a> <span class="tsd-signature-symbol">&amp;</span> <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">fired</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">0</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">1</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">reason</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">schedule</span><span class="tsd-signature-symbol">:</span> <a href="ScheduleRecord.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleRecord</a><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">skipped</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">0</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">1</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">target_id</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<div class="tsd-comment tsd-typography"><p>Outcome from one explicit schedule fire and its canonical schedule state.</p>
-</div><aside class="tsd-sources">
+<div class="tsd-comment tsd-typography"><p>What came of firing one schedule by hand. For <a href="../classes/FerricStoreClient.html#schedulefire" class="tsd-kind-method">FerricStoreClient.scheduleFire</a>.</p>
+</div>
+<div class="tsd-type-declaration">
+<h4>Type Declaration</h4>
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><span class="tsd-kind-property">fired</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">0</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">1</span></h5>
+<div class="tsd-comment tsd-typography"><p>1 when a Flow was made, else 0.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">reason</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">string</span></h5>
+<div class="tsd-comment tsd-typography"><p>Why none was made.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><span class="tsd-kind-property">schedule</span><span class="tsd-signature-symbol">: </span><a href="ScheduleRecord.html" class="tsd-signature-type tsd-kind-type-alias">ScheduleRecord</a></h5>
+<div class="tsd-comment tsd-typography"><p>The schedule as it is now.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><span class="tsd-kind-property">skipped</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">0</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">1</span></h5>
+<div class="tsd-comment tsd-typography"><p>1 when the overlap policy left it out, else 0.</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code><span class="tsd-kind-property">target_id</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">string</span></h5>
+<div class="tsd-comment tsd-typography"><p>The id of the Flow that was made.</p>
+</div></li></ul></div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-run-the-report-now">Example: Run the report now<a href="#example-run-the-report-now" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">run</span><span class="hl-1">: </span><span class="hl-8">ScheduleFireResult</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">scheduleFire</span><span class="hl-1">(</span><span class="hl-2">&quot;daily-report&quot;</span><span class="hl-1">);</span><br/><span class="hl-3">if</span><span class="hl-1"> (</span><span class="hl-4">run</span><span class="hl-1">.</span><span class="hl-4">fired</span><span class="hl-1">) </span><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-2">&quot;made&quot;</span><span class="hl-1">, </span><span class="hl-4">run</span><span class="hl-1">.</span><span class="hl-4">target_id</span><span class="hl-1">);</span><br/><span class="hl-3">else</span><span class="hl-1"> </span><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-2">&quot;not made:&quot;</span><span class="hl-1">, </span><span class="hl-4">run</span><span class="hl-1">.</span><span class="hl-4">reason</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-admin-options.ts#L59">src/client-admin-options.ts:59</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-admin-options.ts#L164">src/client-admin-options.ts:164</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

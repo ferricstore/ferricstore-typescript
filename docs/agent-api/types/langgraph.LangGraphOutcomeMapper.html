@@ -12,10 +12,14 @@
 <li><a href="" aria-current="page">LangGraphOutcomeMapper</a></li></ul>
 <h1>Type Alias LangGraphOutcomeMapper&lt;Output&gt;</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">LangGraphOutcomeMapper</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">run</span><span class="tsd-signature-symbol">:</span> <a href="../classes/langgraph.LangGraphFlowRun.html" class="tsd-signature-type tsd-kind-class">LangGraphFlowRun</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#output">Output</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">flow</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/langgraph.FerricFlowHandlerContext.html" class="tsd-signature-type tsd-kind-interface">FerricFlowHandlerContext</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">Outcome</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Outcome</span><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>Decides what becomes of the Flow after a run of the graph.</p>
+</div>
 <section class="tsd-panel">
 <h4>Type Parameters</h4>
 <ul class="tsd-type-parameter-list">
-<li><span id="output"><span class="tsd-kind-type-parameter">Output</span></span></li></ul></section>
+<li><span id="output"><span class="tsd-kind-type-parameter">Output</span></span>
+<div class="tsd-comment tsd-typography"><p>What the graph returns.</p>
+</div></li></ul></section>
 <div class="tsd-type-declaration">
 <h4>Type Declaration</h4>
 <ul class="tsd-parameters">
@@ -28,9 +32,15 @@
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">run</span>: <a href="../classes/langgraph.LangGraphFlowRun.html" class="tsd-signature-type tsd-kind-class">LangGraphFlowRun</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#output">Output</a><span class="tsd-signature-symbol">&gt;</span></span></li>
 <li><span><span class="tsd-kind-parameter">flow</span>: <a href="../interfaces/langgraph.FerricFlowHandlerContext.html" class="tsd-signature-type tsd-kind-interface">FerricFlowHandlerContext</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Outcome</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Outcome</span><span class="tsd-signature-symbol">&gt;</span></h4></li></ul></li></ul></div><aside class="tsd-sources">
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Outcome</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Outcome</span><span class="tsd-signature-symbol">&gt;</span></h4></li></ul></li></ul></div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-unsure-answers-go-to-a-person">Example: Unsure answers go to a person<a href="#example-unsure-answers-go-to-a-person" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-6">decide</span><span class="hl-1">: </span><span class="hl-7">LangGraphOutcomeMapper</span><span class="hl-1">&lt;{ </span><span class="hl-2">answer</span><span class="hl-1">: </span><span class="hl-7">string</span><span class="hl-1"> }&gt; = (</span><span class="hl-2">run</span><span class="hl-1">) </span><span class="hl-4">=&gt;</span><br/><span class="hl-1">  </span><span class="hl-2">run</span><span class="hl-1">.</span><span class="hl-2">value</span><span class="hl-1">.</span><span class="hl-2">answer</span><span class="hl-1"> === </span><span class="hl-3">&quot;&quot;</span><span class="hl-1"> ? </span><span class="hl-6">transition</span><span class="hl-1">(</span><span class="hl-3">&quot;ask-a-person&quot;</span><span class="hl-1">) : </span><span class="hl-6">complete</span><span class="hl-1">({ </span><span class="hl-2">result:</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1">.</span><span class="hl-2">value</span><span class="hl-1"> });</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">agent</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">LangGraphFlow</span><span class="hl-1">(</span><span class="hl-2">graph</span><span class="hl-1">, { </span><span class="hl-2">onComplete:</span><span class="hl-1"> </span><span class="hl-2">decide</span><span class="hl-1"> });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/flow.ts#L68">langgraph/flow.ts:68</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/langgraph/flow.ts#L212">langgraph/flow.ts:212</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

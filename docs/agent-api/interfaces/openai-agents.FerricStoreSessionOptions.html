@@ -11,6 +11,15 @@
 <li><a href="../modules/openai-agents.html">openai-agents</a></li>
 <li><a href="" aria-current="page">FerricStoreSessionOptions</a></li></ul>
 <h1>Interface FerricStoreSessionOptions</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>Which conversation a <a href="../classes/openai-agents.FerricStoreSession.html" class="tsd-kind-class">FerricStoreSession</a> is, and where it is kept.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-a-conversation-per-customer-apart-from-the-test-system">Example: A conversation per customer, apart from the test system<a href="#example-a-conversation-per-customer-apart-from-the-test-system" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">options</span><span class="hl-1">: </span><span class="hl-7">FerricStoreSessionOptions</span><span class="hl-1"> = { </span><span class="hl-2">sessionId:</span><span class="hl-1"> </span><span class="hl-3">&quot;customer-42&quot;</span><span class="hl-1">, </span><span class="hl-2">keyPrefix:</span><span class="hl-1"> </span><span class="hl-3">&quot;support:prod:session&quot;</span><span class="hl-1"> };</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">session</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSession</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">, </span><span class="hl-2">options</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">FerricStoreSessionOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#initialitems">initialItems</a><span class="tsd-signature-symbol">?:</span> <a href="../types/openai-agents.AgentInputItem.html" class="tsd-signature-type tsd-kind-type-alias">AgentInputItem</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#keyprefix">keyPrefix</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#legacyreceiptlocales">legacyReceiptLocales</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#lockretryms">lockRetryMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#lockttlms">lockTtlMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#lockwaitms">lockWaitMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#sessionid">sessionId</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel tsd-hierarchy" data-refl="3">
 <h4>Hierarchy (<a href="../hierarchy.html#openai-agents.FerricStoreSessionOptions">View Summary</a>)</h4>
@@ -19,7 +28,7 @@
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">FerricStoreSessionOptions</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L40">openai-agents.ts:40</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L73">openai-agents.ts:73</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -41,55 +50,61 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="initialitems"><code class="tsd-tag">Optional</code><span>initial<wbr/>Items</span><a href="#initialitems" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">initialItems</span><span class="tsd-signature-symbol">?:</span> <a href="../types/openai-agents.AgentInputItem.html" class="tsd-signature-type tsd-kind-type-alias">AgentInputItem</a><span class="tsd-signature-symbol">[]</span></div>
-<div class="tsd-comment tsd-typography"><p>Items used only when this session has not yet been persisted.</p>
+<div class="tsd-comment tsd-typography"><p>What a new conversation begins with. Ignored when it exists already.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L44">openai-agents.ts:44</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L80">openai-agents.ts:80</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="keyprefix"><code class="tsd-tag">Optional</code><span>key<wbr/>Prefix</span><a href="#keyprefix" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">keyPrefix</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>FerricStore key prefix. Defaults to <code>openai:agents:session</code>.</p>
+<div class="tsd-comment tsd-typography"><p>What the keys on the server begin with. <code>openai:agents:session</code> by default. Give each
+application its own.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L46">openai-agents.ts:46</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L85">openai-agents.ts:85</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="legacyreceiptlocales"><code class="tsd-tag">Optional</code><span>legacy<wbr/>Receipt<wbr/>Locales</span><a href="#legacyreceiptlocales" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">legacyReceiptLocales</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
-<div class="tsd-comment tsd-typography"><p>Previous worker locales to accept when migrating unversioned operation receipts.</p>
+<div class="tsd-comment tsd-typography"><p>Only for history written by the first version of this adapter on servers with another language
+setting: those settings, such as <code>[&quot;de-DE&quot;]</code>. They let a repeated transaction be recognised.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L48">openai-agents.ts:48</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L90">openai-agents.ts:90</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lockretryms"><code class="tsd-tag">Optional</code><span>lock<wbr/>Retry<wbr/>Ms</span><a href="#lockretryms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">lockRetryMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Delay between lock acquisition attempts. Defaults to 10 milliseconds.</p>
+<div class="tsd-comment tsd-typography"><p>How long to wait between two tries, in milliseconds. 10 by default; must be less than
+<code>lockTtlMs</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="langgraph.FerricStoreLockOptions.html">FerricStoreLockOptions</a>.<a href="langgraph.FerricStoreLockOptions.html#lockretryms">lockRetryMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L18">agent-persistence/durability.ts:18</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L81">agent-persistence/durability.ts:81</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lockttlms"><code class="tsd-tag">Optional</code><span>lock<wbr/>Ttl<wbr/>Ms</span><a href="#lockttlms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">lockTtlMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Lease duration for adapter mutation locks. Defaults to five minutes.</p>
+<div class="tsd-comment tsd-typography"><p>After how many milliseconds the lock of a dead process ends. Renewed while the process works. 5
+minutes by default.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="langgraph.FerricStoreLockOptions.html">FerricStoreLockOptions</a>.<a href="langgraph.FerricStoreLockOptions.html#lockttlms">lockTtlMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L14">agent-persistence/durability.ts:14</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L71">agent-persistence/durability.ts:71</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lockwaitms"><code class="tsd-tag">Optional</code><span>lock<wbr/>Wait<wbr/>Ms</span><a href="#lockwaitms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">lockWaitMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Maximum time to wait for a contended mutation lock. Defaults to 30 seconds.</p>
+<div class="tsd-comment tsd-typography"><p>How long to wait for a lock that another process holds, in milliseconds, before the change
+fails with an <code>Error</code>. 30 seconds by default; <code>0</code> tries once.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="langgraph.FerricStoreLockOptions.html">FerricStoreLockOptions</a>.<a href="langgraph.FerricStoreLockOptions.html#lockwaitms">lockWaitMs</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L16">agent-persistence/durability.ts:16</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/agent-persistence/durability.ts#L76">agent-persistence/durability.ts:76</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="sessionid"><code class="tsd-tag">Optional</code><span>session<wbr/>Id</span><a href="#sessionid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">sessionId</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>Existing conversation identifier. A random UUID is created when omitted.</p>
+<div class="tsd-comment tsd-typography"><p>The conversation's name. The same name gives the same history everywhere. A new random one when
+left out: keep <code>session.sessionId</code> to find it again.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L42">openai-agents.ts:42</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/src/openai-agents.ts#L78">openai-agents.ts:78</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

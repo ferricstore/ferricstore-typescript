@@ -11,10 +11,31 @@
 <li><a href="" aria-current="page">EndpointPolicy</a></li></ul>
 <h1>Type Alias EndpointPolicy</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">EndpointPolicy</span><span class="tsd-signature-symbol">:</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;seed_hosts&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;any&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;none&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">allowHosts</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span> <span class="tsd-signature-symbol">}</span></div>
-<div class="tsd-comment tsd-typography"><p>Trust policy for endpoints learned from SHARDS topology responses.</p>
-</div><aside class="tsd-sources">
+<div class="tsd-comment tsd-typography"><p>Which cluster nodes a client may connect to, when it learned their address from another node.</p>
+<p><code>&quot;seed_hosts&quot;</code>, the default, trusts the nodes you named, and <code>trustedHosts</code>. <code>&quot;none&quot;</code> trusts only
+the nodes you named. <code>{ allowHosts }</code> trusts exactly these hosts. <code>&quot;any&quot;</code> trusts every address a
+node tells: only for a private network, because your password is sent there.</p>
+</div>
+<div class="tsd-type-declaration">
+<h4>Type Declaration</h4>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/topology-endpoint-trust.ts#L11">src/topology-endpoint-trust.ts:11</a></li></ul></aside></div>
+<li><span class="tsd-signature-type">&quot;seed_hosts&quot;</span></li>
+<li><span class="tsd-signature-type">&quot;any&quot;</span></li>
+<li><span class="tsd-signature-type">&quot;none&quot;</span></li>
+<li><span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">allowHosts</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span> <span class="tsd-signature-symbol">}</span>
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Readonly</code><span class="tsd-kind-property">allowHosts</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></h5>
+<div class="tsd-comment tsd-typography"><p>The host names to trust, without ports.</p>
+</div></li></ul></li></ul></div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-trust-a-private-network">Example: Trust a private network<a href="#example-trust-a-private-network" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">client</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">FerricStoreClient</span><span class="hl-1">.</span><span class="hl-0">fromUrls</span><span class="hl-1">([</span><span class="hl-2">&quot;ferric://10.0.0.1:6388&quot;</span><span class="hl-1">], {</span><br/><span class="hl-1">  </span><span class="hl-4">nativeOptions:</span><span class="hl-1"> { </span><span class="hl-4">endpointPolicy:</span><span class="hl-1"> </span><span class="hl-2">&quot;any&quot;</span><span class="hl-1"> }</span><br/><span class="hl-1">});</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/topology-endpoint-trust.ts#L24">src/topology-endpoint-trust.ts:24</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

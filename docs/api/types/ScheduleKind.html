@@ -10,9 +10,19 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">ScheduleKind</a></li></ul>
 <h1>Type Alias ScheduleKind</h1></div>
-<div class="tsd-signature"><span class="tsd-kind-type-alias">ScheduleKind</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;one_shot&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;delay&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;interval&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;cron&quot;</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-kind-type-alias">ScheduleKind</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;one_shot&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;delay&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;interval&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;cron&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>When a schedule fires: <code>&quot;cron&quot;</code> at times of the calendar, <code>&quot;interval&quot;</code> again and again, <code>&quot;delay&quot;</code>
+once after a wait, and <code>&quot;one_shot&quot;</code> once at a given time.</p>
+<p>You rarely write it: the field you set (<code>cron</code>, <code>everyMs</code>, <code>delayMs</code> or <code>atMs</code>) decides.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-list-only-the-calendar-schedules">Example: List only the calendar schedules<a href="#example-list-only-the-calendar-schedules" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">kind</span><span class="hl-1">: </span><span class="hl-8">ScheduleKind</span><span class="hl-1"> = </span><span class="hl-2">&quot;cron&quot;</span><span class="hl-1">;</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">nightly</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">scheduleList</span><span class="hl-1">({ </span><span class="hl-4">kind</span><span class="hl-1"> });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-admin-options.ts#L8">src/client-admin-options.ts:8</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-admin-options.ts#L41">src/client-admin-options.ts:41</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

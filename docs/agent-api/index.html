@@ -8,110 +8,139 @@
 <div class="col-content">
 <div class="tsd-page-title">
 <h1>@ferricstore/ferricstore</h1></div>
-<div class="tsd-panel tsd-typography"><h1 id="agent-framework-persistence" class="tsd-anchor-link">Agent framework persistence<a href="#agent-framework-persistence" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
-<p>FerricStore's TypeScript package has optional adapters for LangGraph.js and the
-OpenAI Agents SDK. They live in separate package entry points, so the base SDK
-does not load either framework.</p>
+<div class="tsd-panel tsd-typography"><h1 id="agent-frameworks" class="tsd-anchor-link">Agent frameworks<a href="#agent-frameworks" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<p>An agent forgets everything when its process ends. These adapters keep its memory in
+FerricStore: the checkpoints and the long-term memory of LangGraph.js, and the conversations
+of the OpenAI Agents SDK. A third one runs a LangGraph graph as a step of a workflow, with
+retries, timers and approvals.</p>
+<pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">Annotation</span><span class="hl-1">, </span><span class="hl-2">END</span><span class="hl-1">, </span><span class="hl-2">START</span><span class="hl-1">, </span><span class="hl-2">StateGraph</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@langchain/langgraph&quot;</span><span class="hl-1">;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">FerricStoreClient</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@ferricstore/ferricstore&quot;</span><span class="hl-1">;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">FerricStoreSaver</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@ferricstore/ferricstore/langgraph&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">client</span><span class="hl-1"> = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">FerricStoreClient</span><span class="hl-1">.</span><span class="hl-6">fromUrl</span><span class="hl-1">(</span><span class="hl-3">&quot;ferric://127.0.0.1:6388&quot;</span><span class="hl-1">);</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">State</span><span class="hl-1"> = </span><span class="hl-2">Annotation</span><span class="hl-1">.</span><span class="hl-6">Root</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-2">visits:</span><span class="hl-1"> </span><span class="hl-6">Annotation</span><span class="hl-1">&lt;</span><span class="hl-7">number</span><span class="hl-1">&gt;({ </span><span class="hl-6">reducer</span><span class="hl-2">:</span><span class="hl-1"> (</span><span class="hl-2">sum</span><span class="hl-1">, </span><span class="hl-2">more</span><span class="hl-1">) </span><span class="hl-4">=&gt;</span><span class="hl-1"> </span><span class="hl-2">sum</span><span class="hl-1"> + </span><span class="hl-2">more</span><span class="hl-1">, </span><span class="hl-6">default</span><span class="hl-2">:</span><span class="hl-1"> () </span><span class="hl-4">=&gt;</span><span class="hl-1"> </span><span class="hl-8">0</span><span class="hl-1"> })</span><br/><span class="hl-1">});</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">graph</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">StateGraph</span><span class="hl-1">(</span><span class="hl-2">State</span><span class="hl-1">)</span><br/><span class="hl-1">  .</span><span class="hl-6">addNode</span><span class="hl-1">(</span><span class="hl-3">&quot;greet&quot;</span><span class="hl-1">, () </span><span class="hl-4">=&gt;</span><span class="hl-1"> ({ </span><span class="hl-2">visits:</span><span class="hl-1"> </span><span class="hl-8">1</span><span class="hl-1"> }))</span><br/><span class="hl-1">  .</span><span class="hl-6">addEdge</span><span class="hl-1">(</span><span class="hl-5">START</span><span class="hl-1">, </span><span class="hl-3">&quot;greet&quot;</span><span class="hl-1">)</span><br/><span class="hl-1">  .</span><span class="hl-6">addEdge</span><span class="hl-1">(</span><span class="hl-3">&quot;greet&quot;</span><span class="hl-1">, </span><span class="hl-5">END</span><span class="hl-1">)</span><br/><span class="hl-1">  .</span><span class="hl-6">compile</span><span class="hl-1">({ </span><span class="hl-2">checkpointer:</span><span class="hl-1"> </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">) });</span><br/><br/><span class="hl-9">// The second run, perhaps on another machine, knows about the first.</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">config</span><span class="hl-1"> = { </span><span class="hl-2">configurable:</span><span class="hl-1"> { </span><span class="hl-2">thread_id:</span><span class="hl-1"> </span><span class="hl-3">&quot;customer-42&quot;</span><span class="hl-1"> } };</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">graph</span><span class="hl-1">.</span><span class="hl-6">invoke</span><span class="hl-1">({ </span><span class="hl-2">visits:</span><span class="hl-1"> </span><span class="hl-8">0</span><span class="hl-1"> }, </span><span class="hl-2">config</span><span class="hl-1">);</span><br/><span class="hl-4">const</span><span class="hl-1"> { </span><span class="hl-5">visits</span><span class="hl-1"> } = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">graph</span><span class="hl-1">.</span><span class="hl-6">invoke</span><span class="hl-1">({ </span><span class="hl-2">visits:</span><span class="hl-1"> </span><span class="hl-8">0</span><span class="hl-1"> }, </span><span class="hl-2">config</span><span class="hl-1">);</span><br/><span class="hl-2">console</span><span class="hl-1">.</span><span class="hl-6">log</span><span class="hl-1">(</span><span class="hl-2">visits</span><span class="hl-1">); </span><span class="hl-9">// 2</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">client</span><span class="hl-1">.</span><span class="hl-6">close</span><span class="hl-1">();</span>
+</code><button type="button">Copy</button></pre>
+
+<p>They need the FerricStore (Elixir) server; ferricstore2 and the <a href="media/embedded.md">embedded node</a>
+have only Flows.</p>
 <h2 id="install" class="tsd-anchor-link">Install<a href="#install" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>For LangGraph.js:</p>
-<pre><code class="bash"><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">install</span><span class="hl-1"> </span><span class="hl-2">@ferricstore/ferricstore</span><span class="hl-1"> </span><span class="hl-2">@langchain/langgraph</span><span class="hl-1"> </span><span class="hl-2">@langchain/core</span>
+<p>They have entry points of their own, so the package loads neither framework unless you ask
+for it:</p>
+<pre><code class="bash"><span class="hl-6">npm</span><span class="hl-1"> </span><span class="hl-3">install</span><span class="hl-1"> </span><span class="hl-3">@ferricstore/ferricstore</span><span class="hl-1"> </span><span class="hl-3">@langchain/langgraph</span><span class="hl-1"> </span><span class="hl-3">@langchain/core</span>
 </code><button type="button">Copy</button></pre>
 
-<p>For the OpenAI Agents SDK:</p>
-<pre><code class="bash"><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">install</span><span class="hl-1"> </span><span class="hl-2">@ferricstore/ferricstore</span><span class="hl-1"> </span><span class="hl-2">@openai/agents</span>
+<pre><code class="bash"><span class="hl-6">npm</span><span class="hl-1"> </span><span class="hl-3">install</span><span class="hl-1"> </span><span class="hl-3">@ferricstore/ferricstore</span><span class="hl-1"> </span><span class="hl-3">@openai/agents</span>
 </code><button type="button">Copy</button></pre>
 
-<p>Both adapters accept the normal <code>FerricStoreClient</code>. Their serialization is
-independent of the client's configured codec.</p>
-<h2 id="langgraphjs-checkpoints" class="tsd-anchor-link">LangGraph.js checkpoints<a href="#langgraphjs-checkpoints" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p><code>FerricStoreSaver</code> implements LangGraph's <code>BaseCheckpointSaver</code> contract:</p>
-<pre><code class="ts"><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">Annotation</span><span class="hl-1">, </span><span class="hl-4">END</span><span class="hl-1">, </span><span class="hl-4">START</span><span class="hl-1">, </span><span class="hl-4">StateGraph</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;@langchain/langgraph&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">FerricStoreClient</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;@ferricstore/ferricstore&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">FerricStoreSaver</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;@ferricstore/ferricstore/langgraph&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">client</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">FerricStoreClient</span><span class="hl-1">.</span><span class="hl-0">fromUrl</span><span class="hl-1">(</span><span class="hl-2">&quot;ferric://127.0.0.1:6388&quot;</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">saver</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">FerricStoreSaver</span><span class="hl-1">(</span><span class="hl-4">client</span><span class="hl-1">);</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">State</span><span class="hl-1"> = </span><span class="hl-4">Annotation</span><span class="hl-1">.</span><span class="hl-0">Root</span><span class="hl-1">({ </span><span class="hl-4">count:</span><span class="hl-1"> </span><span class="hl-0">Annotation</span><span class="hl-1">&lt;</span><span class="hl-7">number</span><span class="hl-1">&gt;() });</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">graph</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">StateGraph</span><span class="hl-1">(</span><span class="hl-4">State</span><span class="hl-1">)</span><br/><span class="hl-1">  .</span><span class="hl-0">addNode</span><span class="hl-1">(</span><span class="hl-2">&quot;increment&quot;</span><span class="hl-1">, ({ </span><span class="hl-4">count</span><span class="hl-1"> }) </span><span class="hl-5">=&gt;</span><span class="hl-1"> ({ </span><span class="hl-4">count:</span><span class="hl-1"> </span><span class="hl-4">count</span><span class="hl-1"> + </span><span class="hl-8">1</span><span class="hl-1"> }))</span><br/><span class="hl-1">  .</span><span class="hl-0">addEdge</span><span class="hl-1">(</span><span class="hl-6">START</span><span class="hl-1">, </span><span class="hl-2">&quot;increment&quot;</span><span class="hl-1">)</span><br/><span class="hl-1">  .</span><span class="hl-0">addEdge</span><span class="hl-1">(</span><span class="hl-2">&quot;increment&quot;</span><span class="hl-1">, </span><span class="hl-6">END</span><span class="hl-1">)</span><br/><span class="hl-1">  .</span><span class="hl-0">compile</span><span class="hl-1">({ </span><span class="hl-4">checkpointer:</span><span class="hl-1"> </span><span class="hl-4">saver</span><span class="hl-1"> });</span><br/><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">graph</span><span class="hl-1">.</span><span class="hl-0">invoke</span><span class="hl-1">(</span><br/><span class="hl-1">  { </span><span class="hl-4">count:</span><span class="hl-1"> </span><span class="hl-8">0</span><span class="hl-1"> },</span><br/><span class="hl-1">  { </span><span class="hl-4">configurable:</span><span class="hl-1"> { </span><span class="hl-4">thread_id:</span><span class="hl-1"> </span><span class="hl-2">&quot;agent-42&quot;</span><span class="hl-1"> } }</span><br/><span class="hl-1">);</span>
+<table>
+<thead>
+<tr>
+<th>Import from</th>
+<th>You get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@ferricstore/ferricstore/langgraph</code></td>
+<td><code>FerricStoreSaver</code>, <code>FerricStoreStore</code>, <code>LangGraphFlow</code></td>
+</tr>
+<tr>
+<td><code>@ferricstore/ferricstore/openai-agents</code></td>
+<td><code>FerricStoreSession</code></td>
+</tr>
+</tbody>
+</table>
+<p>All of them take the <code>FerricStoreClient</code> that you have. Whatever codec it uses, they store
+their data in a form of their own.</p>
+<h2 id="checkpoints" class="tsd-anchor-link">Checkpoints<a href="#checkpoints" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>FerricStoreSaver</code> is a LangGraph checkpointer: give it to <code>compile()</code>, as above. It keeps
+every checkpoint of a thread, the namespaces of subgraphs, and writes that are not finished.
+It uses LangGraph's serializer, so messages and other objects of the framework come back as
+they were.</p>
+<p>Several processes can work on the same thread. A checkpoint becomes visible only when all of
+it is stored, so a crash in between leaves nothing half done, and the same call can be made
+again.</p>
+<h2 id="long-term-memory" class="tsd-anchor-link">Long-term memory<a href="#long-term-memory" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>FerricStoreStore</code> keeps what an agent should know in all conversations:</p>
+<pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">FerricStoreStore</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@ferricstore/ferricstore/langgraph&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">store</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreStore</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">);</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">put</span><span class="hl-1">([</span><span class="hl-3">&quot;customers&quot;</span><span class="hl-1">, </span><span class="hl-3">&quot;42&quot;</span><span class="hl-1">], </span><span class="hl-3">&quot;preferences&quot;</span><span class="hl-1">, { </span><span class="hl-2">language:</span><span class="hl-1"> </span><span class="hl-3">&quot;en&quot;</span><span class="hl-1">, </span><span class="hl-2">newsletter:</span><span class="hl-1"> </span><span class="hl-4">true</span><span class="hl-1"> });</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">readers</span><span class="hl-1"> = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">search</span><span class="hl-1">([</span><span class="hl-3">&quot;customers&quot;</span><span class="hl-1">], { </span><span class="hl-2">filter:</span><span class="hl-1"> { </span><span class="hl-2">newsletter:</span><span class="hl-1"> </span><span class="hl-4">true</span><span class="hl-1"> } });</span><br/><span class="hl-2">console</span><span class="hl-1">.</span><span class="hl-6">log</span><span class="hl-1">(</span><span class="hl-2">readers</span><span class="hl-1">.</span><span class="hl-6">map</span><span class="hl-1">((</span><span class="hl-2">item</span><span class="hl-1">) </span><span class="hl-4">=&gt;</span><span class="hl-1"> </span><span class="hl-2">item</span><span class="hl-1">.</span><span class="hl-2">namespace</span><span class="hl-1">));</span>
 </code><button type="button">Copy</button></pre>
 
-<p>The saver supports named checkpoint namespaces, latest and exact reads,
-ordered and filtered listing, parent chains, pending writes, retry-safe write
-indexes, global listing, and complete thread deletion. It uses LangGraph's
-serializer, so framework-specific values round-trip correctly.</p>
-<p>Checkpoint mutations are serialized per thread with renewable,
-ownership-checked locks. Indexes are published before the final checkpoint
-record; readers validate each record and skip incomplete entries. This makes a
-process failure during publication invisible and a retry safe.</p>
-<h2 id="langgraphjs-long-term-memory" class="tsd-anchor-link">LangGraph.js long-term memory<a href="#langgraphjs-long-term-memory" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p><code>FerricStoreStore</code> implements <code>BaseStore</code>:</p>
-<pre><code class="ts"><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">FerricStoreStore</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;@ferricstore/ferricstore/langgraph&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">store</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">FerricStoreStore</span><span class="hl-1">(</span><span class="hl-4">client</span><span class="hl-1">);</span><br/><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">store</span><span class="hl-1">.</span><span class="hl-0">put</span><span class="hl-1">([</span><span class="hl-2">&quot;users&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;u-42&quot;</span><span class="hl-1">], </span><span class="hl-2">&quot;preferences&quot;</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-4">language:</span><span class="hl-1"> </span><span class="hl-2">&quot;en&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-4">notifications:</span><span class="hl-1"> </span><span class="hl-5">true</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">memories</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">store</span><span class="hl-1">.</span><span class="hl-0">search</span><span class="hl-1">([</span><span class="hl-2">&quot;users&quot;</span><span class="hl-1">, </span><span class="hl-2">&quot;u-42&quot;</span><span class="hl-1">], {</span><br/><span class="hl-1">  </span><span class="hl-4">filter:</span><span class="hl-1"> { </span><span class="hl-4">notifications:</span><span class="hl-1"> </span><span class="hl-5">true</span><span class="hl-1"> }</span><br/><span class="hl-1">});</span>
+<p>Filters know <code>$eq</code>, <code>$ne</code>, <code>$gt</code>, <code>$gte</code>, <code>$lt</code>, <code>$lte</code>, <code>$in</code> and <code>$nin</code>. A search by
+meaning, with <code>query</code>, throws an error: there is no vector index, and it does not pretend to
+have one.</p>
+<h2 id="a-graph-as-a-step-of-a-workflow" class="tsd-anchor-link">A graph as a step of a workflow<a href="#a-graph-as-a-step-of-a-workflow" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>A checkpointer lets a graph go on where it was. But who starts it again after a crash, tries
+again when the model is overloaded, or wakes it when a person has approved? A Flow does.
+<code>LangGraphFlow</code> connects the two:</p>
+<pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">LangGraphFlow</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@ferricstore/ferricstore/langgraph&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">agent</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">LangGraphFlow</span><span class="hl-1">(</span><span class="hl-2">graph</span><span class="hl-1">, { </span><span class="hl-2">interruptState:</span><span class="hl-1"> </span><span class="hl-3">&quot;waiting-for-approval&quot;</span><span class="hl-1"> });</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">support</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">WorkflowClient</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">).</span><span class="hl-6">workflow</span><span class="hl-1">({ </span><span class="hl-2">type:</span><span class="hl-1"> </span><span class="hl-3">&quot;support&quot;</span><span class="hl-1">, </span><span class="hl-2">initialState:</span><span class="hl-1"> </span><span class="hl-3">&quot;asked&quot;</span><span class="hl-1"> });</span><br/><br/><span class="hl-2">support</span><span class="hl-1">.</span><span class="hl-6">state</span><span class="hl-1">(</span><span class="hl-3">&quot;asked&quot;</span><span class="hl-1">, (</span><span class="hl-2">ctx</span><span class="hl-1">) </span><span class="hl-4">=&gt;</span><span class="hl-1"> </span><span class="hl-2">agent</span><span class="hl-1">.</span><span class="hl-6">handler</span><span class="hl-1">(</span><span class="hl-2">ctx</span><span class="hl-1">));</span><br/><span class="hl-2">support</span><span class="hl-1">.</span><span class="hl-6">state</span><span class="hl-1">(</span><span class="hl-3">&quot;approved&quot;</span><span class="hl-1">, (</span><span class="hl-2">ctx</span><span class="hl-1">) </span><span class="hl-4">=&gt;</span><span class="hl-1"> </span><span class="hl-2">agent</span><span class="hl-1">.</span><span class="hl-6">resume</span><span class="hl-1">(</span><span class="hl-2">ctx</span><span class="hl-1">, { </span><span class="hl-2">approved:</span><span class="hl-1"> </span><span class="hl-4">true</span><span class="hl-1"> }));</span><br/><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-2">support</span><span class="hl-1">.</span><span class="hl-6">start</span><span class="hl-1">(</span><span class="hl-3">&quot;question-1&quot;</span><span class="hl-1">, { </span><span class="hl-2">payload:</span><span class="hl-1"> { </span><span class="hl-2">question:</span><span class="hl-1"> </span><span class="hl-3">&quot;Please refund order-1001.&quot;</span><span class="hl-1"> } });</span>
 </code><button type="button">Copy</button></pre>
 
-<p>It supports hierarchical namespaces, atomic per-item mutation ordering,
-batched operations, exact and comparison filters (<code>$eq</code>, <code>$ne</code>, <code>$gt</code>, <code>$gte</code>,
-<code>$lt</code>, <code>$lte</code>, <code>$in</code>, <code>$nin</code>), ordered pagination, namespace listing, updates,
-and deletion.
-Semantic <code>query</code> search currently throws a clear error because no vector index
-is configured; it never silently returns unranked data.</p>
-<h2 id="run-langgraph-inside-ferricflow" class="tsd-anchor-link">Run LangGraph inside FerricFlow<a href="#run-langgraph-inside-ferricflow" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>The checkpointer makes graph steps resumable. <code>LangGraphFlow</code> adds the durable
-outer lifecycle: leases and fencing, retries, scheduled work, signals,
-approvals, workflow history, and terminal state.</p>
-<pre><code class="ts"><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">LangGraphFlow</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;@ferricstore/ferricstore/langgraph&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">agentFlow</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">LangGraphFlow</span><span class="hl-1">(</span><span class="hl-4">graph</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-4">interruptState:</span><span class="hl-1"> </span><span class="hl-2">&quot;waiting_for_approval&quot;</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-4">workflow</span><span class="hl-1">.</span><span class="hl-0">state</span><span class="hl-1">(</span><span class="hl-2">&quot;running&quot;</span><span class="hl-1">, </span><span class="hl-4">agentFlow</span><span class="hl-1">.</span><span class="hl-4">handler</span><span class="hl-1">.</span><span class="hl-0">bind</span><span class="hl-1">(</span><span class="hl-4">agentFlow</span><span class="hl-1">));</span>
+<ul>
+<li>The Flow's payload is the graph's input, and the graph's result is the Flow's result.</li>
+<li>Each Flow has a LangGraph thread of its own, the same in every try. When it has a checkpoint
+already, the graph goes on from there.</li>
+<li>When the graph calls <code>interrupt()</code>, the Flow moves to <code>interruptState</code> and waits there
+without a worker. A <a href="media/signals.md">signal</a> moves it to <code>approved</code>, and <code>resume()</code> gives the
+graph its answer.</li>
+<li>The nodes find the Flow in <code>runtime.context</code>.</li>
+</ul>
+<p>Use a checkpointer in such a graph: without one, a new try begins from the start.</p>
+<p>Options change each of these: <code>input</code>, <code>threadId</code>, <code>context</code>, <code>config</code>, <code>onComplete</code> and
+<code>onInterrupt</code>. <code>config</code> wins over <code>invokeOptions</code>, also inside <code>configurable</code> and <code>metadata</code>;
+<code>thread_id</code>, <code>checkpoint_ns</code> and the <code>ferricflow_*</code> metadata are always set by the adapter.</p>
+<h2 id="conversations-of-the-openai-agents-sdk" class="tsd-anchor-link">Conversations of the OpenAI Agents SDK<a href="#conversations-of-the-openai-agents-sdk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">Agent</span><span class="hl-1">, </span><span class="hl-2">run</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@openai/agents&quot;</span><span class="hl-1">;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">FerricStoreSession</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@ferricstore/ferricstore/openai-agents&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">agent</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">Agent</span><span class="hl-1">({ </span><span class="hl-2">name:</span><span class="hl-1"> </span><span class="hl-3">&quot;Support&quot;</span><span class="hl-1">, </span><span class="hl-2">instructions:</span><span class="hl-1"> </span><span class="hl-3">&quot;Help with orders.&quot;</span><span class="hl-1"> });</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">session</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">FerricStoreSession</span><span class="hl-1">(</span><span class="hl-2">client</span><span class="hl-1">, { </span><span class="hl-2">sessionId:</span><span class="hl-1"> </span><span class="hl-3">&quot;customer-42&quot;</span><span class="hl-1"> });</span><br/><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-6">run</span><span class="hl-1">(</span><span class="hl-2">agent</span><span class="hl-1">, </span><span class="hl-3">&quot;My order is order-1001.&quot;</span><span class="hl-1">, { </span><span class="hl-2">session</span><span class="hl-1"> });</span><br/><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-6">run</span><span class="hl-1">(</span><span class="hl-2">agent</span><span class="hl-1">, </span><span class="hl-3">&quot;When will it arrive?&quot;</span><span class="hl-1">, { </span><span class="hl-2">session</span><span class="hl-1"> }); </span><span class="hl-9">// knows which order</span>
 </code><button type="button">Copy</button></pre>
 
-<p>By default, the bridge derives a stable LangGraph <code>thread_id</code> from the Flow
-type, partition, and ID. It sends the Flow payload on the first invocation and
-uses <code>null</code> input when a checkpoint already exists. LangGraph runtime context
-includes the active <code>WorkflowContext</code>. Completed graphs become <code>complete()</code>
-outcomes; interrupts can transition to a chosen Flow state or use a custom
-outcome mapper. Call <code>resume(flowContext, value)</code> from a handler to send a
-LangGraph <code>Command({ resume: value })</code>.</p>
-<p>Static <code>invokeOptions</code> and values returned by the <code>config</code> callback are merged,
-including their nested <code>configurable</code> and <code>metadata</code> objects. Dynamic values
-override static values; the bridge always owns <code>thread_id</code>, <code>checkpoint_ns</code>, and
-the <code>ferricflow_*</code> metadata fields. An explicitly supplied runtime context is
-preserved.</p>
-<p>The graph checkpointer and FerricFlow solve different layers and are intended
-to be used together:</p>
-<pre><code class="text">FerricFlow durable run lifecycle
-        ↓
-LangGraphFlow invocation bridge
-        ↓
-LangGraph graph + FerricStoreSaver
-        ↓
-FerricStore
-</code><button type="button">Copy</button></pre>
-
-<h2 id="openai-agents-sdk-session" class="tsd-anchor-link">OpenAI Agents SDK Session<a href="#openai-agents-sdk-session" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p><code>FerricStoreSession</code> implements the base <code>Session</code> contract plus the optional
-history rewrite and atomic transaction capabilities used by the current
-OpenAI Agents SDK:</p>
-<pre><code class="ts"><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">Agent</span><span class="hl-1">, </span><span class="hl-4">run</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;@openai/agents&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">FerricStoreSession</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;@ferricstore/ferricstore/openai-agents&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">session</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">FerricStoreSession</span><span class="hl-1">(</span><span class="hl-4">client</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-4">sessionId:</span><span class="hl-1"> </span><span class="hl-2">&quot;customer-42&quot;</span><br/><span class="hl-1">});</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">agent</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">Agent</span><span class="hl-1">({ </span><span class="hl-4">name:</span><span class="hl-1"> </span><span class="hl-2">&quot;Support&quot;</span><span class="hl-1">, </span><span class="hl-4">instructions:</span><span class="hl-1"> </span><span class="hl-2">&quot;Be helpful.&quot;</span><span class="hl-1"> });</span><br/><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">run</span><span class="hl-1">(</span><span class="hl-4">agent</span><span class="hl-1">, </span><span class="hl-2">&quot;Where is my order?&quot;</span><span class="hl-1">, { </span><span class="hl-4">session</span><span class="hl-1"> });</span>
-</code><button type="button">Copy</button></pre>
-
-<p>The adapter provides chronological reads with tail limits, append, pop,
-clear, compaction replacement, function-call history rewrites, and atomic
-<code>append_items</code> / <code>replace_suffix</code> transactions. A transaction stores its
-operation ID and history mutation in one atomic record. Repeating the same
-operation is a no-op; reusing its ID for different content or replacing a
-non-matching suffix fails without changing history. Versioned transaction
-digests are deterministic across worker locales, while receipts created by the
-original locale-ordered format remain valid during migration. When an existing
-deployment also changes locale, pass its previous locale tags through
-<code>legacyReceiptLocales</code> until its receipts have been replayed and upgraded.</p>
-<p>All session mutations use a renewable FerricStore lock for contention control
-and a native compare-and-swap commit for correctness. Reads see either the old
-or new complete session record, never a partial history, and a writer whose
-lock expires cannot overwrite a newer state. <code>clearSession()</code> also clears
-transaction receipts. Session persistence stores conversation history; put the
-overall agent run in FerricFlow when it also needs durable leases, retries,
-timers, signals, or multi-step business state.</p>
-<h2 id="operational-options" class="tsd-anchor-link">Operational options<a href="#operational-options" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>All three adapters accept <code>keyPrefix</code>, <code>lockTtlMs</code>, <code>lockWaitMs</code>, and
-<code>lockRetryMs</code>. The saver and store also accept <code>scanCount</code>; the saver accepts a
-custom LangGraph serializer. Defaults are suitable for ordinary use. Give
-different applications or environments different prefixes when they share a
-FerricStore deployment. <code>lockRetryMs</code> must be lower than <code>lockTtlMs</code>. Before
-publishing authoritative state, the adapters use FerricStore CAS. LangGraph
-checkpoint deletion advances a thread epoch, and BaseStore deletion writes a
-CAS tombstone; their discovery indexes are append-only and validated on reads.
-These rules make late commands from expired writers harmless even across
-processes.</p>
+<p>The conversation is one record: a reader sees it before or after a change, never in between,
+and a change that is sent twice counts once. It also has the newer abilities of a session,
+which the Agents SDK uses by itself: rewriting the history and changing it in one transaction.
+<code>clearSession()</code> removes everything.</p>
+<p>A session keeps the conversation only. When the run itself must survive a crash, call it from
+a <a href="media/workflows.md">workflow</a>.</p>
+<h2 id="options-they-share" class="tsd-anchor-link">Options they share<a href="#options-they-share" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>keyPrefix</code></td>
+<td><code>langgraph:checkpoint</code>, <code>langgraph:store</code>, <code>openai:agents:session</code></td>
+<td>What the keys on the server begin with. Give each application its own</td>
+</tr>
+<tr>
+<td><code>lockTtlMs</code></td>
+<td>5 minutes</td>
+<td>How long a lock may last when its process has died</td>
+</tr>
+<tr>
+<td><code>lockWaitMs</code></td>
+<td>30 seconds</td>
+<td>How long a change waits for another one</td>
+</tr>
+<tr>
+<td><code>lockRetryMs</code></td>
+<td>10 ms</td>
+<td>How often it looks. Less than <code>lockTtlMs</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>FerricStoreSaver</code> and <code>FerricStoreStore</code> also have <code>scanCount</code>, how many keys are read at a
+time when they list, and the saver takes a LangGraph serializer of your own.</p>
+<p>A lock saves work, but it is not what keeps the data right: every change also checks that the
+record is still the one that was read. So a process that comes back late cannot overwrite
+newer data.</p>
+<p>If the session history was written by the first version of this adapter, and your servers have
+changed their language setting since, name the old settings in <code>legacyReceiptLocales</code>, such as
+<code>[&quot;de-DE&quot;]</code>, until all transactions of that time have been repeated.</p>
+<h2 id="next" class="tsd-anchor-link">Next<a href="#next" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li><a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/langgraph.ts">langgraph.ts</a>
+and
+<a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/openai-agents-session.ts">openai-agents-session.ts</a>:
+whole programs</li>
+<li><a href="media/workflows.md">Workflows</a> and <a href="media/signals.md">Signals</a></li>
+</ul>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">
@@ -127,14 +156,15 @@ processes.</p>
 <div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
 <details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg>
 <h3>On This Page</h3></summary>
-<div class="tsd-accordion-details"><a href="#agent-framework-persistence"><span>Agent framework persistence</span></a>
+<div class="tsd-accordion-details"><a href="#agent-frameworks"><span>Agent frameworks</span></a>
 <ul>
 <li><a href="#install"><span>Install</span></a></li>
-<li><a href="#langgraphjs-checkpoints"><span>Lang<wbr/>Graph.js checkpoints</span></a></li>
-<li><a href="#langgraphjs-long-term-memory"><span>Lang<wbr/>Graph.js long-<wbr/>term memory</span></a></li>
-<li><a href="#run-langgraph-inside-ferricflow"><span>Run <wbr/>Lang<wbr/>Graph inside <wbr/>Ferric<wbr/>Flow</span></a></li>
-<li><a href="#openai-agents-sdk-session"><span>Open<wbr/>AI <wbr/>Agents <wbr/>SDK <wbr/>Session</span></a></li>
-<li><a href="#operational-options"><span>Operational options</span></a></li></ul></div></details></div>
+<li><a href="#checkpoints"><span>Checkpoints</span></a></li>
+<li><a href="#long-term-memory"><span>Long-<wbr/>term memory</span></a></li>
+<li><a href="#a-graph-as-a-step-of-a-workflow"><span>A graph as a step of a workflow</span></a></li>
+<li><a href="#conversations-of-the-openai-agents-sdk"><span>Conversations of the <wbr/>Open<wbr/>AI <wbr/>Agents <wbr/>SDK</span></a></li>
+<li><a href="#options-they-share"><span>Options they share</span></a></li>
+<li><a href="#next"><span>Next</span></a></li></ul></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="modules.html">@ferricstore/ferricstore</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">

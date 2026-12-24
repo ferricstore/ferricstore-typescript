@@ -15,15 +15,35 @@
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="projectflowquery"><span class="tsd-kind-call-signature">projectFlowQuery</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">query</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">shape</span><span class="tsd-signature-symbol">:</span> <a href="../types/FlowProjectionShape.html" class="tsd-signature-type tsd-kind-type-alias">FlowProjectionShape</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">fields</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../types/FlowProjectionField.html" class="tsd-signature-type tsd-kind-type-alias">FlowProjectionField</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><a href="#projectflowquery" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Adds the <code>RETURN</code> part to a query from a list of fields.</p>
+<p>Asking only for the fields you use makes answers smaller, and names are quoted for you.</p>
+</div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">query</span>: <span class="tsd-signature-type">string</span></span></li>
-<li><span><span class="tsd-kind-parameter">shape</span>: <a href="../types/FlowProjectionShape.html" class="tsd-signature-type tsd-kind-type-alias">FlowProjectionShape</a></span></li>
-<li><span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">fields</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../types/FlowProjectionField.html" class="tsd-signature-type tsd-kind-type-alias">FlowProjectionField</a><span class="tsd-signature-symbol">[]</span></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
+<li><span><span class="tsd-kind-parameter">query</span>: <span class="tsd-signature-type">string</span></span>
+<div class="tsd-comment tsd-typography"><p>The query without <code>RETURN</code>, beginning with <code>FROM runs</code> or <code>FROM events</code>.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">shape</span>: <a href="../types/FlowProjectionShape.html" class="tsd-signature-type tsd-kind-type-alias">FlowProjectionShape</a></span>
+<div class="tsd-comment tsd-typography"><p><code>&quot;records&quot;</code> for a page, <code>&quot;record&quot;</code> for one Flow.</p>
+</div></li>
+<li><span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">fields</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../types/FlowProjectionField.html" class="tsd-signature-type tsd-kind-type-alias">FlowProjectionField</a><span class="tsd-signature-symbol">[]</span></span>
+<div class="tsd-comment tsd-typography"><p>1 to 32 fields from <a href="../variables/FlowProjection.html" class="tsd-kind-variable">FlowProjection</a>, all of the kind the query asks for.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><p>The whole query for <a href="../classes/FerricStoreClient.html#query" class="tsd-kind-method">FerricStoreClient.query</a>.</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><code>TypeError</code> when a field does not fit the query, is given twice, or the query has a
+<code>RETURN</code> already.</p>
+</div>
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-the-history-of-an-order-only-times-and-kinds">Example: The history of an order, only times and kinds<a href="#example-the-history-of-an-order-only-times-and-kinds" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> { </span><span class="hl-6">event</span><span class="hl-1"> } = </span><span class="hl-4">FlowProjection</span><span class="hl-1">;</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">query</span><span class="hl-1"> = </span><span class="hl-0">projectFlowQuery</span><span class="hl-1">(</span><br/><span class="hl-1">  </span><span class="hl-2">&quot;FROM events WHERE run_id = @id ORDER BY event_id ASC LIMIT 100&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">&quot;records&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-4">event</span><span class="hl-1">.</span><span class="hl-4">id</span><span class="hl-1">, </span><span class="hl-4">event</span><span class="hl-1">.</span><span class="hl-0">field</span><span class="hl-1">(</span><span class="hl-2">&quot;event&quot;</span><span class="hl-1">)</span><br/><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">page</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">query</span><span class="hl-1">(</span><span class="hl-4">query</span><span class="hl-1">, { </span><span class="hl-4">id:</span><span class="hl-1"> </span><span class="hl-2">&quot;order-1001&quot;</span><span class="hl-1"> });</span>
+</code><button type="button">Copy</button></pre>
+
+</div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-projection.ts#L79">src/flow-query-projection.ts:79</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/flow-query-projection.ts#L225">src/flow-query-projection.ts:225</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
