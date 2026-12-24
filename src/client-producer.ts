@@ -24,8 +24,43 @@ import {
 } from "./internal.js";
 import type { CreateItem, FlowRecord } from "./types.js";
 
-/** Producer-oriented Flow commands, separated from mutation and claim APIs. */
+/**
+ * The methods that make new Flows. Use them through {@link FerricStoreClient}.
+ *
+ * @example Put one e-mail into the queue
+ * ```ts
+ * await client.enqueue("email-1", { type: "email", payload: { to: "ada@example.com" } });
+ * ```
+ */
 export class FerricStoreProducerClient extends FerricStoreClaimClient {
+  /**
+   * Makes a Flow: a unit of work that the server keeps until a worker has finished it.
+   *
+   * When the call returns, the Flow is stored on disk and survives a restart. When the server says
+   * it is
+   * overloaded, the client waits and tries again by itself; see {@link BackpressurePolicy}.
+   *
+   * @param id - Your name for it, up to 256 bytes, such as the order's number. It is unique within
+   *   its partition, so an id made from the order also stops a second Flow for the same order.
+   * @param options - Its type and state, its input, and when it is due. Only `type` is required.
+   * @returns The bytes `OK`, or the whole Flow with `returnRecord: true`.
+   * @throws {@link FlowAlreadyExistsError} when the id is taken. With `idempotent: true` that is
+   *   accepted if the content is the same.
+   * @throws {@link FerricStoreError} with "ERR flow idempotency conflict" when `idempotent` is set
+   *   and the content differs.
+   * @throws {@link OverloadedError} when the server still has no room after all repeats. Slow down,
+   *   and send it again later.
+   *
+   * @example Safe to call twice, for example when a webhook is delivered again
+   * ```ts
+   * await client.create("order-1001", {
+   *   type: "order",
+   *   state: "charge",
+   *   payload: { sku: "book-7", quantity: 2 },
+   *   idempotent: true
+   * });
+   * ```
+   */
   async create(id: string, options: CreateOptions): Promise<FlowRecord | Buffer | unknown> {
     const currentNowMs = options.nowMs ?? nowMs();
     const partitionKey = options.partitionKey;
@@ -60,6 +95,24 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
       : response;
   }
 
+  /**
+   * Makes a Flow in the state `queued`: the same as {@link create} without a state, for plain
+   * queues.
+   *
+   * @param id - Your name for it, unique within its partition.
+   * @param options - Its type, its input, and when it is due.
+   * @returns The bytes `OK`, or the whole Flow with `returnRecord: true`.
+   * @throws {@link FlowAlreadyExistsError} when the id is taken.
+   *
+   * @example Send a reminder tomorrow
+   * ```ts
+   * await client.enqueue("reminder-7", {
+   *   type: "email",
+   *   payload: { to: "ada@example.com", template: "reminder" },
+   *   runAtMs: Date.now() + 86_400_000
+   * });
+   * ```
+   */
   async enqueue(
     id: string,
     options: Omit<CreateOptions, "state"> & { state?: string }
@@ -67,6 +120,28 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
     return await this.create(id, { ...options, state: options.state ?? "queued" });
   }
 
+  /**
+   * Makes many Flows in the state `queued`, as many as you like in one call.
+   *
+   * Flows without a partition are spread over the server's partitions and sent in several requests
+   * at
+   * once, which is the fast way to fill a queue. By default each Flow is decided on its own; see
+   * `independent`.
+   *
+   * @param items - The Flows: an id each, and what differs between them.
+   * @param options - What they have in common, such as the type.
+   * @returns One entry for each item, in the same order: the bytes `ok`, or `["error", message]`
+   *   for one that was refused. An empty list for no items.
+   * @throws {@link FlowBatchError} when a request failed after others had worked. Its
+   *   `completedItems` say what is stored.
+   *
+   * @example Fill a queue, and count the e-mails that were there already
+   * ```ts
+   * const results = await client.enqueueMany(emails, { type: "email" }) as unknown[];
+   * const refused = results.filter((result) => Array.isArray(result));
+   * console.log(`${results.length - refused.length} added, ${refused.length} refused`);
+   * ```
+   */
   async enqueueMany(items: CreateItem[], options: CreateManyOptions): Promise<unknown[] | unknown> {
     if (items.length === 0) return [];
 
@@ -171,6 +246,33 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
     }
   }
 
+  /**
+   * Makes many Flows of one type in one request.
+   *
+   * Without `independent` the whole batch is stored, or nothing. Use it for Flows that belong
+   * together,
+   * and {@link enqueueMany} to fill a queue.
+   *
+   * @param partitionKey - The partition of all of them. `undefined` when the items name their own,
+   *   or when the server should choose.
+   * @param items - The Flows: an id each, and what differs between them. Attributes and `stateMeta`
+   *   must be the same for all; put them into `options`.
+   * @param options - What they have in common, such as the type.
+   * @returns The bytes `OK`. With `independent: true` one entry for each item: the bytes `ok`, or
+   *   `["error", message]`. An empty list for no items.
+   * @throws {@link FlowAlreadyExistsError} when an id is taken and the batch is not independent.
+   *   Nothing is stored then.
+   * @throws {@link FlowBatchError} when an independent batch was sent in several requests and one
+   *   of them failed.
+   *
+   * @example The parcels of one order: all or none
+   * ```ts
+   * await client.createMany("customer-42", [
+   *   { id: "parcel-1", payload: { weight: 2 } },
+   *   { id: "parcel-2", payload: { weight: 5 } }
+   * ], { type: "parcel", state: "pack" });
+   * ```
+   */
   async createMany(
     partitionKey: string | undefined,
     items: CreateItem[],

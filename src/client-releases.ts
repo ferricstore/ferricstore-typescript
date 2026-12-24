@@ -8,11 +8,36 @@ import type { ClaimedItem, FlowRecord } from "./types.js";
 
 const MAX_REASON_BYTES = 64;
 
+/**
+ * The methods that hand claimed Flows back undone. Use them through {@link FerricStoreClient}.
+ *
+ * @example Give a job back
+ * ```ts
+ * await client.release(job.id, { ...job, reason: "shutdown" });
+ * ```
+ */
 export class FerricStoreReleaseClient extends FerricStoreFlowSupportClient {
   /**
-   * Hand a claimed Flow back with no attempt spent. It returns to the state it
-   * ran from, and nothing its old holder still sends is taken.
+   * Hands a claimed Flow back undone, without counting it as a failed attempt.
+   *
+   * Use it when the reason is the worker's and not the Flow's: the process stops, or this machine
+   * cannot
+   * do the work. The Flow returns to the state it was claimed from. For work that failed use
+   * {@link retry}.
+   * After 100 releases in a row (`maxReleases` in the type's policy) one counts as a failed
+   * attempt.
    * Needs ferricstore2 0.2.11 or newer.
+   *
+   * @param id - The Flow's id.
+   * @param options - The claim's tokens, and why.
+   * @returns The bytes `OK`, or the whole Flow with `returnRecord: true`.
+   * @throws {@link StaleLeaseError} when you no longer hold it. Then there is nothing to hand back.
+   *
+   * @example Leave a video to a worker with a graphics card
+   * ```ts
+   * const [video] = await client.claimJobs("video", { worker: "encoder-1", limit: 1 });
+   * if (video) await client.release(video.id, { ...video, reason: "needs a GPU" });
+   * ```
    */
   async release(id: string, options: ReleaseOptions): Promise<FlowRecord | Buffer | unknown> {
     assertReleaseReason(options.reason);
@@ -35,7 +60,26 @@ export class FerricStoreReleaseClient extends FerricStoreFlowSupportClient {
     return response;
   }
 
-  /** Hand claimed Flows back in one request. Needs ferricstore2 0.2.11 or newer. */
+  /**
+   * Hands several claimed Flows back undone, in one request.
+   *
+   * @param partitionKey - The partition of all of them, or `undefined` when the items name their
+   *   own.
+   * @param items - The claimed jobs.
+   * @param options - Why, and whether each is decided on its own.
+   * @returns The bytes `OK`, or a list with one entry for each item when `independent` is set. An
+   *   empty list for no items.
+   * @throws {@link StaleLeaseError} when one lease was lost and the batch is not independent. None
+   *   is handed back then.
+   * @throws {@link FlowBatchError} when an independent batch was sent in several requests and one
+   *   of them failed.
+   *
+   * @example Stop in the middle of a batch
+   * ```ts
+   * const jobs = await client.claimJobs("email", { worker: "mailer-1", limit: 100 });
+   * await client.releaseMany(undefined, jobs, { reason: "shutdown", independent: true });
+   * ```
+   */
   async releaseMany(
     partitionKey: string | undefined,
     items: ClaimedItem[],

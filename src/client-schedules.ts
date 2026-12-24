@@ -26,8 +26,41 @@ import {
   scheduleRecordResponse
 } from "./schedule-response.js";
 
-/** @internal Schedule management surface shared by the complete Flow client. */
+/**
+ * @internal
+ *
+ * The methods that make Flows at set times. Use them through {@link FerricStoreClient}.
+ *
+ * @example The next five schedules
+ * ```ts
+ * console.log(await client.scheduleList({ count: 5 }));
+ * ```
+ */
 export class FerricStoreScheduleClient extends FerricStoreClientCore {
+  /**
+   * Makes a schedule: the server then creates a Flow at the times you say, also when your programs
+   * are down.
+   *
+   * Use it in place of a cron job. A normal worker does the work, with retries and history as for
+   * every Flow.
+   *
+   * @param id - The schedule's name.
+   * @param options - When, and which Flow. Give one of `cron`, `everyMs`, `delayMs` and `atMs`.
+   * @returns The schedule, with `next_run_at_ms`.
+   * @throws {@link FlowAlreadyExistsError} when the name is taken and `overwrite` is not set.
+   * @throws {@link FerricStoreError} when the cron expression or the timezone is wrong.
+   *
+   * @example Every night at two, but never two backups at once
+   * ```ts
+   * await client.scheduleCreate("nightly-backup", {
+   *   cron: "0 2 * * *",
+   *   timezone: "Europe/Rome",
+   *   target: { type: "backup", payload: { kind: "full" } },
+   *   overlapPolicy: "skip",
+   *   overwrite: true
+   * });
+   * ```
+   */
   async scheduleCreate(id: string, options: ScheduleOptions): Promise<ScheduleRecord> {
     validateScheduleCreate(id, options);
     const args: CommandArgument[] = ["FLOW.SCHEDULE.CREATE", id];
@@ -52,6 +85,19 @@ export class FerricStoreScheduleClient extends FerricStoreClientCore {
     return scheduleRecordResponse(await this.commandArgs(args), "FLOW.SCHEDULE.CREATE");
   }
 
+  /**
+   * Reads one schedule.
+   *
+   * @param id - The schedule's name.
+   * @returns The schedule, or `null` when there is none. A deleted one can still be read, as
+   *   `cancelled`.
+   *
+   * @example When is the next backup?
+   * ```ts
+   * const schedule = await client.scheduleGet("nightly-backup");
+   * if (schedule?.next_run_at_ms) console.log(new Date(schedule.next_run_at_ms).toISOString());
+   * ```
+   */
   async scheduleGet(id: string): Promise<ScheduleRecord | null> {
     validateScheduleID(id);
     return optionalScheduleRecord(
@@ -60,6 +106,21 @@ export class FerricStoreScheduleClient extends FerricStoreClientCore {
     );
   }
 
+  /**
+   * Makes the schedule's Flow now, besides the planned ones.
+   *
+   * @param id - The schedule's name.
+   * @param options - Leave it out; its times are for tests.
+   * @returns Whether a Flow was made, its id, and the schedule.
+   * @throws {@link FlowNotFoundError} when there is no such schedule.
+   * @throws {@link FerricStoreError} when it is paused or has ended.
+   *
+   * @example A button "run now"
+   * ```ts
+   * const { fired, target_id } = await client.scheduleFire("nightly-backup");
+   * if (fired) console.log("started", target_id);
+   * ```
+   */
   async scheduleFire(id: string, options: ScheduleFireOptions = {}): Promise<ScheduleFireResult> {
     validateScheduleFire(id, options);
     const args: CommandArgument[] = ["FLOW.SCHEDULE.FIRE", id];
@@ -68,7 +129,24 @@ export class FerricStoreScheduleClient extends FerricStoreClientCore {
     return scheduleFireResponse(await this.commandArgs(args));
   }
 
-  async schedulePause(id: string, options: { nowMs?: number } = {}): Promise<ScheduleRecord> {
+  /**
+   * Stops a schedule until {@link scheduleResume}. Flows it has made are not touched.
+   *
+   * @param id - The schedule's name.
+   * @param options - A time to use, for tests.
+   * @returns The schedule, with `state` `paused`.
+   * @throws {@link FlowNotFoundError} when there is no such schedule.
+   * @throws {@link FerricStoreError} when it is not active, for example already paused.
+   *
+   * @example No backups during the move to a new disk
+   * ```ts
+   * await client.schedulePause("nightly-backup");
+   * ```
+   */
+  async schedulePause(id: string, options: {
+    /** A time to use in place of the current one, for tests. See {@link MutateOptions.nowMs}. */
+    nowMs?: number;
+  } = {}): Promise<ScheduleRecord> {
     validateScheduleStatus(id, options.nowMs);
     return scheduleRecordResponse(
       await this.scheduleStatusResponse("FLOW.SCHEDULE.PAUSE", id, options.nowMs),
@@ -76,7 +154,24 @@ export class FerricStoreScheduleClient extends FerricStoreClientCore {
     );
   }
 
-  async scheduleResume(id: string, options: { nowMs?: number } = {}): Promise<ScheduleRecord> {
+  /**
+   * Starts a paused schedule again, from its next time on.
+   *
+   * @param id - The schedule's name.
+   * @param options - A time to use, for tests.
+   * @returns The schedule, with `state` `active`.
+   * @throws {@link FlowNotFoundError} when there is no such schedule.
+   * @throws {@link FerricStoreError} when it is not paused.
+   *
+   * @example The new disk is ready
+   * ```ts
+   * await client.scheduleResume("nightly-backup");
+   * ```
+   */
+  async scheduleResume(id: string, options: {
+    /** A time to use in place of the current one, for tests. See {@link MutateOptions.nowMs}. */
+    nowMs?: number;
+  } = {}): Promise<ScheduleRecord> {
     validateScheduleStatus(id, options.nowMs);
     return scheduleRecordResponse(
       await this.scheduleStatusResponse("FLOW.SCHEDULE.RESUME", id, options.nowMs),
@@ -84,7 +179,22 @@ export class FerricStoreScheduleClient extends FerricStoreClientCore {
     );
   }
 
-  async scheduleDelete(id: string, options: { nowMs?: number } = {}): Promise<void> {
+  /**
+   * Ends a schedule for good. Flows it has made are not touched.
+   *
+   * @param id - The schedule's name.
+   * @param options - A time to use, for tests.
+   * @throws {@link FlowNotFoundError} when there is no such schedule.
+   *
+   * @example The report is no longer wanted
+   * ```ts
+   * await client.scheduleDelete("daily-report");
+   * ```
+   */
+  async scheduleDelete(id: string, options: {
+    /** A time to use in place of the current one, for tests. See {@link MutateOptions.nowMs}. */
+    nowMs?: number;
+  } = {}): Promise<void> {
     validateScheduleStatus(id, options.nowMs);
     const response = await this.scheduleStatusResponse("FLOW.SCHEDULE.DELETE", id, options.nowMs);
     if (!okLike(response)) {
@@ -92,6 +202,21 @@ export class FerricStoreScheduleClient extends FerricStoreClientCore {
     }
   }
 
+  /**
+   * Fires all schedules that are due, now and not at the server's next look.
+   *
+   * The server does this by itself, so you need it only in tests, or when its scheduler is switched
+   * off.
+   *
+   * @param options - How many at most.
+   * @returns How many Flows were made, how many times were skipped, and which schedules had errors.
+   *
+   * @example In a test: wait for nothing
+   * ```ts
+   * await client.scheduleCreate("test-report", { delayMs: 0, target: { type: "report" } });
+   * const { fired } = await client.scheduleFireDue();
+   * ```
+   */
   async scheduleFireDue(options: ScheduleFireDueOptions = {}): Promise<ScheduleFireDueResult> {
     validateScheduleFireDue(options);
     const args: CommandArgument[] = ["FLOW.SCHEDULE.FIRE_DUE"];
@@ -103,6 +228,20 @@ export class FerricStoreScheduleClient extends FerricStoreClientCore {
     return scheduleFireDueResponse(await this.commandArgs(args));
   }
 
+  /**
+   * Lists schedules, the next one due first.
+   *
+   * @param options - Filters, and how many at most. Only `active` ones by default; `state: "all"`
+   *   shows the rest too.
+   * @returns The schedules. An empty list when none match.
+   *
+   * @example What is planned, and what is paused?
+   * ```ts
+   * for (const schedule of await client.scheduleList({ state: "all" })) {
+   *   console.log(schedule.id, schedule.state, schedule.next_run_at_ms);
+   * }
+   * ```
+   */
   async scheduleList(options: ScheduleListOptions = {}): Promise<ScheduleRecord[]> {
     validateScheduleList(options);
     const args: CommandArgument[] = ["FLOW.SCHEDULE.LIST"];

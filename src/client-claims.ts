@@ -45,7 +45,47 @@ type ClaimHydrationOptions = Pick<
   "partitionKey" | "payload" | "payloadMaxBytes" | "valueMaxBytes" | "values"
 >;
 
+/**
+ * The methods that take work and keep it. Use them through {@link FerricStoreClient}.
+ *
+ * @example Take up to ten e-mails
+ * ```ts
+ * const jobs = await client.claimJobs("email", { worker: "mailer-1", limit: 10 });
+ * ```
+ */
 export class FerricStoreClaimClient extends FerricStoreMutationClient {
+  /**
+   * Takes Flows that are due, together with their payloads, and locks them for you for a while.
+   *
+   * This is how a worker gets work. A claimed Flow is in the state `running` and nobody else gets
+   * it until
+   * the lease runs out; finish it with {@link complete}, {@link retry} or {@link fail}, or move it
+   * on with
+   * {@link transition}. A Flow whose worker disappeared is given out again. {@link QueueWorker} and
+   * {@link WorkflowWorker} do all this for you.
+   *
+   * @param type - The kind of work, as given to {@link create}.
+   * @param options - Your name, how many to take, for how long, and from which states and
+   *   partitions.
+   * @returns The claimed Flows, those with a higher priority first. An empty list when nothing is
+   *   due.
+   * @throws {@link ClaimHydrationError} when Flows were claimed but reading one of them failed.
+   *   Hand its `claimed` ones back.
+   * @throws {@link FerricStoreError} when the type's policy limits how many may run at once and
+   *   that many do.
+   *
+   * @example Take one order, do the work, finish it
+   * ```ts
+   * for (const order of await client.claimDue("order", { worker: "worker-1", leaseMs: 60_000 })) {
+   *   console.log("shipping", order.id, order.payload);
+   *   await client.complete(order.id, {
+   *     leaseToken: order.leaseToken,
+   *     fencingToken: order.fencingToken,
+   *     partitionKey: order.partitionKey
+   *   });
+   * }
+   * ```
+   */
   async claimDue(type: string, options: ClaimDueOptions): Promise<(FlowRecord | ClaimedItem)[]> {
     const request = this.claimDueRequest(type, options);
     return await this.claimDueResponse(
@@ -154,6 +194,23 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
     return records;
   }
 
+  /**
+   * Takes Flows that are due, but brings only their ids and tokens. The fastest way to claim many.
+   *
+   * Use it when the id tells the worker what to do, or when you ask for the payload only sometimes.
+   * {@link claimDue} brings the whole Flow. The limit is 100 by default.
+   *
+   * @param type - The kind of work.
+   * @param options - As for {@link claimDue}. With `payload` or `values` the jobs carry those too.
+   * @returns The claimed jobs. An empty list when nothing is due.
+   *
+   * @example Take a batch and finish it in one request
+   * ```ts
+   * const jobs = await client.claimJobs("email", { worker: "mailer-1", limit: 100 });
+   * for (const job of jobs) await sendEmail(job.id, "Your parcel is on its way");
+   * await client.completeJobs(jobs);
+   * ```
+   */
   async claimJobs(type: string, options: Omit<ClaimDueOptions, "jobOnly">): Promise<ClaimedItem[]> {
     const requestedState = options.state;
     const includeState = options.includeState ?? requestedState == null;
@@ -171,6 +228,23 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
     return jobs;
   }
 
+  /**
+   * Takes over Flows whose worker let the lease run out, and nothing else.
+   *
+   * A normal claim already does this with a part of its limit, so you need it only for a separate
+   * clean-up
+   * worker, or to empty a backlog after a crash.
+   *
+   * @param type - The kind of work.
+   * @param options - Your name, how many to take, and for how long.
+   * @returns The Flows you now hold. An empty list when none was abandoned.
+   *
+   * @example Take over after a crash
+   * ```ts
+   * const abandoned = await client.reclaim("video", { worker: "encoder-2", limit: 10 });
+   * console.log(`took over ${abandoned.length} videos`);
+   * ```
+   */
   async reclaim(type: string, options: ReclaimOptions): Promise<(FlowRecord | ClaimedItem)[]> {
     const captured = snapshotClaimOptions(options);
     if (captured.state != null && captured.state !== "running") {
@@ -219,14 +293,62 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
     return claimed;
   }
 
+  /**
+   * Keeps a claimed Flow for longer, and answers only whether that worked.
+   *
+   * Call it before the lease runs out, for work that takes longer than expected. The workers of
+   * this SDK
+   * renew by themselves.
+   *
+   * @param id - The Flow's id.
+   * @param options - The claim's tokens and the new time, with `returnOkOnSuccess: true`.
+   * @returns `true` when you hold it for the new time.
+   * @throws {@link StaleLeaseError} when the lease had already run out and another worker has the
+   *   Flow, or when it was cancelled. Stop working on it.
+   *
+   * @example Renew while a long upload runs
+   * ```ts
+   * await client.extendLease(job.id, { ...job, leaseMs: 60_000, returnOkOnSuccess: true });
+   * ```
+   */
   async extendLease(
     id: string,
     options: ExtendLeaseOptions & { readonly returnOkOnSuccess: true }
   ): Promise<boolean>;
+  /**
+   * Keeps a claimed Flow for longer, and returns the whole Flow.
+   *
+   * @param id - The Flow's id.
+   * @param options - The claim's tokens and the new time.
+   * @returns The Flow. Its tokens are the ones you have.
+   * @throws {@link StaleLeaseError} when you no longer hold it. Stop working on it.
+   *
+   * @example Keep the job for one more minute, counted from now
+   * ```ts
+   * const order = await client.extendLease(job.id, { ...job, leaseMs: 60_000 });
+   * console.log(order.state); // "running"
+   * ```
+   */
   async extendLease(
     id: string,
     options: ExtendLeaseOptions & { readonly returnOkOnSuccess?: false }
   ): Promise<FlowRecord>;
+  /**
+   * Keeps a claimed Flow for longer; what it returns depends on `returnOkOnSuccess`.
+   *
+   * This form is for options that are put together at run time.
+   *
+   * @param id - The Flow's id.
+   * @param options - The claim's tokens and the new time.
+   * @returns `true` with `returnOkOnSuccess: true`, else the whole Flow.
+   * @throws {@link StaleLeaseError} when you no longer hold it. Stop working on it.
+   *
+   * @example Options from elsewhere
+   * ```ts
+   * const options: ExtendLeaseOptions = { ...job, leaseMs: 60_000 };
+   * await client.extendLease(job.id, options);
+   * ```
+   */
   async extendLease(id: string, options: ExtendLeaseOptions): Promise<FlowRecord | boolean>;
   async extendLease(id: string, options: ExtendLeaseOptions): Promise<FlowRecord | boolean> {
     const partitionKey = options.partitionKey;
@@ -292,9 +414,30 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
   }
 
   /**
-   * Complete leased jobs and claim replacements through one ordered pipeline
-   * when both commands can use the same route. Item errors are returned beside
-   * any newly leased jobs so callers cannot accidentally discard those leases.
+   * Finishes one batch and claims the next in one go, which saves a busy worker a round trip.
+   *
+   * Failures are not thrown but returned beside the newly claimed jobs, because you hold the leases
+   * of those jobs either way.
+   *
+   * @param jobs - The jobs that are done.
+   * @param type - The kind of work to claim.
+   * @param claimOptions - As for {@link claimJobs}: your name, how many, for how long.
+   * @param completeOptions - What to store with the finished jobs. Each is finished on its own
+   *   unless `independent: false`.
+   * @returns The answers of both halves. Look at `completionError` and `claimError`.
+   * @throws {@link TypeError} for options that could not be sent. Nothing has happened then.
+   *
+   * @example The loop of a fast mailer
+   * ```ts
+   * let jobs = await client.claimJobs("email", { worker: "mailer-1", limit: 100 });
+   * while (jobs.length > 0) {
+   *   for (const job of jobs) await sendEmail(job.id, "Your parcel is on its way");
+   *   const next = await client.completeJobsAndClaimJobs(jobs, "email", { worker: "mailer-1", limit: 100, jobOnly: true });
+   *   if (next.completionError) console.error(next.completionError);
+   *   if (next.claimError) throw next.claimError;
+   *   jobs = next.claimed as ClaimedItem[];
+   * }
+   * ```
    */
   async completeJobsAndClaimJobs(
     jobs: ClaimedItem[],
@@ -423,6 +566,21 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
     }
   }
 
+  /**
+   * The same as {@link completeJobsAndClaimJobs}, under another name.
+   *
+   * @param jobs - The Flows that are done.
+   * @param type - The kind of work to claim.
+   * @param claimOptions - Your name, how many to take, and for how long.
+   * @param completeOptions - What to store with the finished Flows.
+   * @returns The answers of both halves. Look at `completionError` and `claimError`.
+   *
+   * @example Finish one order and take the next
+   * ```ts
+   * const next = await client.completeFlowsAndClaimFlows([job], "order", { worker: "worker-1", limit: 1 });
+   * console.log(next.claimed.map((order) => order.id));
+   * ```
+   */
   async completeFlowsAndClaimFlows(
     jobs: ClaimedItem[],
     type: string,

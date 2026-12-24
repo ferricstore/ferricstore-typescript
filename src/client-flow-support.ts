@@ -44,14 +44,59 @@ import {
   type FlowPolicySnapshot
 } from "./flow-policy.js";
 
-/** @internal Read, policy, and shared Flow helpers kept off the primary implementation module. */
+/**
+ * @internal
+ *
+ * The methods that read Flows, go back in time, start children and set policies. Use them through
+ * {@link FerricStoreClient}.
+ *
+ * @example Look at a Flow
+ * ```ts
+ * const order = await client.get("order-1001");
+ * ```
+ */
 export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
+  /**
+   * Puts a finished or waiting Flow back to an earlier point of its history, to do it again from
+   * there.
+   *
+   * Use it after you have fixed the reason for a failure. The state and the values are those of
+   * that event.
+   * Not possible while a worker holds the Flow, and not for parents and children.
+   *
+   * @param id - The Flow's id.
+   * @param options - The event to go back to. `toEvent` is required by the server, although the
+   *   type allows leaving it out.
+   * @returns The bytes `OK`, or the whole Flow with `returnRecord: true`.
+   * @throws {@link FlowNotFoundError} when there is no such Flow or no such event.
+   * @throws {@link FlowWrongStateError} when it is not in `expectState`.
+   * @throws {@link FerricStoreError} when it is held, or belongs to a family of Flows.
+   *
+   * @example Repeat a failed order from the step before the failure
+   * ```ts
+   * const events = await client.history("order-1001") as [Buffer, { event: Buffer }][];
+   * const created = events.find(([, fields]) => String(fields.event) === "created");
+   * if (created) {
+   *   await client.rewind("order-1001", {
+   *     toEvent: String(created[0]),
+   *     expectState: "failed",
+   *     reason: "address corrected"
+   *   });
+   * }
+   * ```
+   */
   async rewind(id: string, options: {
+    /** The Flow's partition, when it was made with one. */
     partitionKey?: string;
+    /** The id of the event to go back to, from {@link history}, such as `1770000000000-3`. */
     toEvent?: string;
+    /** Go back only if the Flow is in this state now, such as `failed`. Not checked by default. */
     expectState?: string;
+    /** Why. Kept in the history. */
     reason?: unknown;
+    /** A time to use in place of the current one, for tests. See {@link MutateOptions.nowMs}. */
     nowMs?: number;
+    /** `true` reads the Flow back and returns it, for one more request. */
     returnRecord?: boolean;
   } = {}): Promise<FlowRecord | Buffer | unknown> {
     const partitionKey = options.partitionKey;
@@ -69,32 +114,108 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
   }
 
   /**
-   * Copies Flow `id` as it stood at history event `toEvent` into `count` isolated runs of fork
-   * group `group`'s `arm` (server 0.12.25+). The source is not changed. Claim the forks with
-   * `claimDue(type, { forkGroup, forkArm, ... })`; live claims of `type` never see them.
+   * Copies a Flow as it stood at some event into new, separate runs, to try another way.
+   *
+   * The Flow itself does not change. Workers find the copies only when they claim with the same
+   * `forkGroup` and `forkArm`, so real work and experiments do not mix. Copies are kept for 7 days
+   * by
+   * default. Needs server 0.12.25 or newer.
+   *
+   * @param id - The Flow to copy.
+   * @param options - The event to start from, the experiment's name, the variant's name, and how
+   *   many copies.
+   * @returns The ids of the copies, in {@link FlowForkResult.ids}, and what they were made from.
+   * @throws {@link FlowNotFoundError} when there is no such Flow or no such event.
+   *
+   * @example Try a new prompt on a finished summary, five times
+   * ```ts
+   * const events = await client.history("summary-7") as [Buffer, unknown][];
+   * const { ids } = await client.fork("summary-7", {
+   *   toEvent: String(events[0]?.[0]),
+   *   group: "shorter-prompt",
+   *   arm: "prompt-b",
+   *   count: 5
+   * });
+   * console.log(ids);
+   * ```
    */
   async fork(id: string, options: FlowForkOptions): Promise<FlowForkResult> {
     return flowForkResult(await this.commandArgs(flowForkArgs(id, options)));
   }
 
-  /** A fork group's runs by arm: each arm's type, counts by state and runs. */
+  /**
+   * Shows how the copies of one experiment are doing.
+   *
+   * @param group - The name given to {@link fork}.
+   * @returns Each arm with its type, how many copies are in which state, and the copies themselves.
+   *   No arms when there is no such group.
+   *
+   * @example Compare two prompts
+   * ```ts
+   * const { arms } = await client.forkGet("shorter-prompt");
+   * for (const [arm, { counts }] of Object.entries(arms)) console.log(arm, counts);
+   * ```
+   */
   async forkGet(group: string): Promise<FlowForkGroup> {
     return flowForkGroup(await this.commandArgs(["FLOW.FORK.GET", group]));
   }
 
-  /** Cancels every run of fork group `group` that is not terminal. */
-  async forkCancel(group: string, options: { reason?: string } = {}): Promise<FlowForkCancelResult> {
+  /**
+   * Calls off all copies of one experiment that have not ended yet.
+   *
+   * @param group - The name given to {@link fork}.
+   * @param options - Why.
+   * @returns The copies that were cancelled.
+   *
+   * @example Stop an experiment that costs too much
+   * ```ts
+   * await client.forkCancel("shorter-prompt", { reason: "over budget" });
+   * ```
+   */
+  async forkCancel(group: string, options: {
+    /** Why. Kept in the history of each copy. */
+    reason?: string;
+  } = {}): Promise<FlowForkCancelResult> {
     const args: CommandArgument[] = ["FLOW.FORK.CANCEL", group];
     append(args, "REASON", options.reason);
     return flowForkCancelResult(await this.commandArgs(args));
   }
 
+  /**
+   * Reads one Flow: where it is, who holds it, and what was stored with it.
+   *
+   * The payload, result and error themselves are not sent unless you ask.
+   *
+   * @typeParam TPayload - The payload's type after decoding. It is not checked.
+   * @param id - The Flow's id.
+   * @param options - The partition, and what to bring along.
+   * @returns The Flow, or `undefined` when there is none with that id in that partition.
+   *
+   * @example Show a customer where the order is
+   * ```ts
+   * const order = await client.get<{ sku: string }>("order-1001", { payload: true });
+   * if (!order) console.log("no such order");
+   * else console.log(order.runState ?? order.state, order.payload?.sku, order.result);
+   * ```
+   */
   async get<TPayload = unknown>(id: string, options: {
+    /** The Flow's partition. A Flow made with one is not found without it. */
     partitionKey?: string;
+    /** The same as `payload: true`. */
     full?: boolean;
+    /**
+     * `true` also brings the payload, and the result or error of a Flow that has ended. `false` by
+     * default.
+     */
     payload?: boolean;
+    /**
+     * Leave out a payload, result or error larger than this and say its size, in bytes. 65,536 by
+     * default, which is also the most. Read larger ones with {@link valueMGet}.
+     */
     payloadMaxBytes?: number;
+    /** The named values to bring along, by name. None by default. */
     values?: readonly string[];
+    /** Leave out a named value larger than this, in bytes. */
     valueMaxBytes?: number;
   } = {}): Promise<FlowRecord<TPayload> | undefined> {
     const args: CommandArgument[] = ["FLOW.GET", id];
@@ -109,18 +230,43 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     return flowRecordFromResp<TPayload>(response, this.codec);
   }
 
+  /**
+   * Counts the Flows of a type that are waiting, running and finished.
+   *
+   * It sees only Flows that were made without a partition. For the others use {@link stats}.
+   *
+   * @param type - The kind of work.
+   * @returns The numbers as `queued`, `running`, `completed`, `failed`, `cancelled` and `inflight`.
+   *
+   * @example Is the queue growing?
+   * ```ts
+   * const { queued, running } = await client.info("email");
+   * console.log(`${queued} waiting, ${running} at work`);
+   * ```
+   */
   async info(type: string): Promise<Record<string, unknown>> {
     return parseKvResponse(await this.command("FLOW.INFO", type));
   }
 
   /**
-   * Reads audit history events for Flow `id` via `FLOW.HISTORY` (supported on
-   * FerricStore servers and embedded `ferricstore2` nodes).
+   * Reads what happened to a Flow: every claim, step, retry and signal, with times and workers.
    *
-   * Supports event-ID, timestamp, version, event-kind, and worker filters as
-   * well as reverse order (`rev`) and value/payload hydration. Prefer this
-   * method (or FQL1 `FROM events` via `query()`) over the deprecated legacy
-   * `flowHistory()` helper.
+   * Use it to find out why something took long or failed. Queries with `FROM events` in
+   * {@link query} read
+   * the same events.
+   *
+   * @param id - The Flow's id.
+   * @param options - Which events, how many, and in which order.
+   * @returns One `[event id, fields]` pair for each event, the oldest first. Ids and texts are
+   *   bytes; use `String(value)`. Over HTTP the fields are a `Map` with bytes as keys, over a
+   *   native connection a plain object. An empty list when there is no such Flow.
+   *
+   * @example Print the story of an order
+   * ```ts
+   * for (const [id, fields] of await client.history("order-1001") as [Buffer, Record<string, unknown>][]) {
+   *   console.log(String(id), String(fields.event), String(fields.worker ?? ""));
+   * }
+   * ```
    */
   async history(id: string, options: HistoryOptions = {}): Promise<unknown[]> {
     const args: CommandArgument[] = ["FLOW.HISTORY", id];
@@ -142,21 +288,92 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     return arrayResponse(await this.commandArgs(args));
   }
 
+   /**
+    * Starts smaller Flows for a claimed parent, and lets the parent wait until they are done.
+    *
+    * Use it to split work over many workers. The parent goes to `waitState`, which no worker
+    * claims, so
+    * nobody is kept busy; when the children are done the server moves it to `success` or `failure`,
+    * and a
+    * worker of that state reads {@link childResults}. In a workflow handler return
+    * {@link waitForChildren} instead.
+    *
+    * @param parentId - The parent's id. You hold it.
+    * @param children - The Flows to start, up to 100,000. An id and a type each.
+    * @param options - The parent's partition and tokens, and what to wait for. The server requires
+    *   `partitionKey`, `fencingToken`, `success`, `failure` and, unless `wait` is `"none"`,
+    *   `waitState`.
+    * @returns The server's answer, the bytes `OK`. Spawning the same group with the same children
+    *   again is answered the same and starts nothing.
+    * @throws {@link FlowAlreadyExistsError} when a child's id is taken.
+    * @throws {@link StaleLeaseError} when you no longer hold the parent.
+    * @throws {@link FerricStoreError} when the group exists with other children, or a required
+    *   option is missing.
+    *
+    * @example Encode a film in three sizes, then join the results
+    * ```ts
+    * await client.spawnChildren(film.id, ["480p", "720p", "1080p"].map((size) => (
+    *   { id: `${film.id}:${size}`, type: "encode", payload: { size } }
+    * )), {
+    *   ...film,
+    *   fromState: "running",
+    *   waitState: "waiting-for-sizes",
+    *   success: "publish",
+    *   failure: "clean-up"
+    * });
+    * ```
+    */
    async spawnChildren(parentId: string, children: ChildSpec[], options: {
+    /**
+     * A name for this group of children, up to 128 bytes. `"default"` by default; give one when a
+     * parent starts several groups.
+     */
     groupId?: string;
+    /**
+     * The parent's partition. Required by the server, also when it chose the partition: take it
+     * from the claimed job. The children go there too, unless they name their own.
+     */
     partitionKey?: string;
+    /** The parent's lease token, when a worker holds it. */
     leaseToken?: Buffer;
+    /** The parent's fencing token. Required by the server. */
     fencingToken?: FencingToken;
+    /**
+     * `"all"`, the default: wait until every child has ended. `"any"`: until one has completed.
+     * `"none"`: do not wait.
+     */
     wait?: string;
+    /** The state the parent waits in. Choose one that no worker claims. */
     waitState?: string;
+    /** The state the parent goes to when it need not wait any longer. */
     success?: string;
+    /** The state it goes to when a child fails and that counts. */
     failure?: string;
+    /**
+     * Only if the parent is in this state: `running` when a worker holds it. Not checked by
+     * default.
+     */
     fromState?: string;
+    /** A time to use in place of the current one, for tests. See {@link MutateOptions.nowMs}. */
     nowMs?: number;
+    /**
+     * `"fail_parent"`, the default: one failed child sends the parent to `failure`. `"ignore"`: a
+     * failed child counts as ended.
+     */
     onChildFailed?: string;
+    /**
+     * What happens when the parent ends first. `"cancel_children"`, the default, or
+     * `"abandon_children"`, which lets them go on.
+     */
     onParentClosed?: string;
+    /** Give up on each child this long after it was made, in milliseconds, or `"infinity"`. */
     maxActiveMs?: MaxActiveMs;
+    /** Named values to give to every child, each encoded by the codec. */
     values?: Record<string, unknown>;
+    /**
+     * Named values for every child that point at bytes already stored. Store a large input once and
+     * share it this way.
+     */
     valueRefs?: Record<string, string>;
   } = {}): Promise<unknown> {
     if (children.length === 0) throw new TypeError("spawnChildren children must be non-empty");
@@ -216,6 +433,27 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     return await this.commandArgs(args);
   }
 
+  /**
+   * Sets the rules for a type: retries, one-at-a-time states, limits and how long Flows are kept.
+   *
+   * Call it when your program starts; it is safe to repeat. By default only what you name is
+   * changed.
+   * Rules hold for Flows that are already there too, except where the option says otherwise.
+   *
+   * @param type - The kind of work.
+   * @param options - The rules.
+   * @returns The whole policy after the change, with its new `generation`.
+   * @throws {@link StalePolicyGenerationError} when `expectedGeneration` is given and somebody
+   *   changed the policy since. Read it again.
+   * @throws {@link TypeError} for options that do not go together, such as `mode` without `state`.
+   *
+   * @example Five patient retries, then hand the order to a person
+   * ```ts
+   * await client.installPolicy("order", {
+   *   retry: { maxRetries: 5, backoff: "exponential", baseMs: 2_000, maxMs: 60_000, exhaustedTo: "needs-help" }
+   * });
+   * ```
+   */
   async installPolicy(type: string, options: FlowPolicyOptions = {}): Promise<FlowPolicySnapshot> {
     const args: CommandArgument[] = ["FLOW.POLICY.SET", type];
     const expectedGeneration = Object.hasOwn(options, "expectedGeneration")
@@ -249,16 +487,55 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     return flowPolicySnapshotFromResp(await this.commandArgs(args));
   }
 
-  async policyGet(type: string, options: { state?: string } = {}): Promise<FlowPolicySnapshot> {
+  /**
+   * Reads the rules of a type.
+   *
+   * @param type - The kind of work.
+   * @param options - One state, or the whole type.
+   * @returns The policy. For a type without one: the server's defaults, with `generation` 0.
+   *
+   * @example How often is a payment tried?
+   * ```ts
+   * const policy = await client.policyGet("payment", { state: "charge" });
+   * console.log(policy.generation, policy.retry);
+   * ```
+   */
+  async policyGet(type: string, options: {
+    /** Only what holds in this state. The whole policy by default. */
+    state?: string;
+  } = {}): Promise<FlowPolicySnapshot> {
     const args: CommandArgument[] = ["FLOW.POLICY.GET", type];
     append(args, "STATE", options.state);
     return flowPolicySnapshotFromResp(await this.commandArgs(args));
   }
 
+  /**
+   * Removes Flows whose retention is over, now and not at the server's next round.
+   *
+   * The server does this by itself. Call it in tests, or to free space at once. It removes at most
+   * 100 at a time.
+   *
+   * @returns The numbers of what was removed, as `flows`, `history` and `values`. `more?` is true
+   *   when there is more to do.
+   *
+   * @example Remove everything that is due for removal
+   * ```ts
+   * let round = await client.retentionCleanup();
+   * while (round["more?"] === true) round = await client.retentionCleanup();
+   * ```
+   */
   async retentionCleanup(): Promise<Record<string, unknown>> {
     return parseKvResponse(await this.command("FLOW.RETENTION_CLEANUP"));
   }
 
+  /**
+   * Sends a write that makes Flows, and repeats it while the server is overloaded. For the SDK's
+   * own use.
+   *
+   * @param args - The command and its arguments.
+   * @returns The server's answer.
+   * @throws {@link OverloadedError} when all repeats were refused.
+   */
   protected async executeProducerWrite(args: CommandArgument[]): Promise<unknown> {
     return await executeProducerWriteWithBackpressure(
       async () => await this.commandArgs(args),
@@ -267,6 +544,16 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     );
   }
 
+  /**
+   * Turns an answer into a Flow, and reads the Flow when the answer is only `OK`. For the SDK's own
+   * use.
+   *
+   * @param response - The server's answer.
+   * @param id - The Flow's id.
+   * @param partitionKey - Its partition, when it was made with one.
+   * @returns The Flow.
+   * @throws {@link FerricStoreError} when it is gone.
+   */
   protected async recordOrGet(response: unknown, id: string, partitionKey: string | undefined): Promise<FlowRecord> {
     if (isRecordLike(response)) {
       return flowRecordFromResp(response, this.codec);
@@ -278,6 +565,13 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     return record;
   }
 
+  /**
+   * Turns a list of Flows in an answer into records, and leaves any other answer alone. For the
+   * SDK's own use.
+   *
+   * @param value - The server's answer.
+   * @returns The records, or the answer itself.
+   */
   protected recordsOrResponse(value: unknown): unknown[] | unknown {
     if (Array.isArray(value) && value.every(isRecordLike)) {
       return this.records(value);
@@ -285,12 +579,29 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     return value;
   }
 
+  /**
+   * Makes the error for a batch that is too large to be stored as a whole. For the SDK's own use.
+   *
+   * @param operation - The method's name, for the message.
+   * @returns The error. It is not thrown here.
+   */
   protected flowManyLimitError(operation: string): Error {
     return new Error(
       `${operation} accepts at most ${this.flowManyBatchLimit.toLocaleString("en-US")} items unless independent=true allows safe chunking`
     );
   }
 
+  /**
+   * Sends a large independent batch in several requests. For the SDK's own use.
+   *
+   * @typeParam T - The items' type.
+   * @param operation - The method's name, for error messages.
+   * @param items - All items.
+   * @param capture - Copies one item, so that later changes by the caller do not matter.
+   * @param execute - Sends one part.
+   * @returns One entry for each item, in order.
+   * @throws {@link FlowBatchError} when a part failed; the parts before it are done.
+   */
   protected async executeIndependentManyChunks<T>(
     operation: string,
     items: readonly T[],
@@ -315,6 +626,13 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     return results;
   }
 
+  /**
+   * Adds the chosen partitions to a command. For the SDK's own use.
+   *
+   * @param args - The command to extend.
+   * @param options - One partition or several, not both.
+   * @throws An `Error` when both are given.
+   */
   protected appendPartitionOptions(
     args: CommandArgument[],
     options: { partitionKey?: string; partitionKeys?: string[] }
