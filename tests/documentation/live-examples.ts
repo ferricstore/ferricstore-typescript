@@ -22,7 +22,7 @@ const nodeRequire = createRequire(import.meta.url);
  */
 export async function runExample(example: DocumentationExample): Promise<void> {
   await withNode({}, async (url, dataDir) => {
-    const client = await FerricStoreClient.fromUrl(url, { codec: new JsonCodec() });
+    const client = withLoudBatches(await FerricStoreClient.fromUrl(url, { codec: new JsonCodec() }));
     const workflows: sdk.Workflow[] = [];
     try {
       await run(example, {
@@ -111,6 +111,38 @@ function connecting(client: Client): typeof FerricStoreClient {
     fromUrl: async (_url: string, options?: { codec?: sdk.Codec }) => await connect(options),
     fromUrls: async (_urls: readonly string[], options?: { codec?: sdk.Codec }) => await connect(options)
   });
+}
+
+/**
+ * A batch that decides each item on its own answers a refusal as an entry and throws nothing, and so
+ * do the calls with two halves. An example that gets one is wrong, so here it throws.
+ */
+function withLoudBatches(client: Client): Client {
+  const names = [
+    "cancelMany", "completeMany", "createMany", "enqueueMany", "failMany", "releaseMany", "retryMany", "transitionMany"
+  ] as const;
+  for (const name of names) {
+    const send = client[name].bind(client) as (...values: unknown[]) => Promise<unknown>;
+    const value = async (...values: unknown[]): Promise<unknown> => {
+      const answer = await send(...values);
+      for (const entry of Array.isArray(answer) ? answer as unknown[] : []) {
+        if (Array.isArray(entry) && String(entry[0]) === "error") throw new Error(`${name}: ${String(entry[1])}`);
+      }
+      return answer;
+    };
+    Object.defineProperty(client, name, { value });
+  }
+  for (const name of ["completeFlowsAndClaimFlows", "completeJobsAndClaimJobs"] as const) {
+    const send = client[name].bind(client) as (...values: unknown[]) => Promise<{ claimError?: unknown; completionError?: unknown }>;
+    const value = async (...values: unknown[]): Promise<unknown> => {
+      const answer = await send(...values);
+      const error = answer.completionError ?? answer.claimError;
+      if (error != null) throw new Error(name, { cause: error });
+      return answer;
+    };
+    Object.defineProperty(client, name, { value });
+  }
+  return client;
 }
 
 /** A workflow client whose workers do not hide errors, and that remembers its workflows. */
