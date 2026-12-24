@@ -10,5 +10,19 @@
   "disableGit": true,
   "sourceLinkTemplate": "https://github.com/ferricstore/ferricstore-typescript/blob/main/src/{path}#L{line}",
   "hideGenerator": true,
+  "validation": {
+    "invalidLink": true,
+    "notDocumented": true,
+    "notExported": true
+  },
+  "requiredToBeDocumented": [
+    "Module", "Variable", "Function", "Class", "Constructor", "Interface", "TypeAlias",
+    "Enum", "EnumMember", "Property", "Method", "Accessor"
+  ],
+  "treatValidationWarningsAsErrors": true,
+  "intentionallyNotExported": ["src/outcomes.ts:Outcome", "src/internal.ts:Command", "src/internal.ts:CommandArgument"],
+  "externalSymbolLinkMappings": {
+    "@langchain/langgraph-checkpoint": { "DeltaChannelHistory": "#" }
+  },
   "plugin": []
 }
