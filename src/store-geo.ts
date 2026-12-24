@@ -46,7 +46,7 @@ export class GeoStore {
    * @param members - At least one place, each with longitude, latitude and a name.
    * @param options - Add only, or move only; see {@link GeoAddOptions}. Left out: both.
    * @returns How many places are new; with `ch`, new and moved ones.
-   * @throws TypeError when the array is empty or a place misses a field.
+   * @throws `TypeError` when the array is empty or a place misses a field.
    * @throws {@link FerricStoreError} when a position is outside the valid range.
    *
    * @example Update where a courier is
@@ -98,7 +98,7 @@ export class GeoStore {
    * @param members - At least one place.
    * @returns One `[longitude, latitude]` pair per place, as text and in the same order, with `null`
    *   for a place that is not in the set.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Show the couriers of one shift
    * ```ts
@@ -165,7 +165,7 @@ export class GeoStore {
    * @param members - At least one place.
    * @returns One text of 11 characters per place, in the same order, with `null` for a place that
    *   is not in the set.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -194,7 +194,7 @@ export class GeoStore {
    * @param args - The arguments, in that order. At least one.
    * @returns The places. With a `WITH…` word, one array per place: the place first, then the
    *   distance, hash and coordinates asked for, as text.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    * @throws {@link FerricStoreError} when the words are not a valid search.
    *
    * @example The five nearest shops with their distance
@@ -225,7 +225,7 @@ export class GeoStore {
    * @param args - The arguments of {@link GeoStore.geosearch}. Add `"STOREDIST"` to save the
    *   distance as the score.
    * @returns How many places were saved.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Save the shops of a region
    * ```ts

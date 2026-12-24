@@ -87,7 +87,7 @@ export class KeyValueStore {
    * @returns `"OK"` or `true` when written, `false` or `null` when an `nx` or `xx` condition did
    *   not hold; test it as true or false. With `get`, the old decoded value, or `null` when there
    *   was none.
-   * @throws TypeError when `nx` and `xx`, or two expiry options, are given together.
+   * @throws `TypeError` when `nx` and `xx`, or two expiry options, are given together.
    *
    * @example Send a reminder e-mail once a day, however many servers try
    * ```ts
@@ -108,7 +108,7 @@ export class KeyValueStore {
    * @param keys - At least one key. The keys may live on different shards; the client then asks
    *   each shard, so the whole call is not atomic.
    * @returns How many of the keys existed.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Sign a user out on every device
    * ```ts
@@ -141,7 +141,7 @@ export class KeyValueStore {
    *
    * @param keys - At least one key. A key named twice counts twice.
    * @returns The number of keys that exist, from 0 to `keys.length`.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Check that every part of an upload arrived
    * ```ts
@@ -177,7 +177,7 @@ export class KeyValueStore {
    * @param keys - At least one key. They may live on different shards; the client then asks each
    *   shard, so the values are not one snapshot.
    * @returns One item per key, in the same order, with `null` for a key that does not exist.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Load the products of a shopping cart
    * ```ts
@@ -205,7 +205,7 @@ export class KeyValueStore {
    *
    * @param entries - Keys and values, as an object or as pairs. At least one.
    * @returns `true` when written.
-   * @throws TypeError when the keys do not share a shard, or there are none. Nothing is written.
+   * @throws `TypeError` when the keys do not share a shard, or there are none. Nothing is written.
    *
    * @example Change a user's e-mail and mark it unverified together
    * ```ts
@@ -229,7 +229,7 @@ export class KeyValueStore {
    * @param entries - Keys and values, as an object or as pairs. At least one.
    * @returns `true` when all were written, `false` when at least one key existed and nothing
    *   changed.
-   * @throws TypeError when the keys do not share a shard, or there are none.
+   * @throws `TypeError` when the keys do not share a shard, or there are none.
    *
    * @example Reserve a seat with its price, or not at all
    * ```ts
@@ -419,7 +419,7 @@ export class KeyValueStore {
    * @param options - The new expiry, or `persist: true` to remove it. Left out: the expiry stays,
    *   and this is a `get`.
    * @returns The value, or `null` when the key does not exist.
-   * @throws TypeError when more than one expiry option is given.
+   * @throws `TypeError` when more than one expiry option is given.
    *
    * @example Keep a session alive while it is used
    * ```ts
@@ -717,7 +717,7 @@ export class KeyValueStore {
    * @param keys - At least one key. Keys on different shards are deleted shard by shard, not
    *   atomically.
    * @returns How many of the keys existed.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Remove the parts of a finished upload
    * ```ts
@@ -959,7 +959,7 @@ export class KeyValueStore {
    * @param key - The key.
    * @returns A usage counter that also falls with time. Compare it between keys; the number means
    *   nothing alone.
-   * @throws TypeError when the key does not exist. Check with {@link KeyValueStore.exists} first.
+   * @throws `TypeError` when the key does not exist. Check with {@link KeyValueStore.exists} first.
    *
    * @example Compare two cached pages
    * ```ts
@@ -977,7 +977,7 @@ export class KeyValueStore {
    * @param key - The key.
    * @returns The idle time in seconds. It is estimated from the usage counter, not measured
    *   exactly.
-   * @throws TypeError when the key does not exist. Check with {@link KeyValueStore.exists} first.
+   * @throws `TypeError` when the key does not exist. Check with {@link KeyValueStore.exists} first.
    *
    * @example Find an export nobody reads
    * ```ts
@@ -995,7 +995,7 @@ export class KeyValueStore {
    *
    * @param key - The key.
    * @returns Always 1 on FerricStore.
-   * @throws TypeError when the key does not exist. Check with {@link KeyValueStore.exists} first.
+   * @throws `TypeError` when the key does not exist. Check with {@link KeyValueStore.exists} first.
    *
    * @example Satisfy a monitoring tool
    * ```ts

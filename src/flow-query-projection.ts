@@ -25,7 +25,7 @@ const FIELD_BRAND = Symbol("FerricStoreFlowProjectionField");
 export type FlowProjectionShape = "record" | "records";
 
 /**
- * A field of a Flow that a query can return. Take it from {@link FlowProjection.run}.
+ * A field of a Flow that a query can return. Take it from `run` of {@link FlowProjection}.
  *
  * @example Two fields
  * ```ts
@@ -45,7 +45,8 @@ export interface FlowRunProjectionField {
 }
 
 /**
- * A field of a history event that a query can return. Take it from {@link FlowProjection.event}.
+ * A field of a history event that a query can return. Take it from `event` of
+ * {@link FlowProjection}.
  *
  * @example Two fields
  * ```ts
@@ -126,7 +127,7 @@ const run = Object.freeze({
    *
    * @param name - The attribute's name, up to 64 bytes.
    * @returns The field for {@link projectFlowQuery}.
-   * @throws {@link TypeError} when the name is empty, too long or begins with `__`.
+   * @throws `TypeError` when the name is empty, too long or begins with `__`.
    *
    * @example The region of an order
    * ```ts
@@ -142,7 +143,7 @@ const run = Object.freeze({
    * @param state - The state's name.
    * @param name - The fact's name, up to 64 bytes.
    * @returns The field for {@link projectFlowQuery}.
-   * @throws {@link TypeError} when a name is empty or too long.
+   * @throws `TypeError` when a name is empty or too long.
    *
    * @example Who reviewed it?
    * ```ts
@@ -168,7 +169,7 @@ const event = Object.freeze({
    *
    * @param name - Its name, up to 64 bytes.
    * @returns The field for {@link projectFlowQuery}.
-   * @throws {@link TypeError} when the name is empty, too long or begins with `__`.
+   * @throws `TypeError` when the name is empty, too long or begins with `__`.
    *
    * @example The kind of event
    * ```ts
@@ -207,7 +208,7 @@ export const FlowProjection = Object.freeze({ run, event });
  * @param shape - `"records"` for a page, `"record"` for one Flow.
  * @param fields - 1 to 32 fields from {@link FlowProjection}, all of the kind the query asks for.
  * @returns The whole query for {@link FerricStoreClient.query}.
- * @throws {@link TypeError} when a field does not fit the query, is given twice, or the query has a
+ * @throws `TypeError` when a field does not fit the query, is given twice, or the query has a
  *   `RETURN` already.
  *
  * @example The history of an order, only times and kinds

@@ -208,7 +208,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     payload?: boolean;
     /**
      * Leave out a payload, result or error larger than this and say its size, in bytes. 65,536 by
-     * default, which is also the most. Read larger ones with {@link valueMGet}.
+     * default, which is also the most. Read larger ones with {@link FerricStoreClient.valueMGet}.
      */
     payloadMaxBytes?: number;
     /** The named values to bring along, by name. None by default. */
@@ -440,7 +440,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
    * @returns The whole policy after the change, with its new `generation`.
    * @throws {@link StalePolicyGenerationError} when `expectedGeneration` is given and somebody
    *   changed the policy since. Read it again.
-   * @throws {@link TypeError} for options that do not go together, such as `mode` without `state`.
+   * @throws `TypeError` for options that do not go together, such as `mode` without `state`.
    *
    * @example Five patient retries, then hand the order to a person
    * ```ts

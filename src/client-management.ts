@@ -736,8 +736,8 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * @param scope - The limit's name.
    * @param options - The number you leased with, and the ids from {@link limitSpend}.
    * @returns The credits of this worker as they are now.
-   * @throws {@link TypeError} when an id is empty or given twice, or when `amount` is not the
-   *   number of ids.
+   * @throws `TypeError` when an id is empty or given twice, or when `amount` is not the number of
+   *   ids.
    *
    * @example The call is over
    * ```ts

@@ -148,7 +148,7 @@ export class NativeAdapter implements CommandExecutor {
    * @param options - Signing in, time limits, buffers and TLS.
    * @returns The connection, ready for commands.
    * @throws An error when the server cannot be reached or refuses the user.
-   * @throws TypeError for an option that only {@link FerricStoreClient.fromUrl} takes, such as
+   * @throws `TypeError` for an option that only {@link FerricStoreClient.fromUrl} takes, such as
    *   `haRouting`.
    *
    * @example Connect with a client certificate

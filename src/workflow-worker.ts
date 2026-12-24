@@ -59,7 +59,7 @@ export class WorkflowWorker {
    *
    * @param workflow - The workflow to work for.
    * @param options - How many Flows at once, which states, and when to stop.
-   * @throws {@link TypeError} for settings that cannot work.
+   * @throws `TypeError` for settings that cannot work.
    *
    * @example Without the workflow's own method
    * ```ts

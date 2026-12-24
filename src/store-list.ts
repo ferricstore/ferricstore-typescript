@@ -67,7 +67,7 @@ export class ListStore {
    * @param key - The list. It is created when it does not exist.
    * @param elements - At least one item.
    * @returns The length of the list after the change.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Add imported lines, newest first
    * ```ts
@@ -104,7 +104,7 @@ export class ListStore {
    * @param key - The list. It is created when it does not exist.
    * @param elements - At least one item.
    * @returns The length of the list after the change.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Add a whole folder at once
    * ```ts
@@ -412,7 +412,7 @@ export class ListStore {
    * @param key - The list.
    * @param elements - At least one item. The last one ends up first.
    * @returns The length after the change, or 0 when the list does not exist and nothing was added.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -447,7 +447,7 @@ export class ListStore {
    * @param key - The list.
    * @param elements - At least one item.
    * @returns The length after the change, or 0 when the list does not exist and nothing was added.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -467,7 +467,7 @@ export class ListStore {
    * @param keys - At least one list. The first one that has an item wins.
    * @param timeoutSeconds - How long to wait, in seconds; fractions work. 0 waits without end.
    * @returns `[key, item]`, or `null` when the time ran out.
-   * @throws TypeError when `keys` is empty.
+   * @throws `TypeError` when `keys` is empty.
    *
    * @example Resize photos as they arrive, urgent ones first
    * ```ts
@@ -490,7 +490,7 @@ export class ListStore {
    * @param keys - At least one list. The first one that has an item wins.
    * @param timeoutSeconds - How long to wait, in seconds; fractions work. 0 waits without end.
    * @returns `[key, item]`, or `null` when the time ran out.
-   * @throws TypeError when `keys` is empty.
+   * @throws `TypeError` when `keys` is empty.
    *
    * @example Take the newest message as soon as there is one
    * ```ts
@@ -547,7 +547,7 @@ export class ListStore {
    * @param from - `"LEFT"` takes from the front, `"RIGHT"` from the end.
    * @param options - `count` is how many items to take at most. Left out: one.
    * @returns `[key, items]`, or `null` when the time ran out.
-   * @throws TypeError when `keys` is empty.
+   * @throws `TypeError` when `keys` is empty.
    *
    * @example Send e-mails in groups of fifty
    * ```ts

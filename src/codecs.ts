@@ -22,9 +22,9 @@ export interface Codec<T = unknown> {
    *
    * @param value - Your value. It must also accept `null` and `undefined`.
    * @returns The bytes.
-   * @throws TypeError, by custom, when the value cannot be encoded. The command is then not sent.
+   * @throws `TypeError`, by custom, when the value cannot be encoded. The command is then not sent.
    *
-   * @example What {@link JsonCodec} makes of an order
+   * @example What the JSON codec makes of an order
    * ```ts
    * console.log(new JsonCodec().encode({ total: 12.5 }).toString()); // {"total":12.5}
    * ```
@@ -65,7 +65,7 @@ export class RawCodec implements Codec<Buffer | string | Uint8Array | null> {
    *
    * @param value - Bytes or text. `null` and `undefined` become an empty value.
    * @returns The bytes.
-   * @throws TypeError for a number, an object or anything else.
+   * @throws `TypeError` for a number, an object or anything else.
    *
    * @example Text becomes UTF-8
    * ```ts
@@ -124,7 +124,7 @@ export class JsonCodec<T = unknown> implements Codec<T> {
    *
    * @param value - Anything `JSON.stringify` takes. `undefined` becomes `null`.
    * @returns The UTF-8 bytes of the text.
-   * @throws TypeError for a `bigint` or an object that refers to itself.
+   * @throws `TypeError` for a `bigint` or an object that refers to itself.
    *
    * @example The stored text
    * ```ts
@@ -140,7 +140,8 @@ export class JsonCodec<T = unknown> implements Codec<T> {
    *
    * @param value - The stored bytes.
    * @returns The value, or `null` when there is none.
-   * @throws SyntaxError when the bytes are not JSON, for example because another codec wrote them.
+   * @throws `SyntaxError` when the bytes are not JSON, for example because another codec wrote
+   *   them.
    *
    * @example Read a stored list
    * ```ts

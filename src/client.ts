@@ -186,7 +186,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * @param options - The codec, and the settings of the connection.
    * @returns A connected client.
    * @throws {@link ConnectionClosedError} or a network error when the server cannot be reached.
-   * @throws {@link TypeError} for settings that do not fit the URL.
+   * @throws `TypeError` for settings that do not fit the URL.
    *
    * @example Connect with TLS and a password from the environment
    * ```ts
@@ -285,7 +285,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    *   `version`.
    * @throws {@link FlowAlreadyExistsError} when the named value is there with other content and
    *   `override` is not set.
-   * @throws {@link TypeError} for a named value with a `ttlMs`.
+   * @throws `TypeError` for a named value with a `ttlMs`.
    *
    * @example One price list for many shops
    * ```ts
@@ -632,7 +632,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    *   times steps.
    * @param options - Their type, and the steps by name or by number.
    * @returns The bytes `OK`.
-   * @throws {@link TypeError} when both `states` and `steps` are given, or neither.
+   * @throws `TypeError` when both `states` and `steps` are given, or neither.
    * @throws {@link FlowAlreadyExistsError} when an id is taken.
    *
    * @example Put yesterday's imports on record

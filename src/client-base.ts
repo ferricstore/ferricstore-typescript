@@ -89,7 +89,7 @@ export class FerricStoreClientBase {
    *   closes it.
    * @param options - Codec, batching and waiting rules. Left out: raw bytes, no automatic batching,
    *   8 retries on overload.
-   * @throws TypeError when a limit is not a positive whole number.
+   * @throws `TypeError` when a limit is not a positive whole number.
    */
   constructor(executor: CommandExecutor, options: FerricStoreClientOptions = {}) {
     const captured = snapshotClientOptions(options);
@@ -230,7 +230,7 @@ export class FerricStoreClientBase {
    * changed the cluster and want the next commands to go straight to the right node.
    *
    * @returns The new map of slots, shards and nodes.
-   * @throws Error when the client was not made to follow a cluster.
+   * @throws `Error` when the client was not made to follow a cluster.
    *
    * @example Look at the shards after adding a node
    * ```ts
@@ -258,7 +258,7 @@ export class FerricStoreClientBase {
    *
    * @param key - The full key.
    * @returns The slot, the shard and the node's address.
-   * @throws Error when the client was not made to follow a cluster.
+   * @throws `Error` when the client was not made to follow a cluster.
    *
    * @example Find the node that holds a busy key
    * ```ts

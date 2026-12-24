@@ -104,8 +104,8 @@ export class EmbeddedNode {
    *
    * @param options - The data directory, and how to find and start the program.
    * @returns The running node.
-   * @throws RangeError when `maxInFlightBytes` is out of range.
-   * @throws Error when the program is not installed, or the node ends or does not listen in time,
+   * @throws `RangeError` when `maxInFlightBytes` is out of range.
+   * @throws `Error` when the program is not installed, or the node ends or does not listen in time,
    *   for example because another node uses the directory. The message holds the node's own output.
    *
    * @example In a test, with a directory of its own
@@ -213,7 +213,7 @@ export class EmbeddedNode {
  * @param explicit - A path that is used as it is. Left out: the two other places are searched.
  * @param env - The environment to read. Left out: that of this process.
  * @returns The path of the program.
- * @throws Error when it is not found, with what to install.
+ * @throws `Error` when it is not found, with what to install.
  *
  * @example Print the version of the installed node
  * ```ts

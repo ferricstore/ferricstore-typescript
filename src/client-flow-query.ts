@@ -86,7 +86,7 @@ export class FerricStoreFlowQueryClient extends FerricStoreManagementClient {
    * Use it when a query is refused as too costly: it names the index that would be used, and what
    * is missing.
    *
-   * @param query - The query as for {@link query}, without the word `EXPLAIN`.
+   * @param query - The query as for {@link FerricStoreClient.query}, without the word `EXPLAIN`.
    * @param params - The values for every `@name` in it.
    * @returns The plan. For a refused query `status` is `"rejected"` and `diagnostic` says why.
    * @throws {@link FlowQueryError} when the query cannot be read at all.
@@ -108,7 +108,7 @@ export class FerricStoreFlowQueryClient extends FerricStoreManagementClient {
    * Runs a query and shows how much work it was: the plan, and the real numbers beside the
    * estimates.
    *
-   * @param query - The query as for {@link query}, without the word `EXPLAIN`.
+   * @param query - The query as for {@link FerricStoreClient.query}, without the word `EXPLAIN`.
    * @param params - The values for every `@name` in it.
    * @returns The plan with `actual`. The found records are not included.
    * @throws {@link FlowQueryError} when the query is wrong or refused.
@@ -162,8 +162,8 @@ export class FerricStoreFlowQueryClient extends FerricStoreManagementClient {
    * @param options - The partition (required), the state (`queued` by default, `"any"` for all),
    *   and how many: at most 100.
    * @returns The Flows, without their payloads. An empty list when there are none.
-   * @throws {@link TypeError} without a partition, or for a count over 100. Use {@link query} with
-   *   a cursor for more.
+   * @throws `TypeError` without a partition, or for a count over 100. Use {@link query} with a
+   *   cursor for more.
    *
    * @example The open orders of a customer
    * ```ts
@@ -182,7 +182,7 @@ export class FerricStoreFlowQueryClient extends FerricStoreManagementClient {
    * @param options - The partition, and at least one attribute or state fact.
    * @returns At most 100 Flows, the last changed first, without their payloads. An empty list when
    *   none match.
-   * @throws {@link TypeError} when neither attributes nor `stateMeta` are given.
+   * @throws `TypeError` when neither attributes nor `stateMeta` are given.
    *
    * @example Orders from a campaign
    * ```ts

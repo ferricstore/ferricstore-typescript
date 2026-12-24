@@ -140,7 +140,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param executor - The connection, pool or test double that sends the commands. The client
    *   closes it.
    * @param options - Codec, batching and waiting rules.
-   * @throws TypeError when a limit is not a positive whole number.
+   * @throws `TypeError` when a limit is not a positive whole number.
    */
   constructor(executor: CommandExecutor, options: FerricStoreClientOptions = {}) {
     super(executor, options);
@@ -1246,7 +1246,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param options - `ttlMs` is how long the value stays, in milliseconds. `computeToken` is the
    *   token you got; an old one is refused.
    * @returns `true` when it is stored.
-   * @throws TypeError when the token is missing.
+   * @throws `TypeError` when the token is missing.
    * @throws {@link FerricStoreError} when the token is no longer valid, because someone else
    *   computes now.
    *
@@ -1287,7 +1287,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * @param message - What went wrong. The waiting callers get an error with this text.
    * @param options - `computeToken` is the token you got from {@link fetchOrCompute}.
    * @returns `true` when the server took the message.
-   * @throws TypeError when the token is missing.
+   * @throws `TypeError` when the token is missing.
    *
    * @example Report a failure of the source
    * ```ts

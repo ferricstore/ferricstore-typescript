@@ -47,7 +47,7 @@ export class HTTPAdapter implements CommandExecutor {
    *   front of `/v1/commands`.
    * @param options - Signing in, limits and TLS.
    * @returns The adapter.
-   * @throws TypeError for another scheme, a password over plain HTTP, or an option out of range.
+   * @throws `TypeError` for another scheme, a password over plain HTTP, or an option out of range.
    *
    * @example Check that the server can be reached
    * ```ts

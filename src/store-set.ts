@@ -69,7 +69,7 @@ export class SetStore {
    * @param key - The set. It is created when it does not exist.
    * @param members - At least one member.
    * @returns How many members are new.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Give a role all of its permissions
    * ```ts
@@ -104,7 +104,7 @@ export class SetStore {
    * @param key - The set.
    * @param members - At least one member.
    * @returns How many of them were in the set.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example End several sessions of a user
    * ```ts
@@ -163,7 +163,7 @@ export class SetStore {
    * @param key - The set.
    * @param members - At least one value.
    * @returns One number per value, in the same order: 1 for a member, 0 otherwise.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Mark the articles a user has read
    * ```ts
@@ -245,7 +245,7 @@ export class SetStore {
    * @typeParam T - The type of the members. It is not checked at run time.
    * @param keys - At least one set. The first is the one to subtract from.
    * @returns The remaining members.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Find who has not read the notice
    * ```ts
@@ -270,7 +270,7 @@ export class SetStore {
    * @typeParam T - The type of the members. It is not checked at run time.
    * @param keys - At least one set.
    * @returns The shared members.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Find photos with both tags
    * ```ts
@@ -292,7 +292,7 @@ export class SetStore {
    * @typeParam T - The type of the members. It is not checked at run time.
    * @param keys - At least one set.
    * @returns The combined members.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Collect the permissions of a user with two roles
    * ```ts
@@ -378,7 +378,7 @@ export class SetStore {
    * @param keys - At least one set.
    * @param limit - Stop counting here. Left out: count all.
    * @returns The number of shared members, at most `limit`.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Ask whether two people have ten friends in common
    * ```ts

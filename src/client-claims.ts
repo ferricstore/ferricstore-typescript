@@ -421,7 +421,7 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
    * @param completeOptions - What to store with the finished jobs. Each is finished on its own
    *   unless `independent: false`.
    * @returns The answers of both halves. Look at `completionError` and `claimError`.
-   * @throws {@link TypeError} for options that could not be sent. Nothing has happened then.
+   * @throws `TypeError` for options that could not be sent. Nothing has happened then.
    *
    * @example The loop of a fast mailer
    * ```ts

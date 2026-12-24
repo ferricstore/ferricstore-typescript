@@ -174,7 +174,7 @@ export class BloomFilterStore {
    * @param elements - At least one value.
    * @returns One number per value, in the same order: 1 when surely new, 0 when probably added
    *   before.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Load the filter from the database
    * ```ts
@@ -232,7 +232,7 @@ export class BloomFilterStore {
    * @param key - The filter.
    * @param elements - At least one value.
    * @returns One number per value, in the same order: 0 for surely not, 1 for probably.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Fetch only pages that were not crawled yet
    * ```ts
@@ -418,7 +418,7 @@ export class CuckooFilterStore {
    * @param key - The filter.
    * @param elements - At least one value.
    * @returns One number per value, in the same order: 0 for surely not, 1 for probably.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Check a sheet of coupons
    * ```ts
@@ -581,7 +581,7 @@ export class CountMinSketchStore {
    * @param key - The sketch. It must exist.
    * @param items - At least one item.
    * @returns One estimate per item, in the same order; 0 for an item never counted.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Show plays next to a playlist
    * ```ts
@@ -608,7 +608,7 @@ export class CountMinSketchStore {
    * @param sources - At least one sketch.
    * @param options - Weights per source; see {@link CountMinMergeOptions}.
    * @returns `true` when saved.
-   * @throws TypeError when there are no sources, or not one weight per source.
+   * @throws `TypeError` when there are no sources, or not one weight per source.
    *
    * @example Combine two regions
    * ```ts
@@ -677,7 +677,7 @@ export class TopKStore {
    * @param options - Size of the internal table; see {@link TopKReserveOptions}. Left out: the
    *   server chooses.
    * @returns `true` when created.
-   * @throws TypeError when only one of `width` and `depth` is given.
+   * @throws `TypeError` when only one of `width` and `depth` is given.
    *
    * @example
    * ```ts
@@ -731,7 +731,7 @@ export class TopKStore {
    * @param key - The list. It must exist.
    * @param elements - At least one item.
    * @returns One answer per item, in the same order: the item it pushed off the list, or `null`.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Count the words of the last minute
    * ```ts
@@ -795,7 +795,7 @@ export class TopKStore {
    * @param key - The list. It must exist.
    * @param elements - At least one item.
    * @returns One number per item, in the same order: 1 when it is on the list, 0 otherwise.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -836,7 +836,7 @@ export class TopKStore {
    * @param key - The list. It must exist.
    * @param elements - At least one item.
    * @returns One estimate per item, in the same order; 0 for an item never counted.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -942,7 +942,7 @@ export class TDigestStore {
    * @param key - The digest. It must exist.
    * @param values - At least one number.
    * @returns `true` when added.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Add the last minute at once
    * ```ts
@@ -998,7 +998,7 @@ export class TDigestStore {
    *   hundredth.
    * @returns One value per share, as text and in the same order; `"nan"` when there are no
    *   measurements.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -1039,7 +1039,7 @@ export class TDigestStore {
    * @param key - The digest. It must exist.
    * @param values - At least one number.
    * @returns One share between 0 and 1 per value, as text and in the same order.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -1079,7 +1079,7 @@ export class TDigestStore {
    * @param key - The digest. It must exist.
    * @param values - At least one number.
    * @returns One number per value, in the same order; -1 when the value is below all measurements.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -1118,7 +1118,7 @@ export class TDigestStore {
    * @param key - The digest. It must exist.
    * @param values - At least one number.
    * @returns One number per value, in the same order; -1 when the value is above all measurements.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -1158,7 +1158,7 @@ export class TDigestStore {
    * @param ranks - At least one place, counted from 0.
    * @returns One value per place, as text and in the same order; `"inf"` for a place after the
    *   last.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -1199,7 +1199,7 @@ export class TDigestStore {
    * @param ranks - At least one place, counted from 0.
    * @returns One value per place, as text and in the same order; `"-inf"` for a place after the
    *   last.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -1304,7 +1304,7 @@ export class TDigestStore {
    * @param sources - At least one digest.
    * @param options - Replace the destination instead of adding to it, and set the compression.
    * @returns `true` when saved.
-   * @throws TypeError when there are no sources.
+   * @throws `TypeError` when there are no sources.
    *
    * @example The day from its hours
    * ```ts

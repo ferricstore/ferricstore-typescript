@@ -22,7 +22,24 @@ import {
   withMutationLocks
 } from "../agent-persistence/durability.js";
 
+/**
+ * What one task of a graph wants to write: the channel's name and the value.
+ *
+ * @example A task found an answer
+ * ```ts
+ * const write: LangGraphPendingWrite = ["answer", "It arrives on Monday."];
+ * ```
+ */
 export type LangGraphPendingWrite = [channel: string, value: unknown];
+/**
+ * The version of each channel of a graph, by the channel's name. LangGraph passes it along;
+ * {@link FerricStoreSaver} does not use it.
+ *
+ * @example Two channels
+ * ```ts
+ * const versions: LangGraphChannelVersions = { messages: 4, answer: 1 };
+ * ```
+ */
 export type LangGraphChannelVersions = Record<string, string | number>;
 type SerializerProtocol = BaseCheckpointSaver["serde"];
 
@@ -62,22 +79,77 @@ interface ThreadEpoch {
   readonly value: string | undefined;
 }
 
+/**
+ * Where a {@link FerricStoreSaver} keeps its checkpoints, and how it writes them.
+ *
+ * @example Apart from the test system
+ * ```ts
+ * const options: FerricStoreSaverOptions = { keyPrefix: "support:prod:checkpoint" };
+ * const saver = new FerricStoreSaver(client, options);
+ * ```
+ */
 export interface FerricStoreSaverOptions extends FerricStoreLockOptions {
-  /** FerricStore key prefix. Defaults to `langgraph:checkpoint`. */
+  /**
+   * What the keys on the server begin with. `langgraph:checkpoint` by default. Give each
+   * application its own.
+   */
   keyPrefix?: string;
-  /** Number of catalog/hash entries read per page. Defaults to 256. */
+  /** How many entries are read at a time when listing. 256 by default. */
   scanCount?: number;
-  /** Optional LangGraph serializer. The framework JSON-plus serializer is used by default. */
+  /**
+   * How values are turned into bytes. LangGraph's own way by default; change it for example to
+   * encrypt.
+   */
   serde?: SerializerProtocol;
 }
 
-/** Durable, epoch-fenced LangGraph.js checkpoint saver backed by FerricStore. */
+/**
+ * Stores the checkpoints of a LangGraph.js graph in FerricStore, so that a thread continues where
+ * it was: after a crash, after an interrupt that waited for days, and in another process.
+ *
+ * Give it to `compile()` as `checkpointer`. LangGraph calls its methods; you need them only to look
+ * at a thread or to delete one. Old checkpoints are kept until you delete the thread.
+ *
+ * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ *
+ * @example Continue a thread in another process
+ * ```ts
+ * import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
+ * import { FerricStoreSaver } from "@ferricstore/ferricstore/langgraph";
+ *
+ * const State = Annotation.Root({ visits: Annotation<number>() });
+ * const graph = new StateGraph(State)
+ *   .addNode("count", ({ visits }) => ({ visits: (visits ?? 0) + 1 }))
+ *   .addEdge(START, "count")
+ *   .addEdge("count", END)
+ *   .compile({ checkpointer: new FerricStoreSaver(client) });
+ *
+ * const thread = { configurable: { thread_id: "customer-42" } };
+ * const { visits } = await graph.invoke({}, thread); // one more with every run
+ * ```
+ */
 export class FerricStoreSaver extends BaseCheckpointSaver {
+  /** The client that sends the commands. */
   readonly client: FerricStoreCommandClient;
+  /** What the keys on the server begin with. */
   readonly keyPrefix: string;
+  /** How many entries are read at a time when listing. */
   readonly scanCount: number;
   private readonly lockOptions: FerricStoreLockOptions;
 
+  /**
+   * Makes a saver. One is enough for all graphs and threads of an application.
+   *
+   * @param client - A client connected to a FerricStore server.
+   * @param options - Key prefix, page size, serializer and locks.
+   * @throws `TypeError` when `scanCount` is not a positive whole number or `keyPrefix` has no
+   *   usable character.
+   *
+   * @example With its own prefix
+   * ```ts
+   * const saver = new FerricStoreSaver(client, { keyPrefix: "support:checkpoint" });
+   * ```
+   */
   constructor(client: FerricStoreCommandClient, options: FerricStoreSaverOptions = {}) {
     super(options.serde);
     this.client = client;
@@ -90,6 +162,21 @@ export class FerricStoreSaver extends BaseCheckpointSaver {
     };
   }
 
+  /**
+   * Reads one checkpoint of a thread, with the writes that were not finished.
+   *
+   * @param config - `configurable.thread_id` says which thread, `checkpoint_id` which checkpoint.
+   *   The newest one without it.
+   * @returns The checkpoint, or `undefined` when there is none.
+   * @throws `TypeError` without a `thread_id`.
+   *
+   * @example Has this customer talked to the agent before?
+   * ```ts
+   * const saver = new FerricStoreSaver(client);
+   * const newest = await saver.getTuple({ configurable: { thread_id: "customer-42" } });
+   * console.log(newest?.checkpoint.ts ?? "never");
+   * ```
+   */
   async getTuple(config: RunnableConfig): Promise<CheckpointTuple | undefined> {
     const { checkpointNs, threadId } = identity(config);
     const key = this.threadKey(threadId, checkpointNs);
@@ -111,9 +198,30 @@ export class FerricStoreSaver extends BaseCheckpointSaver {
     return await this.tupleFromRecord(key, record);
   }
 
+  /**
+   * Goes through the checkpoints, newest first.
+   *
+   * Without a `thread_id` it goes through all threads, which reads a lot: set a `limit`. A filter
+   * is checked after reading.
+   *
+   * @param config - Which thread, or `{}` for all.
+   * @param options - How many, from where, and with which metadata.
+   * @returns The checkpoints one after the other.
+   *
+   * @example The last five steps of a thread
+   * ```ts
+   * const saver = new FerricStoreSaver(client);
+   * for await (const step of saver.list({ configurable: { thread_id: "customer-42" } }, { limit: 5 })) {
+   *   console.log(step.checkpoint.ts, step.metadata?.source);
+   * }
+   * ```
+   */
   async *list(config: RunnableConfig, options: {
+    /** At most this many. All when left out. */
     limit?: number;
+    /** Only checkpoints older than the one with this `checkpoint_id`. */
     before?: RunnableConfig;
+    /** Only checkpoints whose metadata has exactly these values. */
     filter?: Record<string, unknown>;
   } = {}): AsyncGenerator<CheckpointTuple> {
     const limit = options.limit;
@@ -154,6 +262,27 @@ export class FerricStoreSaver extends BaseCheckpointSaver {
     for (const match of matches) yield await this.tupleFromRecord(match.key, match.record);
   }
 
+  /**
+   * Stores a checkpoint. LangGraph calls it after every step.
+   *
+   * @param config - Which thread. Its `checkpoint_id`, if any, becomes the parent.
+   * @param checkpoint - The graph's state.
+   * @param metadata - What LangGraph notes about the step.
+   * @param _newVersions - The channels' versions. Not used.
+   * @returns The config that names the new checkpoint.
+   * @throws `Error` when other processes hold the thread for longer than `lockWaitMs`, or when it
+   *   was deleted meanwhile.
+   *
+   * @example Copy the newest checkpoint to a new thread
+   * ```ts
+   * const saver = new FerricStoreSaver(client);
+   * const newest = await saver.getTuple({ configurable: { thread_id: "customer-42" } });
+   * if (newest) {
+   *   const copy = { configurable: { thread_id: "customer-42-experiment" } };
+   *   await saver.put(copy, newest.checkpoint, newest.metadata ?? { source: "fork", step: 0, parents: {} }, {});
+   * }
+   * ```
+   */
   async put(
     config: RunnableConfig,
     checkpoint: Checkpoint,
@@ -201,6 +330,22 @@ export class FerricStoreSaver extends BaseCheckpointSaver {
     return checkpointConfig(threadId, checkpointNs, checkpoint.id);
   }
 
+  /**
+   * Stores what single tasks have written before their step is done, so that they need not run
+   * again after a crash. LangGraph calls it.
+   *
+   * @param config - Which thread and, in `checkpoint_id`, which checkpoint.
+   * @param writes - What the task wrote.
+   * @param taskId - Which task it was. Writing again under the same id keeps the first values.
+   * @throws `TypeError` without a `checkpoint_id` or with an empty `taskId`.
+   *
+   * @example Note the answer of one task
+   * ```ts
+   * const saver = new FerricStoreSaver(client);
+   * const newest = await saver.getTuple({ configurable: { thread_id: "customer-42" } });
+   * if (newest) await saver.putWrites(newest.config, [["answer", "It arrives on Monday."]], "task-1");
+   * ```
+   */
   async putWrites(config: RunnableConfig, writes: LangGraphPendingWrite[], taskId: string): Promise<void> {
     const { checkpointNs, threadId } = identity(config);
     const id = checkpointId(config);
@@ -244,6 +389,21 @@ export class FerricStoreSaver extends BaseCheckpointSaver {
     }, this.lockOptions);
   }
 
+  /**
+   * Forgets a thread: afterwards it has no checkpoints, and a new run with its id starts from the
+   * beginning.
+   *
+   * The stored bytes are not removed from the server; they can no longer be found through the
+   * saver.
+   *
+   * @param threadId - Which thread.
+   * @throws `TypeError` when `threadId` is empty.
+   *
+   * @example The customer asked to be forgotten
+   * ```ts
+   * await new FerricStoreSaver(client).deleteThread("customer-42");
+   * ```
+   */
   async deleteThread(threadId: string): Promise<void> {
     const normalized = requiredText(threadId, "threadId");
     await withMutationLocks(this.client, [this.threadLockKey(normalized)], async (lease) => {

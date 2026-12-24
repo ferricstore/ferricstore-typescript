@@ -542,7 +542,7 @@ export class HashStore {
    * @param key - The record. It is created when it does not exist.
    * @param entries - Fields and values, as an object or as pairs. At least one.
    * @returns How many fields are new. Fields that existed are overwritten and not counted.
-   * @throws TypeError when there are no entries.
+   * @throws `TypeError` when there are no entries.
    * @throws {@link FerricStoreError} when the key holds another data type.
    *
    * @example Change the plan of a customer
@@ -577,7 +577,7 @@ export class HashStore {
    * @param key - The record.
    * @param fields - At least one field name.
    * @returns How many of the fields existed.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Remove items that are no longer sold
    * ```ts
@@ -611,7 +611,7 @@ export class HashStore {
    * @param key - The record.
    * @param fields - At least one field name.
    * @returns One item per field, in the same order, with `null` for a field that does not exist.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Read what a page header needs
    * ```ts
@@ -904,7 +904,7 @@ export class HashStore {
    * @param seconds - Lifetime from now, in seconds.
    * @param fields - At least one field name.
    * @returns One number per field: 1 when the expiry was set, -2 when the field does not exist.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Hold a cart item for fifteen minutes
    * ```ts
@@ -929,7 +929,7 @@ export class HashStore {
    * @param fields - At least one field name.
    * @returns One number per field: the seconds left, -1 when it never expires, -2 when it does not
    *   exist.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Show how long a ticket is still held
    * ```ts
@@ -954,7 +954,7 @@ export class HashStore {
    * @param fields - At least one field name.
    * @returns One number per field: 1 when an expiry was removed, -1 when it had none, -2 when it
    *   does not exist.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Keep the ticket after payment
    * ```ts
@@ -980,7 +980,7 @@ export class HashStore {
    * @param milliseconds - Lifetime from now, in milliseconds.
    * @param fields - At least one field name.
    * @returns One number per field: 1 when the expiry was set, -2 when the field does not exist.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Show a user as typing for a moment
    * ```ts
@@ -1006,7 +1006,7 @@ export class HashStore {
    * @param fields - At least one field name.
    * @returns One number per field: the milliseconds left, -1 when it never expires, -2 when it does
    *   not exist.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example
    * ```ts
@@ -1031,7 +1031,7 @@ export class HashStore {
    * @param fields - At least one field name.
    * @returns One number per field: the Unix time in seconds, -1 when it never expires, -2 when it
    *   does not exist.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Print until when a ticket is held
    * ```ts
@@ -1057,7 +1057,7 @@ export class HashStore {
    * @param key - The record.
    * @param fields - At least one field name.
    * @returns One item per field, in the same order, with `null` for a field that did not exist.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Take the pending message of a user
    * ```ts
@@ -1084,7 +1084,7 @@ export class HashStore {
    * @param fields - At least one field name.
    * @param options - The new expiry, or `persist: true` to remove it. Left out: the expiry stays.
    * @returns One item per field, in the same order, with `null` for a field that does not exist.
-   * @throws TypeError when the array is empty, or more than one expiry option is given.
+   * @throws `TypeError` when the array is empty, or more than one expiry option is given.
    *
    * @example Keep a held ticket while the buyer is still on the page
    * ```ts
@@ -1114,7 +1114,7 @@ export class HashStore {
    * @param seconds - Lifetime of these fields, in seconds, more than 0.
    * @param entries - Fields and values, as an object or as pairs. At least one.
    * @returns How many fields are new.
-   * @throws TypeError when there are no entries.
+   * @throws `TypeError` when there are no entries.
    *
    * @example Cache the exchange rates of one bank for a minute
    * ```ts

@@ -68,7 +68,7 @@ export class SortedSetStore {
    * @param members - At least one member with its score.
    * @param options - Add only, change only, or raise and lower only; see {@link ZAddOptions}.
    * @returns How many members are new; with `ch`, new and changed ones.
-   * @throws TypeError when the array is empty or the options contradict each other.
+   * @throws `TypeError` when the array is empty or the options contradict each other.
    *
    * @example Plan reminders by the time they are due
    * ```ts
@@ -227,7 +227,7 @@ export class SortedSetStore {
    * @param key - The sorted set.
    * @param members - At least one member.
    * @returns How many of them were in the set.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Drop offers that ended
    * ```ts
@@ -366,7 +366,7 @@ export class SortedSetStore {
    * @param members - At least one member.
    * @returns One score per member, as text and in the same order, with `null` for a member that is
    *   not in the set.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Compare two players
    * ```ts
@@ -629,7 +629,7 @@ export class StreamStore {
    * @param key - The stream.
    * @param ids - At least one entry ID.
    * @returns How many entries were removed.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Erase the events of one customer
    * ```ts
@@ -740,7 +740,7 @@ export class StreamStore {
    * @param group - The consumer group.
    * @param ids - At least one entry ID.
    * @returns How many entries were pending and now are not.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Acknowledge a batch after saving it
    * ```ts
@@ -942,7 +942,7 @@ export class BitmapStore {
    * @param destination - The bitmap to write. What it held is replaced.
    * @param keys - At least one bitmap; exactly one for `"NOT"`.
    * @returns The size of the result in bytes.
-   * @throws TypeError when the number of bitmaps does not fit the operation.
+   * @throws `TypeError` when the number of bitmaps does not fit the operation.
    *
    * @example Who was active on every day of the week?
    * ```ts
@@ -961,7 +961,7 @@ export class BitmapStore {
    * @param destination - The bitmap to write. What it held is replaced.
    * @param keys - At least one bitmap; exactly one for `"NOT"`.
    * @returns The size of the result in bytes.
-   * @throws TypeError when the number of bitmaps does not fit the operation.
+   * @throws `TypeError` when the number of bitmaps does not fit the operation.
    *
    * @example Who was active this weekend?
    * ```ts
@@ -1044,7 +1044,7 @@ export class HyperLogLogStore {
    *
    * @param keys - At least one counter. A value seen by several is counted once.
    * @returns The estimate; 0 when no counter exists.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Visitors of the whole site
    * ```ts
@@ -1078,7 +1078,7 @@ export class HyperLogLogStore {
    * @param destination - The counter to write. What it already saw is kept and combined.
    * @param sources - At least one counter.
    * @returns `true` when saved.
-   * @throws TypeError when the array is empty.
+   * @throws `TypeError` when the array is empty.
    *
    * @example Roll the days up into a month
    * ```ts

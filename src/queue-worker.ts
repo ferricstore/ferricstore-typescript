@@ -63,7 +63,7 @@ export class QueueWorker {
    *
    * @param queue - The queue to work for.
    * @param options - How many jobs at once, for how long to hold them, and when to stop.
-   * @throws {@link TypeError} for settings that cannot work.
+   * @throws `TypeError` for settings that cannot work.
    *
    * @example Without the queue's own method
    * ```ts
