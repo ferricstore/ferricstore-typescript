@@ -7,8 +7,8 @@ import type { EndpointPolicy, RoutingEndpoint, RoutingRoute, RoutingTopology } f
  * What a client needs to send commands: a connection, a pool, or your own test double.
  *
  * Only {@link executeCommand} is required. Pass an implementation to
- * `new FerricStoreClient(executor)`
- * to test your code without a server, or to add logging around every command.
+ * `new FerricStoreClient(executor)` to test your code without a server, or to add logging around
+ * every command.
  *
  * @example Log every command that takes long
  * ```ts
@@ -176,8 +176,7 @@ export interface NativeProtocolEvent {
  * How one native connection is made: signing in, time limits, buffers and TLS.
  *
  * Pass these as `nativeOptions` to {@link FerricStoreClient.fromUrl}. The defaults suit most
- * programs;
- * the first ones to look at are `username`, `password`, `clientName` and `timeoutMs`.
+ * programs; the first ones to look at are `username`, `password`, `clientName` and `timeoutMs`.
  *
  * @example Sign in, show a name, and give up after five seconds
  * ```ts
@@ -343,8 +342,7 @@ export interface NativeClientOptions extends TopologyNativeAdapterOptions {
  * How to connect again after the connection is lost.
  *
  * A command that was certainly not sent is repeated on the new connection. One that may have
- * reached
- * the server is not: its error is thrown, and the next command uses the new connection.
+ * reached the server is not: its error is thrown, and the next command uses the new connection.
  *
  * @example Survive a server restart of a few seconds
  * ```ts

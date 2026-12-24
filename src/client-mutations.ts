@@ -42,9 +42,8 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    * Moves a claimed Flow to another state, and gives it back for whoever claims that state.
    *
    * Use it when the next step is somebody else's or comes later. To go on with the next step
-   * yourself use
-   * {@link advance}. A Flow that waits, and that nobody holds, is moved with {@link transitionMany}
-   * or a {@link signal}.
+   * yourself use {@link advance}. A Flow that waits, and that nobody holds, is moved with
+   * {@link transitionMany} or a {@link signal}.
    *
    * @param id - The Flow's id.
    * @param options - The state it is in (`running` for a claimed Flow), the state it goes to, and
@@ -93,8 +92,7 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    * Finishes a claimed Flow with success, and stores what came out.
    *
    * A finished Flow is not given out again. The server keeps it for the time of its retention, 7
-   * days by default.
-   * Sending the same completion twice is safe.
+   * days by default. Sending the same completion twice is safe.
    *
    * @param id - The Flow's id.
    * @param options - The claim's tokens, and a result if there is one.
@@ -144,10 +142,10 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    *   own.
    * @param items - The claimed jobs.
    * @param options - What to store with each, and whether each is decided on its own.
-   * @returns The bytes `OK`, or a list with one entry for each item when `independent` is set: the
-   *   bytes `ok`, or `["error", message]`.
-   * @throws {@link StaleLeaseError} when one lease was lost and the batch is not independent. None
-   *   is finished then.
+   * @returns The bytes `OK`. With `independent: true`, or when some were refused in a batch without
+   *   a partition key, one entry for each item: the bytes `ok`, or `["error", message]`.
+   * @throws {@link StaleLeaseError} when one lease was lost in a batch for one partition that is
+   *   not independent. None is finished then.
    * @throws {@link FlowBatchError} when an independent batch was sent in several requests and one
    *   of them failed.
    *
@@ -246,10 +244,8 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    * Says that an attempt failed, so that the Flow is tried again later.
    *
    * The server chooses the wait from the type's policy: by default 1 second, doubling up to 30, and
-   * after 3
-   * retries the Flow ends as `failed`. For work that was not tried use {@link release}, and for an
-   * error that
-   * will not go away use {@link fail}.
+   * after 3 retries the Flow ends as `failed`. For work that was not tried use {@link release}, and
+   * for an error that will not go away use {@link fail}.
    *
    * @param id - The Flow's id.
    * @param options - The claim's tokens, what went wrong, and a time if you know a better one.
@@ -298,8 +294,10 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    *   own.
    * @param items - The claimed jobs.
    * @param options - The error to store with each, and when to try again.
-   * @returns The bytes `OK`, or a list with one entry for each item when `independent` is set.
-   * @throws {@link StaleLeaseError} when one lease was lost and the batch is not independent.
+   * @returns The bytes `OK`. With `independent: true`, or when some were refused in a batch without
+   *   a partition key, one entry for each item: the bytes `ok`, or `["error", message]`.
+   * @throws {@link StaleLeaseError} when one lease was lost in a batch for one partition that is
+   *   not independent. None is changed then.
    * @throws {@link FlowBatchError} when an independent batch was sent in several requests and one
    *   of them failed.
    *
@@ -332,7 +330,10 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
     runAtMs?: number;
     /** A time to use in place of the current one, for tests. See {@link MutateOptions.nowMs}. */
     nowMs?: number;
-    /** `true` decides each Flow on its own. `false`, the default: all or none. */
+    /**
+     * `true` decides each Flow on its own. `false`, the default: all or none, for a batch with one
+     * `partitionKey`.
+     */
     independent?: boolean;
     /** `true` answers one short `OK` when every Flow worked, in place of a list. */
     returnOkOnSuccess?: boolean;
@@ -370,9 +371,8 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    * Ends a claimed Flow without success, now and for good.
    *
    * Use it for errors that another attempt would not cure, such as an address that does not exist.
-   * Children
-   * waiting for a parent, and parents waiting for a child, are told. {@link rewind} can bring a
-   * failed Flow back.
+   * Children waiting for a parent, and parents waiting for a child, are told. {@link rewind} can
+   * bring a failed Flow back.
    *
    * @param id - The Flow's id.
    * @param options - The claim's tokens, and what went wrong.
@@ -415,8 +415,10 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    *   own.
    * @param items - The claimed jobs.
    * @param options - The error to store with each.
-   * @returns The bytes `OK`, or a list with one entry for each item when `independent` is set.
-   * @throws {@link StaleLeaseError} when one lease was lost and the batch is not independent.
+   * @returns The bytes `OK`. With `independent: true`, or when some were refused in a batch without
+   *   a partition key, one entry for each item: the bytes `ok`, or `["error", message]`.
+   * @throws {@link StaleLeaseError} when one lease was lost in a batch for one partition that is
+   *   not independent. None is changed then.
    * @throws {@link FlowBatchError} when an independent batch was sent in several requests and one
    *   of them failed.
    *
@@ -449,7 +451,10 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
     ttlMs?: number;
     /** A time to use in place of the current one, for tests. See {@link MutateOptions.nowMs}. */
     nowMs?: number;
-    /** `true` decides each Flow on its own. `false`, the default: all or none. */
+    /**
+     * `true` decides each Flow on its own. `false`, the default: all or none, for a batch with one
+     * `partitionKey`.
+     */
     independent?: boolean;
     /** `true` answers one short `OK` when every Flow worked, in place of a list. */
     returnOkOnSuccess?: boolean;
@@ -487,10 +492,9 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    * Calls a Flow off, whoever holds it.
    *
    * Read the Flow first, because you need its current fencing token; for one that a worker holds
-   * you also
-   * need the lease token. That worker is not interrupted: its next call for this Flow throws
-   * {@link StaleLeaseError}. The Flow's waiting children are cancelled too, unless they were told
-   * to go on.
+   * you also need the lease token. That worker is not interrupted: its next call for this Flow
+   * throws {@link StaleLeaseError}. The Flow's waiting children are cancelled too, unless they were
+   * told to go on.
    *
    * @param id - The Flow's id.
    * @param options - The current tokens, and why.
@@ -535,8 +539,10 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    * @param items - The Flows with their current fencing tokens; those that a worker holds need the
    *   lease token too.
    * @param options - Why, and whether each is decided on its own.
-   * @returns The bytes `OK`, or a list with one entry for each item when `independent` is set.
-   * @throws {@link StaleLeaseError} when one of them has moved on and the batch is not independent.
+   * @returns The bytes `OK`. With `independent: true`, or when some were refused in a batch without
+   *   a partition key, one entry for each item: the bytes `ok`, or `["error", message]`.
+   * @throws {@link StaleLeaseError} when one of them has moved on, in a batch for one partition
+   *   that is not independent. None is cancelled then.
    * @throws {@link FlowBatchError} when an independent batch was sent in several requests and one
    *   of them failed.
    *
@@ -567,7 +573,10 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
     ttlMs?: number;
     /** A time to use in place of the current one, for tests. See {@link MutateOptions.nowMs}. */
     nowMs?: number;
-    /** `true` decides each Flow on its own. `false`, the default: all or none. */
+    /**
+     * `true` decides each Flow on its own. `false`, the default: all or none, for a batch with one
+     * `partitionKey`.
+     */
     independent?: boolean;
   } = {}): Promise<unknown[] | unknown> {
     if (items.length === 0) return [];

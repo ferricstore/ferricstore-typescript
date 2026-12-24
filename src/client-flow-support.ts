@@ -61,8 +61,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
    * there.
    *
    * Use it after you have fixed the reason for a failure. The state and the values are those of
-   * that event.
-   * Not possible while a worker holds the Flow, and not for parents and children.
+   * that event. Not possible while a worker holds the Flow, and not for parents and children.
    *
    * @param id - The Flow's id.
    * @param options - The event to go back to. `toEvent` is required by the server, although the
@@ -118,8 +117,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
    *
    * The Flow itself does not change. Workers find the copies only when they claim with the same
    * `forkGroup` and `forkArm`, so real work and experiments do not mix. Copies are kept for 7 days
-   * by
-   * default. Needs server 0.12.25 or newer.
+   * by default. Needs server 0.12.25 or newer.
    *
    * @param id - The Flow to copy.
    * @param options - The event to start from, the experiment's name, the variant's name, and how
@@ -252,8 +250,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
    * Reads what happened to a Flow: every claim, step, retry and signal, with times and workers.
    *
    * Use it to find out why something took long or failed. Queries with `FROM events` in
-   * {@link query} read
-   * the same events.
+   * {@link query} read the same events.
    *
    * @param id - The Flow's id.
    * @param options - Which events, how many, and in which order.
@@ -292,10 +289,8 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     * Starts smaller Flows for a claimed parent, and lets the parent wait until they are done.
     *
     * Use it to split work over many workers. The parent goes to `waitState`, which no worker
-    * claims, so
-    * nobody is kept busy; when the children are done the server moves it to `success` or `failure`,
-    * and a
-    * worker of that state reads {@link childResults}. In a workflow handler return
+    * claims, so nobody is kept busy; when the children are done the server moves it to `success` or
+    * `failure`, and a worker of that state reads {@link childResults}. In a workflow handler return
     * {@link waitForChildren} instead.
     *
     * @param parentId - The parent's id. You hold it.
@@ -437,8 +432,8 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
    * Sets the rules for a type: retries, one-at-a-time states, limits and how long Flows are kept.
    *
    * Call it when your program starts; it is safe to repeat. By default only what you name is
-   * changed.
-   * Rules hold for Flows that are already there too, except where the option says otherwise.
+   * changed. Rules hold for Flows that are already there too, except where the option says
+   * otherwise.
    *
    * @param type - The kind of work.
    * @param options - The rules.

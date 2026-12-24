@@ -21,12 +21,9 @@ export class FerricStoreReleaseClient extends FerricStoreFlowSupportClient {
    * Hands a claimed Flow back undone, without counting it as a failed attempt.
    *
    * Use it when the reason is the worker's and not the Flow's: the process stops, or this machine
-   * cannot
-   * do the work. The Flow returns to the state it was claimed from. For work that failed use
-   * {@link retry}.
-   * After 100 releases in a row (`maxReleases` in the type's policy) one counts as a failed
-   * attempt.
-   * Needs ferricstore2 0.2.11 or newer.
+   * cannot do the work. The Flow returns to the state it was claimed from. For work that failed use
+   * {@link retry}. After 100 releases in a row (`maxReleases` in the type's policy) one counts as a
+   * failed attempt. Needs ferricstore2 0.2.11 or newer.
    *
    * @param id - The Flow's id.
    * @param options - The claim's tokens, and why.
@@ -67,10 +64,11 @@ export class FerricStoreReleaseClient extends FerricStoreFlowSupportClient {
    *   own.
    * @param items - The claimed jobs.
    * @param options - Why, and whether each is decided on its own.
-   * @returns The bytes `OK`, or a list with one entry for each item when `independent` is set. An
-   *   empty list for no items.
-   * @throws {@link StaleLeaseError} when one lease was lost and the batch is not independent. None
-   *   is handed back then.
+   * @returns The bytes `OK`. With `independent: true`, or when some were refused in a batch without
+   *   a partition key, one entry for each item: the bytes `ok`, or `["error", message]`. An empty
+   *   list for no items.
+   * @throws {@link StaleLeaseError} when one lease was lost in a batch for one partition that is
+   *   not independent. None is handed back then.
    * @throws {@link FlowBatchError} when an independent batch was sent in several requests and one
    *   of them failed.
    *

@@ -62,8 +62,7 @@ export class ClaimHydrationError extends FerricStoreError {
  * A bulk operation stopped half-way: some items are done, the others are not or not known.
  *
  * Large bulk calls are sent in several commands. When one of them fails, the earlier ones have
- * taken
- * effect. {@link completedItems} tells you which, so you can continue with the rest.
+ * taken effect. {@link completedItems} tells you which, so you can continue with the rest.
  *
  * @example Send only what is missing
  * ```ts

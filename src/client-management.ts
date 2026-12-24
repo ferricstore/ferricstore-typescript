@@ -155,10 +155,8 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * Writes down what you are about to do in another system, before you do it.
    *
    * An effect is something outside that cannot be undone by the server, such as a charge. Reserve
-   * it, do it,
-   * then {@link effectConfirm} it. If the worker dies in between, the next one sees from the answer
-   * that it may
-   * have happened, and asks the other system before it charges again.
+   * it, do it, then {@link effectConfirm} it. If the worker dies in between, the next one sees from
+   * the answer that it may have happened, and asks the other system before it charges again.
    *
    * @param id - The Flow's id. You hold it.
    * @param effectKey - The effect's name in this Flow, such as `charge`.
@@ -324,8 +322,7 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * Asks a person for a decision, and keeps the question until it is answered.
    *
    * The approval is only a record: show it in your own screen, and when somebody decides, send the
-   * Flow a
-   * {@link signal}. Nothing moves by itself.
+   * Flow a {@link signal}. Nothing moves by itself.
    *
    * @param id - The approval's own id.
    * @param options - What it is about, which Flow asks, why, and until when.
@@ -481,8 +478,7 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * Tells all workers to leave a broken service alone for a while.
    *
    * A circuit is a switch that you set and read; the server neither counts failures nor holds work
-   * back.
-   * Workers ask {@link circuitGet} before they call the service.
+   * back. Workers ask {@link circuitGet} before they call the service.
    *
    * @param scope - The service, such as `payments`.
    * @param options - For how long.
@@ -548,8 +544,7 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * Sets part of a budget aside before you spend it.
    *
    * A budget is an amount per time, such as tokens per day, that all workers share. Reserve what
-   * the work may
-   * cost, then {@link budgetCommit} what it did cost, or {@link budgetRelease} it.
+   * the work may cost, then {@link budgetCommit} what it did cost, or {@link budgetRelease} it.
    *
    * @param scope - The budget's name, such as `tokens:customer-42`.
    * @param amount - How much to set aside, 1 or more, in any whole unit: cents, tokens.
@@ -679,9 +674,8 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    * Takes credits from a limit that all workers share, such as 50 calls at a time to one service.
    *
    * A worker leases a handful of credits, then spends them without asking the others. When it
-   * stops, they go
-   * back after `ttlMs`. To cap how many Flows run at once, use the type's policy instead; no
-   * credits are needed for that.
+   * stops, they go back after `ttlMs`. To cap how many Flows run at once, use the type's policy
+   * instead; no credits are needed for that.
    *
    * @param scope - The limit's name, such as `openai-calls`.
    * @param options - Who asks, how many credits, for how long, and the limit itself the first time.

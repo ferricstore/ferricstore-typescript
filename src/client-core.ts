@@ -57,6 +57,10 @@ import { fetchOrComputeResultFromResp, keyInfoFromResp, rateLimitResultFromResp,
  * ```
  */
 export class FerricStoreClientCore extends FerricStoreAdministrationClient {
+  /**
+   * Whether the server knows the short answer to {@link FerricStoreClient.extendLease}: found out
+   * at the first call. For the SDK's own use.
+   */
   protected extendLeaseOkResponseSupport?: boolean | "probing";
   /**
    * One bit per number, for yes-or-no facts about many users. Needs the FerricStore (Elixir)
@@ -313,8 +317,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Reads the commands that took longest to run.
    *
    * A command is recorded when it takes longer than the setting `slowlog-log-slower-than`. Needs
-   * the
-   * FerricStore (Elixir) server.
+   * the FerricStore (Elixir) server.
    *
    * @param count - How many entries to read, newest first. Left out: all that are kept, 128 by
    *   default.
@@ -458,8 +461,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Tells which of a command's arguments are keys, without running the command.
    *
    * Use it in a proxy or an access check that must know what a command touches. Needs the
-   * FerricStore
-   * (Elixir) server.
+   * FerricStore (Elixir) server.
    *
    * @param command - The whole command, as an array of name and arguments.
    * @returns The keys, as `Buffer`. The array is empty for a command without keys.
@@ -479,8 +481,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Reads the number the server gave to this connection.
    *
    * A reconnecting client gets a new number with each new connection. Needs the FerricStore
-   * (Elixir)
-   * server.
+   * (Elixir) server.
    *
    * @returns The connection's number.
    *
@@ -497,8 +498,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Names this connection, so an operator can tell which program it belongs to.
    *
    * It works only on a client built on one fixed connection. Clients from
-   * {@link FerricStoreClient.fromUrl}
-   * reconnect by themselves and would lose the name: give them `nativeOptions.clientName` instead.
+   * {@link FerricStoreClient.fromUrl} reconnect by themselves and would lose the name: give them
+   * `nativeOptions.clientName` instead.
    *
    * @param name - The name to show, without spaces.
    * @returns `true` when the name is set.
@@ -553,8 +554,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *
    * FerricStore 0.12.26 lists only the connection that asks, not those of other programs. For the
    * number of open connections read `ferricstore_connected_clients` from
-   * {@link ferricstoreMetrics}.
-   * Needs the FerricStore (Elixir) server.
+   * {@link ferricstoreMetrics}. Needs the FerricStore (Elixir) server.
    *
    * @param options - `type` is the kind of connection; every kind but `normal` gives an empty text.
    *   Left out: `normal`.
@@ -655,8 +655,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Accepted for compatibility with older tools; it does nothing.
    *
    * FerricStore writes every change to disk before it answers, so there is no snapshot to take.
-   * Needs
-   * the FerricStore (Elixir) server.
+   * Needs the FerricStore (Elixir) server.
    *
    * @returns `true`.
    *
@@ -673,8 +672,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Accepted for compatibility with older tools; it does nothing.
    *
    * FerricStore writes every change to disk before it answers, so there is no snapshot to take.
-   * Needs
-   * the FerricStore (Elixir) server.
+   * Needs the FerricStore (Elixir) server.
    *
    * @returns `true`.
    *
@@ -813,9 +811,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Sends a message to a shard channel, a separate set of channels from those of {@link publish}.
    *
    * A shard channel lives on the node that owns its name, so a busy one does not reach every node
-   * of a
-   * cluster. A listener must have subscribed to the shard channel. Needs the FerricStore (Elixir)
-   * server.
+   * of a cluster. A listener must have subscribed to the shard channel. Needs the FerricStore
+   * (Elixir) server.
    *
    * @param channel - The shard channel's name.
    * @param message - The bytes or text to send. The codec is not applied.
@@ -869,16 +866,15 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Creates a server user or changes what an existing one may do. Both servers have it.
    *
    * Give each service its own user with only the commands and keys it needs. The rules add to what
-   * the
-   * user already has; start with `reset` to begin from nothing.
+   * the user already has; start with `reset` to begin from nothing.
    *
    * On FerricStore a key pattern names keys. ferricstore2 has no keys: there `~tenant-a*` names the
    * partitions whose Flows the user may touch.
    *
    * Set a password for `default` first. As soon as a second user is switched on, FerricStore
-   * refuses new
-   * connections that bring no password, also those of programs that worked until then. Changing a
-   * user also closes the connections that user has open; clients connect again by themselves.
+   * refuses new connections that bring no password, also those of programs that worked until then.
+   * Changing a user also closes the connections that user has open; clients connect again by
+   * themselves.
    *
    * @param username - The user to create or change.
    * @param rules - One rule per item, or a text with spaces between rules: `on`, `off`,
@@ -988,8 +984,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * restart.
    *
    * ferricstore2 has it too, but keeps every change by itself: there you need it only for a copy of
-   * the
-   * users.
+   * the users.
    *
    * @returns `true` when the file is written.
    * @throws {@link FerricStoreError} when the server cannot write the file.
@@ -1032,8 +1027,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Signs in on one fixed connection.
    *
    * Clients from {@link FerricStoreClient.fromUrl} reconnect by themselves and must sign in again
-   * each
-   * time, so this call fails there: give them `username` and `password` in `nativeOptions`.
+   * each time, so this call fails there: give them `username` and `password` in `nativeOptions`.
    *
    * @param password - The user's password.
    * @param username - The user. Left out: `default`.
@@ -1057,8 +1051,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    *
    * Read, work out the new value, then write with `cas`: when someone else changed the key in the
    * meantime you get `false` and start again. Needs the FerricStore (Elixir) server; ferricstore2
-   * has
-   * only Flows.
+   * has only Flows.
    *
    * @param key - The key to change. A key that does not exist never matches.
    * @param expected - The value you read before. It is compared after encoding with the codec.
@@ -1142,8 +1135,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Keeps a lock you hold for another period, counted from now.
    *
    * Call it from a timer while long work runs, at about a third of the period. Needs the
-   * FerricStore
-   * (Elixir) server; ferricstore2 has only Flows.
+   * FerricStore (Elixir) server; ferricstore2 has only Flows.
    *
    * @param key - The lock's name.
    * @param owner - The same text you locked with.
@@ -1167,10 +1159,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Counts an event and tells you whether it is still within the limit.
    *
    * The window slides: the limit holds for any period of `windowMs`, not for each clock minute.
-   * Denied
-   * events are not counted. Needs the FerricStore (Elixir) server; to limit Flows on either server
-   * use
-   * {@link FerricStoreClient.limitLease} and its siblings.
+   * Denied events are not counted. Needs the FerricStore (Elixir) server; to limit Flows on either
+   * server use {@link FerricStoreClient.limitLease} and its siblings.
    *
    * @param key - What you count for, such as a user or an address.
    * @param options - `windowMs` is the length of the window in milliseconds, `max` the most events
@@ -1216,8 +1206,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * When a popular value runs out, hundreds of requests would all compute it again. Here one caller
    * gets `status: "compute"`; the others wait and then get its result. That caller must finish with
    * {@link fetchOrComputeResult} or {@link fetchOrComputeError}, so the others do not wait for
-   * nothing.
-   * Needs the FerricStore (Elixir) server over the native protocol; ferricstore2 has only Flows.
+   * nothing. Needs the FerricStore (Elixir) server over the native protocol; ferricstore2 has only
+   * Flows.
    *
    * @typeParam T - The type of the cached value. It is not checked at run time.
    * @param key - The cache key.
@@ -1291,8 +1281,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Tells everyone who waits that computing the value failed.
    *
    * Without it they wait until your turn runs out. The next caller of {@link fetchOrCompute} gets
-   * the
-   * chance to compute.
+   * the chance to compute.
    *
    * @param key - The same cache key.
    * @param message - What went wrong. The waiting callers get an error with this text.

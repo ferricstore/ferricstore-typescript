@@ -46,14 +46,12 @@ export class FerricStoreFlowQueryClient extends FerricStoreManagementClient {
    * Finds or counts Flows with a query in FQL, the server's small query language.
    *
    * Use it for conditions and columns that {@link list} and {@link search} do not have. Three
-   * questions are
-   * possible: pages of Flows or events (`RETURN RECORDS`), one Flow (`RETURN RECORD`) and an exact
-   * number
-   * (`RETURN COUNT`). A page or a count must name its partition with `partition_key = @…`.
+   * questions are possible: pages of Flows or events (`RETURN RECORDS`), one Flow (`RETURN RECORD`)
+   * and an exact number (`RETURN COUNT`). A page or a count must name its partition with
+   * `partition_key = @…`.
    *
    * Write values as `@name` and pass them in `params`; never put them into the text. `LIMIT` is 1
-   * to 100;
-   * the next page needs the cursor of the last one, which is good for five minutes.
+   * to 100; the next page needs the cursor of the last one, which is good for five minutes.
    *
    * @param query - The query, beginning with `FROM runs` or `FROM events`.
    * @param params - The values for every `@name` in it.
@@ -298,8 +296,7 @@ export class FerricStoreFlowQueryClient extends FerricStoreManagementClient {
    * Lists Flows whose worker is gone: still `running`, although the lease has run out.
    *
    * Some of these for a moment are normal, because the next claim takes them over. If they stay, no
-   * worker
-   * of that type is asking for work.
+   * worker of that type is asking for work.
    *
    * @param type - The kind of work. It must be one type, not `"any"`.
    * @param options - The partition, and how long ago the lease must have ended.

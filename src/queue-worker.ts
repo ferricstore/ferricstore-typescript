@@ -81,12 +81,10 @@ export class QueueWorker {
    * Stops the worker within a set time, and hands back every job it does not finish.
    *
    * Call it when the process is told to stop. Nothing more is claimed, jobs that wait for a free
-   * place go
-   * back at once, and running handlers may finish. When the time is up, the rest is handed back
-   * too, and
-   * other workers can take it without waiting for the lease. JavaScript cannot stop a running
-   * handler, but
-   * nothing it still sends for its job is taken. Needs ferricstore2 0.2.11 or newer.
+   * place go back at once, and running handlers may finish. When the time is up, the rest is handed
+   * back too, and other workers can take it without waiting for the lease. JavaScript cannot stop a
+   * running handler, but nothing it still sends for its job is taken. Needs ferricstore2 0.2.11 or
+   * newer.
    *
    * @param options - How long to wait, and the reason for the history.
    * @returns How many jobs were handed back, and whether the time was up.

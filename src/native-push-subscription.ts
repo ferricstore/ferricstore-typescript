@@ -81,12 +81,10 @@ interface PushWaiter {
  * Receives due Flows that the server sends by itself.
  *
  * Get one from {@link NativeAdapter.openFlowPushSubscription}. Read it with `for await`, or batch
- * by
- * batch with {@link next}. After taking work, grant new credits, or the server stops sending.
+ * by batch with {@link next}. After taking work, grant new credits, or the server stops sending.
  *
  * Each job is an array: id, partition key, lease token, fencing token, as in the compact answer of
- * a
- * claim.
+ * a claim.
  *
  * @example Work on each job, then ask for the next
  * ```ts

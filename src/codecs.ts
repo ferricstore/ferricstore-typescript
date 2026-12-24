@@ -2,8 +2,8 @@
  * Turns your values into bytes for the server and back.
  *
  * Give one to the client as `codec`. It is used for payloads, results, errors and named values of
- * Flows, and for the values of the stores. Programs that share data must use the same format.
- * Write your own for compression, encryption or another serializer.
+ * Flows, and for the values of the stores. Programs that share data must use the same format. Write
+ * your own for compression, encryption or another serializer.
  *
  * @typeParam T - The values it can encode.
  *
@@ -48,8 +48,7 @@ export interface Codec<T = unknown> {
  * Keeps bytes and text as they are. This is what a client uses when you choose nothing.
  *
  * Text is stored as UTF-8 and comes back as a `Buffer`, because the server does not know which of
- * the
- * two you gave it. Use {@link JsonCodec} to store objects and numbers.
+ * the two you gave it. Use {@link JsonCodec} to store objects and numbers.
  *
  * @example Store an image as it is
  * ```ts

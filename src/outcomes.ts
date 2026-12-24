@@ -295,8 +295,7 @@ export interface WaitForChildrenOutcome {
  * Return this from a workflow handler to move the Flow to another state.
  *
  * Whichever worker handles that state takes it from there. In a queue there are no states to go to:
- * a
- * queue handler that returns it causes an error.
+ * a queue handler that returns it causes an error.
  *
  * @param toState - The next state.
  * @param options - What to store, and when the Flow is due there.
@@ -321,8 +320,7 @@ export function transition(
  * Return this from a handler to finish the Flow with success.
  *
  * Returning a plain value does the same with that value as the result. Use this form to store more,
- * or to
- * say how long the Flow is kept.
+ * or to say how long the Flow is kept.
  *
  * @param options - The result, and what else to store.
  * @returns The outcome to return from the handler.
@@ -403,8 +401,7 @@ export function release(options: Omit<ReleaseOutcome, "kind"> = {}): ReleaseOutc
  * Return this from a workflow handler to start smaller Flows and wait until they are done.
  *
  * Nobody is kept busy meanwhile. When the children are done, the server moves the Flow to `success`
- * or
- * `failure`, and that state's handler reads the results with
+ * or `failure`, and that state's handler reads the results with
  * {@link WorkflowFlowCommands.childResults}.
  *
  * @param children - The Flows to start, up to 100,000. Make their ids from the parent's id, so that
@@ -484,6 +481,25 @@ export function replayedStep<TResult>(job: ClaimedItem, result: TResult): Replay
   return replayed;
 }
 
+/**
+ * Tells whether a value is one of the outcomes a handler can return: {@link transition},
+ * {@link complete}, {@link retry}, {@link fail} or {@link release}.
+ *
+ * For code that wraps handlers, for example to measure them.
+ *
+ * @param value - What the handler returned.
+ * @returns `true` for an outcome, `false` for a plain value.
+ *
+ * @example Count failures in a wrapper
+ * ```ts
+ * const handler: QueueHandler = async () => fail({ error: "unknown address" });
+ * const measured: QueueHandler = async (job) => {
+ *   const value = await handler(job);
+ *   if (isOutcome(value) && value.kind === "fail") console.warn("failed", job.id);
+ *   return value;
+ * };
+ * ```
+ */
 export function isOutcome(value: unknown): value is Outcome {
   if (
     typeof value !== "object" ||
@@ -501,6 +517,21 @@ export function isOutcome(value: unknown): value is Outcome {
     outcome.kind === "release";
 }
 
+/**
+ * Tells whether a value is what {@link waitForChildren} returns.
+ *
+ * @param value - What the handler returned.
+ * @returns `true` for that outcome.
+ *
+ * @example In a test of a handler
+ * ```ts
+ * const outcome: unknown = waitForChildren(
+ *   [{ id: "film-7:480p", type: "encode" }],
+ *   { waitState: "waiting", success: "publish", failure: "clean-up" }
+ * );
+ * if (isWaitForChildrenOutcome(outcome)) console.log(outcome.children.length); // 1
+ * ```
+ */
 export function isWaitForChildrenOutcome(value: unknown): value is WaitForChildrenOutcome {
   return typeof value === "object" && value != null &&
     Object.hasOwn(value, WAIT_FOR_CHILDREN_BRAND) &&
@@ -508,6 +539,23 @@ export function isWaitForChildrenOutcome(value: unknown): value is WaitForChildr
     (value as Partial<WaitForChildrenOutcome>).kind === "wait_for_children";
 }
 
+/**
+ * Tells whether a value says that the handler has moved the Flow itself, with
+ * {@link WorkflowContext.advance} or `step`.
+ *
+ * @param value - What the handler returned.
+ * @returns `true` for that outcome.
+ *
+ * @example In a wrapper around a workflow handler
+ * ```ts
+ * const wrapped: WorkflowHandler = async (ctx) => {
+ *   const value: unknown = await ctx.advance("ship");
+ *   if (isAlreadyAppliedOutcome(value)) console.log(ctx.id, "is now at", value.job.runState);
+ *   return value;
+ * };
+ * new WorkflowClient(client).workflow({ type: "order" }).state("queued", wrapped);
+ * ```
+ */
 export function isAlreadyAppliedOutcome(value: unknown): value is AlreadyAppliedOutcome {
   return typeof value === "object" && value != null &&
     Object.hasOwn(value, ALREADY_APPLIED_BRAND) &&

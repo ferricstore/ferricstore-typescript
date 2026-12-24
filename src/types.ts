@@ -38,8 +38,7 @@ export type {
 export type MaxActiveMs = number | "infinity";
 /**
  * A number that goes up with every claim of a Flow. The server refuses changes with an old one, so
- * a
- * slow worker cannot overwrite the work of the one that took over.
+ * a slow worker cannot overwrite the work of the one that took over.
  *
  * It is a `bigint` when it is too large for a safe JavaScript number.
  *
@@ -156,8 +155,7 @@ export interface ClaimedItemWire {
  * A Flow that you hold: what you need to work on it and to finish it.
  *
  * {@link FerricStoreClient.claimJobs}, `step` and `advance` return it. It can be spread into the
- * options
- * of `complete`, `retry`, `fail`, `release` and `transition`.
+ * options of `complete`, `retry`, `fail`, `release` and `transition`.
  *
  * @typeParam TPayload - The payload's type after decoding. It is not checked.
  *
@@ -218,43 +216,141 @@ export interface FencedItem {
   partitionKey?: string;
 }
 
+/**
+ * Whether an event was within its limit. From {@link FerricStoreClient.rateLimitAdd}.
+ *
+ * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ *
+ * @example Tell a caller how long to wait
+ * ```ts
+ * const limit: RateLimitResult = await client.rateLimitAdd("api:customer-42", { windowMs: 60_000, max: 100 });
+ * if (!limit.allowed) console.log(`try again in ${Math.ceil(limit.resetMs / 1000)} s`);
+ * ```
+ */
 export interface RateLimitResult {
+  /** `allowed` or `denied`. */
   status: string;
+  /** How many events are in the window now. */
   count: number;
+  /** How many more fit. */
   remaining: number;
+  /** How long until there is room again, in milliseconds. */
   resetMs: number;
+  /** Whether this event may go ahead. */
   allowed: boolean;
 }
 
+/**
+ * What the server knows about one key. From {@link FerricStoreClient.keyInfo}.
+ *
+ * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ *
+ * @example Is it large, and is it in memory?
+ * ```ts
+ * const info: KeyInfo = await client.keyInfo("cart:user-42");
+ * console.log(info.valueSize, info.hotCacheStatus);
+ * ```
+ */
 export interface KeyInfo {
+  /** What is stored there, such as `string` or `hash`; `none` when the key does not exist. */
   type: string;
+  /** The value's size in bytes. */
   valueSize: number;
+  /** The time left in milliseconds. `-1` when it never expires, `-2` when the key does not exist. */
   ttlMs: number;
+  /** Whether the value is in memory or has to be read from disk. */
   hotCacheStatus: string;
+  /** Which part of the server wrote it last. */
   lastWriteShard: number;
+  /** The server's answer as it came. */
   raw: Record<string, unknown>;
 }
 
+/**
+ * A cached value was there, so there is nothing to compute. From
+ * {@link FerricStoreClient.fetchOrCompute}.
+ *
+ * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ *
+ * @typeParam T - The type of the cached value.
+ *
+ * @example Use it
+ * ```ts
+ * const cached = await client.fetchOrCompute<string>("page:front", { ttlMs: 60_000 });
+ * const hit: FetchOrComputeHitResult<string> | undefined = cached.hit ? cached : undefined;
+ * console.log(hit?.value);
+ * ```
+ */
 export interface FetchOrComputeHitResult<T = unknown> {
+  /** Always `"hit"`. */
   readonly computeMode: "hit";
+  /** Always `true`. */
   readonly hit: true;
+  /** Always `false`. */
   readonly shouldCompute: false;
+  /** Always `"hit"`. */
   readonly status: "hit";
+  /** The cached value, decoded. */
   readonly value: T | null;
 }
 
+/**
+ * No value was cached, and you are the one to compute it. From
+ * {@link FerricStoreClient.fetchOrCompute}.
+ *
+ * Others wait for you: finish with {@link FerricStoreClient.fetchOrComputeResult} or
+ * {@link FerricStoreClient.fetchOrComputeError}. Needs the FerricStore (Elixir) server;
+ * ferricstore2 has only Flows.
+ *
+ * @example Compute and share
+ * ```ts
+ * const cached = await client.fetchOrCompute<string>("page:front", { ttlMs: 60_000 });
+ * const task: FetchOrComputeComputeResult | undefined = cached.shouldCompute ? cached : undefined;
+ * if (task) {
+ *   const html = await renderProductPage("front");
+ *   await client.fetchOrComputeResult("page:front", html, { ttlMs: 60_000, computeToken: task.computeToken });
+ * }
+ * ```
+ */
 export interface FetchOrComputeComputeResult {
-  /** Opaque application hint echoed for the process elected to compute. */
+  /** The `hint` text the caller gave, as bytes. */
   readonly computeHint: Buffer;
+  /** Always `"fenced"`: only the holder of the token may store the result. */
   readonly computeMode: "fenced";
-  /** Fencing token required when publishing the computed result or error. */
+  /** Proof that you compute it. Give it back with the result or the error. */
   readonly computeToken: Buffer;
+  /** Always `false`. */
   readonly hit: false;
+  /** Always `true`. */
   readonly shouldCompute: true;
+  /** Always `"compute"`. */
   readonly status: "compute";
 }
 
+/**
+ * Another name for {@link FetchOrComputeComputeResult}, kept for older programs.
+ *
+ * @example The same thing
+ * ```ts
+ * const cached = await client.fetchOrCompute<string>("page:front", { ttlMs: 60_000 });
+ * const task: FetchOrComputeFencedResult | undefined = cached.shouldCompute ? cached : undefined;
+ * ```
+ */
 export type FetchOrComputeFencedResult = FetchOrComputeComputeResult;
+/**
+ * A cached value, or the task to compute it. `hit` tells which. From
+ * {@link FerricStoreClient.fetchOrCompute}.
+ *
+ * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ *
+ * @typeParam T - The type of the cached value.
+ *
+ * @example Both cases
+ * ```ts
+ * const cached: FetchOrComputeResult<string> = await client.fetchOrCompute<string>("page:front", { ttlMs: 60_000 });
+ * console.log(cached.hit ? cached.value : "has to be computed");
+ * ```
+ */
 export type FetchOrComputeResult<T = unknown> = FetchOrComputeHitResult<T> | FetchOrComputeComputeResult;
 
 /**

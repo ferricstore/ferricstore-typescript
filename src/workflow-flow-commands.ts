@@ -9,10 +9,8 @@ import type { WorkflowContext } from "./workflow-context.js";
  * `ctx.flow`.
  *
  * To move the Flow on or to finish it, return an outcome from the handler instead: the worker still
- * acts
- * on what the handler returns, and after `ctx.flow.transition()`, `retry()` or `fail()` it no
- * longer holds
- * the Flow, so it stops with a {@link StaleLeaseError}.
+ * acts on what the handler returns, and after `ctx.flow.transition()`, `retry()` or `fail()` it no
+ * longer holds the Flow, so it stops with a {@link StaleLeaseError}.
  *
  * @example Look up this Flow's children
  * ```ts
@@ -118,8 +116,7 @@ export class WorkflowFlowCommands {
    * Moves this Flow to another state at once. In a handler return {@link transition} instead.
    *
    * After this call the worker no longer holds the Flow and stops with a {@link StaleLeaseError}.
-   * It is meant
-   * for a context that you made yourself.
+   * It is meant for a context that you made yourself.
    *
    * @param toState - The next state.
    * @param options - What to store, and when the Flow is due there.
@@ -282,8 +279,7 @@ export class WorkflowFlowCommands {
    * Stores a named value with this Flow at once, before the handler returns.
    *
    * It is there even if this attempt fails. `ctx.value()` does not see it in the same run. To store
-   * a value
-   * together with the move, give `values` to the outcome instead.
+   * a value together with the move, give `values` to the outcome instead.
    *
    * @param name - The value's name.
    * @param value - The value, encoded by the codec.

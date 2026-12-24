@@ -303,8 +303,7 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
    * Sends a command to the node that holds its key.
    *
    * `MGET`, `DEL`, `EXISTS`, `UNLINK` and `FLOW.VALUE.MGET` with keys on several nodes are split
-   * and
-   * their answers put together; that is not one atomic step.
+   * and their answers put together; that is not one atomic step.
    *
    * @param args - The command name and its arguments.
    * @returns The answer, undecoded.

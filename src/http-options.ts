@@ -6,8 +6,7 @@ import type { ConnectionOptions } from "node:tls";
  * How a client talks to a server over HTTP: signing in, limits, and TLS.
  *
  * Pass it as `httpOptions` to {@link FerricStoreClient.fromUrl} with an `http://` or `https://`
- * URL.
- * Give either a bearer token, or a user name and password, or your own `authorization` header.
+ * URL. Give either a bearer token, or a user name and password, or your own `authorization` header.
  *
  * @example Sign in over HTTPS and share one HTTP/2 connection
  * ```ts

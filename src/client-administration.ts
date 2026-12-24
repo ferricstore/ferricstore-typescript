@@ -25,8 +25,7 @@ import {
  * Commands for whoever runs the servers: the cluster, its health, metrics, storage and invocations.
  *
  * You reach them through {@link FerricStoreClient}. Applications that only create and process work
- * do
- * not need them. {@link capabilities}, {@link clusterRole}, {@link clusterPromote} and
+ * do not need them. {@link capabilities}, {@link clusterRole}, {@link clusterPromote} and
  * {@link clusterDemote} work on both servers; everything else needs the FerricStore (Elixir)
  * server.
  *
@@ -79,8 +78,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Works out the slot of a key. Keys in the same slot can be changed together.
    *
    * Only the text in braces counts when a key has it: `{order-42}:items` and `{order-42}:total`
-   * share a
-   * slot. Needs the FerricStore (Elixir) server.
+   * share a slot. Needs the FerricStore (Elixir) server.
    *
    * @param key - The full key.
    * @returns A number from 0 to 1023.
@@ -153,8 +151,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * on.
    *
    * After an upgrade the cluster keeps the old level until you raise it, so that you can still go
-   * back.
-   * Needs the FerricStore (Elixir) server.
+   * back. Needs the FerricStore (Elixir) server.
    *
    * @returns `supported`, `active`, and the level of every shard.
    *
@@ -172,8 +169,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Switches the newer storage features on, for the whole cluster.
    *
    * Do it when every node runs the new version and you are sure you will not go back: nodes with
-   * the
-   * old version cannot read what is written afterwards. Needs the FerricStore (Elixir) server.
+   * the old version cannot read what is written afterwards. Needs the FerricStore (Elixir) server.
    *
    * @param level - The level to reach, at most `supported` from {@link clusterFeatures}.
    * @returns The levels after the change.
@@ -359,8 +355,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Finds and removes large values on disk that nothing refers to any more.
    *
    * The server does this by itself; run it by hand after deleting a lot, when you need the space
-   * now.
-   * Needs the FerricStore (Elixir) server.
+   * now. Needs the FerricStore (Elixir) server.
    *
    * @param args - None; the server refuses any argument.
    * @returns A flat array of counter names and numbers, such as `deleted_files` and
@@ -379,8 +374,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Checks the server's files for damage, and repairs what can be rebuilt.
    *
    * A quick check reads only file information and answers at once. Longer checks and repairs run in
-   * the
-   * background. Needs the FerricStore (Elixir) server and a user with administrator rights.
+   * the background. Needs the FerricStore (Elixir) server and a user with administrator rights.
    *
    * @param args - `"CHECK"` checks everything, `"CHECK", "SCOPE", scope` one part: `BITCASK`,
    *   `BLOB_REFS` or `FLOW_LMDB`. `"START"` before either runs it in the background,
@@ -490,8 +484,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Deletes a namespace.
    *
    * Only servers with namespace management have it; the open-source server does not. Ask your
-   * server's
-   * manual what happens to the keys in it before you use this.
+   * server's manual what happens to the keys in it before you use this.
    *
    * @param prefix - The namespace's prefix.
    * @returns The server's answer.
@@ -671,8 +664,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    *
    * A definition says where the work is sent, how large the input may be and how it is spread over
    * partitions. Needs the FerricStore (Elixir) server; the HTTP routes and the runner that sends
-   * the
-   * work are switched on in its configuration.
+   * the work are switched on in its configuration.
    *
    * @param definition - The definition as an object or as JSON text.
    * @param options - `requestContext` passes the caller's identity on, for servers behind a trusted
@@ -757,9 +749,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Starts one job from an invocation definition.
    *
    * The server stores it as a Flow and its runner sends it to the target of the definition. When
-   * your
-   * own workers do the work, use {@link FerricStoreClient.create}. Needs the FerricStore (Elixir)
-   * server.
+   * your own workers do the work, use {@link FerricStoreClient.create}. Needs the FerricStore
+   * (Elixir) server.
    *
    * @param name - The definition's name.
    * @param attrs - The job. Its `payload` is what the target receives.
@@ -828,8 +819,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Lists the partitions that one invocation definition has used.
    *
    * A worker that serves the definition by hand needs them to know where to claim. Needs the
-   * FerricStore
-   * (Elixir) server.
+   * FerricStore (Elixir) server.
    *
    * @param name - The definition's name.
    * @param options - `scope` keeps only the partitions of one scope; FerricStore 0.12.26 refuses

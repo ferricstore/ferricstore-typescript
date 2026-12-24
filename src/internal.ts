@@ -11,8 +11,7 @@ export * from "./internal-timers.js";
  * One part of a command: a name, a key, a number or a value.
  *
  * Text is sent as UTF-8, a `Buffer` as it is, numbers and booleans as their text. A list or an
- * object
- * is allowed only where the command takes one.
+ * object is allowed only where the command takes one.
  *
  * @example Mix text, numbers and bytes
  * ```ts

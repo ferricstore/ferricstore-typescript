@@ -20,8 +20,7 @@ export interface ContinuousWorkflowJob {
  *
  * What it returns decides where the Flow goes: {@link transition}, {@link complete}, {@link retry},
  * {@link fail}, {@link release} or {@link waitForChildren}. A plain value, or nothing, completes
- * the Flow. A
- * thrown error counts as a failed attempt.
+ * the Flow. A thrown error counts as a failed attempt.
  *
  * @example The state "pack" of an order
  * ```ts

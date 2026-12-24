@@ -8,8 +8,7 @@ import process from "node:process";
  * Where an embedded ferricstore2 node keeps its data, and how it is started.
  *
  * Only `dataDir` is required. {@link FerricStoreClient.embedded} takes the same options together
- * with
- * the client's.
+ * with the client's.
  *
  * @example Keep the data next to the program
  * ```ts

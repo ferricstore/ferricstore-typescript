@@ -28,8 +28,7 @@ export type FlowAdminRecord = Record<string, unknown>;
 export type ScheduleCatchupPolicy = "fire_once";
 /**
  * When a schedule fires: `"cron"` at times of the calendar, `"interval"` again and again, `"delay"`
- * once
- * after a wait, and `"one_shot"` once at a given time.
+ * once after a wait, and `"one_shot"` once at a given time.
  *
  * You rarely write it: the field you set (`cron`, `everyMs`, `delayMs` or `atMs`) decides.
  *
@@ -42,8 +41,7 @@ export type ScheduleCatchupPolicy = "fire_once";
 export type ScheduleKind = "one_shot" | "delay" | "interval" | "cron";
 /**
  * Where a schedule is: `"active"`, `"paused"`, `"running"` (making a Flow at this moment), or at
- * its end:
- * `"completed"`, `"failed"` or `"cancelled"`.
+ * its end: `"completed"`, `"failed"` or `"cancelled"`.
  *
  * @example Find schedules that stopped with an error
  * ```ts
@@ -72,8 +70,7 @@ export type ScheduleOverlapPolicy = "allow" | "skip" | "queue_after_previous" | 
 
 /**
  * One schedule as the server keeps it. Returned by `scheduleCreate`, `scheduleGet`,
- * `schedulePause`,
- * `scheduleResume` and `scheduleList`.
+ * `schedulePause`, `scheduleResume` and `scheduleList`.
  *
  * @example See when the next report is due
  * ```ts
@@ -249,14 +246,11 @@ export interface AttributeQueryOptions {
 export interface ScheduleOptions {
   /**
    * The Flow to make, with the server's field names: `type` (required), `state`, `id_prefix`,
-   * `partition_key`,
-   * `priority`, `payload`, `values`, `payload_ref`, `value_refs`, `correlation_id`. Its ids are
-   * `<id_prefix>:<time>:<count>`; a schedule that fires once may name the `id` itself. Payload and
-   * values
-   * together may have 8 KiB. An object as payload is stored as JSON; a text is stored as it is and
-   * not
-   * passed through your codec, so for {@link JsonCodec} workers give an object or
-   * `JSON.stringify(text)`.
+   * `partition_key`, `priority`, `payload`, `values`, `payload_ref`, `value_refs`,
+   * `correlation_id`. Its ids are `<id_prefix>:<time>:<count>`; a schedule that fires once may name
+   * the `id` itself. Payload and values together may have 8 KiB. An object as payload is stored as
+   * JSON; a text is stored as it is and not passed through your codec, so for {@link JsonCodec}
+   * workers give an object or `JSON.stringify(text)`.
    */
   target: Record<string, unknown>;
   /** Which of the four kinds it is. Follows from the field you set, so you can leave it out. */
@@ -373,7 +367,7 @@ export interface ScheduleFireDueOptions {
 /**
  * The time to fire a schedule for. For {@link FerricStoreClient.scheduleFire}.
  *
- * @example Fire at a fixed time, in a test on a node with `--client-clock true`
+ * @example Fire at a fixed time, in a test on a node that takes its clock from the client
  * ```ts
  * await client.scheduleFire("daily-report", { nowMs: 1_770_000_000_000 });
  * ```
@@ -381,9 +375,8 @@ export interface ScheduleFireDueOptions {
 export interface ScheduleFireOptions {
   /**
    * Make the Flow as if it were this time, in milliseconds since 1970. Now by default. Leave it out
-   * for
-   * now: FerricStore 0.12.26 and ferricstore2 0.2.12 refuse a call with it, in the form this SDK
-   * sends.
+   * for now: FerricStore 0.12.26 and ferricstore2 0.2.12 refuse a call with it, in the form this
+   * SDK sends.
    */
   fireAtMs?: number;
   /**

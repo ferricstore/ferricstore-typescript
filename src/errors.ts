@@ -275,8 +275,7 @@ export function requestNotSentError(error: unknown, message?: string): RequestNo
  * There is no Flow with this id in this partition.
  *
  * The id may be wrong, the partition key may be missing, or the Flow has finished and its keeping
- * time
- * is over. Reading with {@link FerricStoreClient.get} gives `null` instead of this error.
+ * time is over. Reading with {@link FerricStoreClient.get} gives `undefined` instead of this error.
  *
  * @example Cancel an order that may be gone already
  * ```ts
@@ -298,13 +297,21 @@ export class FlowNotFoundError extends FerricStoreError {
  * Someone else moved it on, or the command belongs to another step. Read the Flow again and decide
  * from its present state; repeating the same command gives the same error.
  *
- * @example Accept that another worker was first
+ * A signal with `ifState` is the exception: it throws a plain {@link FerricStoreError} with the
+ * text "ERR flow state mismatch".
+ *
+ * @example Accept that somebody else let the parcels go already
  * ```ts
+ * const held = await client.list("parcel", { partitionKey: "customer-42", state: "on-hold" });
  * try {
- *   await client.signal("order-1001", { signal: "paid", partitionKey: "customer-42", ifState: "awaiting-payment" });
+ *   await client.transitionMany("customer-42", {
+ *     fromState: "on-hold",
+ *     toState: "ship",
+ *     items: held.map(({ id, fencingToken }) => ({ id, fencingToken, leaseToken: Buffer.from("-") }))
+ *   });
  * } catch (error) {
  *   if (!(error instanceof FlowWrongStateError)) throw error;
- *   console.log("the order no longer waits for a payment");
+ *   console.log("the parcels are no longer on hold");
  * }
  * ```
  */
@@ -317,9 +324,8 @@ export class FlowWrongStateError extends FerricStoreError {
  * You no longer hold the lease of this Flow, so your result was refused.
  *
  * The lease ran out and another worker may have taken the Flow. Stop working on it and do not
- * repeat
- * the command. When it happens often, claim with a longer `leaseMs` or extend the lease during the
- * work; {@link QueueWorker} does that for you.
+ * repeat the command. When it happens often, claim with a longer `leaseMs` or extend the lease
+ * during the work; {@link QueueWorker} does that for you.
  *
  * @example Drop the result of a job that took too long
  * ```ts
@@ -340,8 +346,7 @@ export class StaleLeaseError extends FerricStoreError {
  * The policy of a Flow type changed since you read it, so your change was refused.
  *
  * You asked for that check with `expectedGeneration`. Read the policy again, make your change on
- * the
- * new version and send that.
+ * the new version and send that.
  *
  * @example Change a policy only if nobody else did
  * ```ts
@@ -401,8 +406,7 @@ export class LockHeldError extends FerricStoreError {
  * You tried to extend or give back a lock that you do not hold any more.
  *
  * Its time ran out during your work, and someone else may have taken it. Stop the work that the
- * lock
- * protects.
+ * lock protects.
  *
  * @example Stop when the lock is lost
  * ```ts
@@ -426,8 +430,7 @@ export class LockNotOwnedError extends FerricStoreError {
  * here.
  *
  * It points to a mistake in the program, or to a feature the transport does not have, such as
- * signing
- * in with a command on a client that reconnects. Trying again does not help.
+ * signing in with a command on a client that reconnects. Trying again does not help.
  *
  * @example See why a command is refused
  * ```ts
@@ -447,9 +450,8 @@ export class InvalidCommandError extends FerricStoreError {
  * The server, or this client's own queue, has too much to do right now.
  *
  * Creating Flows already waits and tries again by itself, as the option `backpressure` says; you
- * see
- * this error when that was not enough. Wait for {@link FerricStoreError.retryAfterMs}, then send
- * less at once.
+ * see this error when that was not enough. Wait for {@link FerricStoreError.retryAfterMs}, then
+ * send less at once.
  *
  * @example Tell the caller to come back
  * ```ts
@@ -499,8 +501,7 @@ export class OverloadedError extends FerricStoreError {
  * The node you asked does not lead this shard any more, so it cannot run the command.
  *
  * A client made for a cluster asks for the new map and tries again by itself. You see this error
- * when
- * that failed too, or on a client that is connected to a single node of a cluster: use
+ * when that failed too, or on a client that is connected to a single node of a cluster: use
  * {@link FerricStoreClient.fromUrls} there.
  *
  * @example Connect to a cluster so that moves are followed

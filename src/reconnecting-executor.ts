@@ -23,9 +23,8 @@ import { routesByKey } from "./executor-routing.js";
  * Wraps a connection and makes a new one when it is lost.
  *
  * {@link FerricStoreClient.fromUrl} does this for you. Use it to give an executor of your own the
- * same
- * behaviour. Commands that belong to one connection, such as `AUTH`, are refused, because a new
- * connection would not remember them.
+ * same behaviour. Commands that belong to one connection, such as `AUTH`, are refused, because a
+ * new connection would not remember them.
  *
  * @example Reconnect a connection you made by hand
  * ```ts

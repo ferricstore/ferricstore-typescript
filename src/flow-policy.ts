@@ -2,12 +2,20 @@ import { Buffer } from "node:buffer";
 import { field, integer, setOwnValue } from "./internal.js";
 import type { FlowStateMode } from "./client-options.js";
 
+/**
+ * The largest `expectedGeneration` that {@link FerricStoreClient.installPolicy} takes: 2^53 - 1.
+ *
+ * @example Check a number from a form
+ * ```ts
+ * const generation = 7;
+ * if (generation > MAX_FLOW_POLICY_GENERATION) throw new RangeError("not a policy generation");
+ * ```
+ */
 export const MAX_FLOW_POLICY_GENERATION = Number.MAX_SAFE_INTEGER;
 
 /**
  * How the wait between two attempts grows: `"none"` tries again at once, `"fixed"` waits the same
- * each time,
- * `"linear"` adds the first wait each time, `"exponential"` doubles it.
+ * each time, `"linear"` adds the first wait each time, `"exponential"` doubles it.
  *
  * @example Is this type retried at once?
  * ```ts

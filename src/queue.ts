@@ -32,9 +32,8 @@ export type QueueJob = FlowRecord | ClaimedItem;
  * Your function that does one job.
  *
  * What it returns decides about the job: nothing or a plain value finishes it (the value is stored
- * as the
- * result), {@link retry}, {@link fail} and {@link release} do what they say. A thrown error counts
- * as a failed attempt.
+ * as the result), {@link retry}, {@link fail} and {@link release} do what they say. A thrown error
+ * counts as a failed attempt.
  *
  * @example Store a result
  * ```ts
@@ -309,8 +308,8 @@ export class Queue {
      */
     idempotent?: boolean;
     /**
-     * Whether each job is decided on its own. `true` by default. `false` stores all or none, and
-     * then at most 1,000 fit into one call.
+     * Whether each job is decided on its own. `true` by default. `false` stores all or none for a
+     * batch with one `partitionKey`, and then at most 1,000 fit into one call.
      */
     independent?: boolean;
     /**

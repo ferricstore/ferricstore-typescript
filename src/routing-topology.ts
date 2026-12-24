@@ -210,8 +210,7 @@ export class RoutingTopology {
    * Works out the slot of a key without asking a server.
    *
    * Only the text in braces counts when the key has it, so `{order-42}:items` and
-   * `{order-42}:total`
-   * share a slot and can be changed in one command.
+   * `{order-42}:total` share a slot and can be changed in one command.
    *
    * @param key - The full key.
    * @returns A number from 0 to 1,023.

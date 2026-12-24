@@ -112,8 +112,7 @@ export class FerricStoreClientBase {
    * Sends one command and returns the answer as the server gave it.
    *
    * Use it for a command this SDK has no method for. Text in the answer arrives as `Buffer`, and
-   * your
-   * codec is not applied: encode and decode values yourself.
+   * your codec is not applied: encode and decode values yourself.
    *
    * @param args - The command name, followed by its arguments, each one separate.
    * @returns The server's answer, undecoded.
@@ -157,8 +156,7 @@ export class FerricStoreClientBase {
    * Sends many commands together, so they cost about one round trip instead of one each.
    *
    * A pipeline is not a transaction: other clients' commands may run in between, and when one
-   * command
-   * fails the others still run. Answers come back undecoded.
+   * command fails the others still run. Answers come back undecoded.
    *
    * @param commands - The commands, each an array of name and arguments.
    * @param options - Set `throwOnItemError: false` to get the failures inside the result array.
@@ -193,9 +191,8 @@ export class FerricStoreClientBase {
    * Closes the connections, and stops the embedded node when the client started one.
    *
    * Call it once when the program ends. Later calls wait for the same close. Commands still waiting
-   * to
-   * be sent fail with {@link RequestNotSentError}. Let your workers finish first: stop them, then
-   * close.
+   * to be sent fail with {@link RequestNotSentError}. Let your workers finish first: stop them,
+   * then close.
    *
    * @returns A promise that resolves when everything is closed.
    *
@@ -221,6 +218,7 @@ export class FerricStoreClientBase {
     await this.closePromise;
   }
 
+  /** Aborted when the client is closed, so that waiting work stops. For the SDK's own use. */
   protected get closeSignal(): AbortSignal {
     return this.closeAbortController.signal;
   }
@@ -229,8 +227,7 @@ export class FerricStoreClientBase {
    * Asks the servers again which node holds which keys.
    *
    * The client does this by itself when a node answers that a key has moved. Call it after you
-   * changed
-   * the cluster and want the next commands to go straight to the right node.
+   * changed the cluster and want the next commands to go straight to the right node.
    *
    * @returns The new map of slots, shards and nodes.
    * @throws Error when the client was not made to follow a cluster.
@@ -257,8 +254,7 @@ export class FerricStoreClientBase {
    * Tells which node and shard hold a key.
    *
    * Use it to find out why one node is busy, or to check that keys you want to change together
-   * share a
-   * shard. Keys with the same text in braces, such as `{order-42}`, always do.
+   * share a shard. Keys with the same text in braces, such as `{order-42}`, always do.
    *
    * @param key - The full key.
    * @returns The slot, the shard and the node's address.

@@ -105,7 +105,6 @@ export interface ClaimHydrationItem {
  * await Promise.all(orders.map((order) => client.create(order.id, { type: "order" })));
  * ```
  */
-
 export interface AutoBatchOptions {
   /**
    * `false` turns batching off, for example from a setting. On by default when you pass this
@@ -121,10 +120,8 @@ export interface AutoBatchOptions {
   maxDelayMs?: number;
   /**
    * Which calls may be put together. `"safe"`, the default, takes only calls that cannot affect
-   * each
-   * other. `"all"` takes every call that does not block or belong to one connection; two writes to
-   * the same key still
-   * keep their order.
+   * each other. `"all"` takes every call that does not block or belong to one connection; two
+   * writes to the same key still keep their order.
    */
   mode?: "safe" | "all";
 }
@@ -149,8 +146,7 @@ export interface FerricStoreClientOptions {
   autoBatch?: boolean | AutoBatchOptions;
   /**
    * Turns your values into bytes and back. {@link RawCodec} by default, which gives you `Buffer`s;
-   * use
-   * {@link JsonCodec} for objects. Every program that shares the data must use the same one.
+   * use {@link JsonCodec} for objects. Every program that shares the data must use the same one.
    */
   codec?: Codec;
   /**
@@ -161,14 +157,12 @@ export interface FerricStoreClientOptions {
   backpressure?: BackpressurePolicy;
   /**
    * The most items in one batch request. 1,000 by default. Set it to the server's
-   * `flow_max_batch_items`
-   * when that was changed: a larger batch is refused.
+   * `flow_max_batch_items` when that was changed: a larger batch is refused.
    */
   flowManyBatchLimit?: number;
   /**
    * How many Flows a claim reads at the same time when an old server answers with ids only. 16 by
-   * default.
-   * Current servers send whole Flows, so this has no effect with them.
+   * default. Current servers send whole Flows, so this has no effect with them.
    */
   legacyClaimHydrationConcurrency?: number;
 }
@@ -242,9 +236,8 @@ export interface CreateOptions {
   payload?: unknown;
   /**
    * The group the Flow belongs to, such as a customer. Give the same key in every later call about
-   * this
-   * Flow: it is not found without it. Left out, the server chooses one from the id, and later calls
-   * need none.
+   * this Flow: it is not found without it. Left out, the server chooses one from the id, and later
+   * calls need none.
    */
   partitionKey?: string;
   /**
@@ -276,10 +269,8 @@ export interface CreateOptions {
   priority?: number;
   /**
    * `true` accepts that the same Flow is already there with the same content, so a repeated request
-   * is
-   * safe. With other content under the same id the call still fails. `false` by default: a second
-   * create
-   * throws {@link FlowAlreadyExistsError}.
+   * is safe. With other content under the same id the call still fails. `false` by default: a
+   * second create throws {@link FlowAlreadyExistsError}.
    */
   idempotent?: boolean;
   /**
@@ -289,8 +280,7 @@ export interface CreateOptions {
   retentionTtlMs?: number;
   /**
    * Give up on the Flow this long after it was made: it then ends as `failed`. `"infinity"` lifts
-   * the
-   * limit of the type's policy for this Flow. Left out, the policy decides.
+   * the limit of the type's policy for this Flow. Left out, the policy decides.
    */
   maxActiveMs?: MaxActiveMs;
   /**
@@ -341,10 +331,9 @@ export interface CreateManyOptions extends Omit<CreateOptions, "payload" | "part
   partitionKey?: string;
   /**
    * `true` decides every Flow on its own: one id that is taken does not stop the others. `false`
-   * stores
-   * all of them or none, and then the batch may not be larger than `flowManyBatchLimit`. The
-   * default is
-   * `false` for `createMany` and `true` for `enqueueMany`.
+   * stores all of them or none, which only one `partitionKey` for the whole batch can promise, and
+   * then the batch may not be larger than `flowManyBatchLimit`. The default is `false` for
+   * `createMany` and `true` for `enqueueMany`.
    */
   independent?: boolean;
   /**
@@ -354,8 +343,7 @@ export interface CreateManyOptions extends Omit<CreateOptions, "payload" | "part
   autoPartitionConcurrency?: number;
   /**
    * The most Flows in one request when they have no partition. At most, and by default, the
-   * client's
-   * `flowManyBatchLimit`. A request is also closed once it holds 4 MiB of values.
+   * client's `flowManyBatchLimit`. A request is also closed once it holds 4 MiB of values.
    */
   autoPartitionBatchSize?: number;
 }
@@ -450,17 +438,15 @@ export interface ClaimDueOptions {
   worker: string;
   /**
    * Only Flows of this partition, or `"ANY"` for all of them. Left out, the claim finds only Flows
-   * that
-   * were made without a partition.
+   * that were made without a partition.
    */
   partitionKey?: string;
   /** Only Flows of these partitions. Not together with `partitionKey`. */
   partitionKeys?: string[];
   /**
    * How long you hold them, in milliseconds. 30,000 by default. Afterwards another worker may take
-   * them,
-   * so choose more than the work usually takes, or call {@link FerricStoreClient.extendLease} in
-   * time.
+   * them, so choose more than the work usually takes, or call {@link FerricStoreClient.extendLease}
+   * in time.
    */
   leaseMs?: number;
   /**
@@ -477,8 +463,7 @@ export interface ClaimDueOptions {
   nowMs?: number;
   /**
    * If nothing is due, wait this long for something, in milliseconds, and answer as soon as there
-   * is.
-   * `0` waits without end. Up to 4,294,967,295. Left out, an empty claim answers at once.
+   * is. `0` waits without end. Up to 4,294,967,295. Left out, an empty claim answers at once.
    */
   blockMs?: number;
   /**
@@ -490,8 +475,8 @@ export interface ClaimDueOptions {
   reclaimRatio?: number;
   /**
    * `true` brings only what is needed to work and finish: id, partition and tokens, as
-   * {@link ClaimedItem}.
-   * That is smaller and faster. Ignored when you ask for the payload or for values.
+   * {@link ClaimedItem}. That is smaller and faster. Ignored when you ask for the payload or for
+   * values.
    */
   jobOnly?: boolean;
   /** Whether to bring the payload. `true` unless `jobOnly` is set. */
@@ -525,16 +510,13 @@ export interface ClaimDueOptions {
   forkArm?: string;
   /**
    * Partitions to take from first, best first; the others follow when those have nothing due.
-   * Useful
-   * when this worker has the data of some partitions in memory. At most 16, and each must be one
-   * the claim
-   * takes from. An empty list prefers nothing. ferricstore2 0.2.12 or newer.
+   * Useful when this worker has the data of some partitions in memory. At most 16, and each must be
+   * one the claim takes from. An empty list prefers nothing. ferricstore2 0.2.12 or newer.
    */
   preferPartitions?: readonly string[];
   /**
    * How long a Flow may be passed over for a preferred one, in milliseconds. 60,000 by default.
-   * This
-   * keeps the other partitions from waiting for ever.
+   * This keeps the other partitions from waiting for ever.
    */
   preferWindowMs?: number;
 }
@@ -582,7 +564,8 @@ export interface CompleteManyOptions {
   nowMs?: number;
   /**
    * `true` finishes each Flow on its own, so one lost lease does not hold up the others. `false`
-   * finishes all or none. `completeJobs` uses `true` by default, `completeMany` `false`.
+   * finishes all or none, for a batch with one `partitionKey`. `completeJobs` uses `true` by
+   * default, `completeMany` `false`.
    */
   independent?: boolean;
   /**
@@ -596,8 +579,7 @@ export interface CompleteManyOptions {
  * What came of finishing one batch and claiming the next in one go.
  *
  * Check both errors. The two halves are separate: new Flows may have been claimed although
- * finishing
- * the old ones failed, and you hold their leases either way.
+ * finishing the old ones failed, and you hold their leases either way.
  *
  * @example Finish a batch, then work on what came back
  * ```ts
@@ -639,9 +621,8 @@ export interface ReclaimOptions extends Omit<ClaimDueOptions, "state" | "states"
 
 /**
  * How Flows of one state are given out. `"parallel"`, the default: every Flow that is due, to as
- * many workers as ask.
- * `"fifo"`: one at a time in each partition, oldest first; the next waits until the one before has
- * left the state, retries included.
+ * many workers as ask. `"fifo"`: one at a time in each partition, oldest first; the next waits
+ * until the one before has left the state, retries included.
  *
  * @example Apply the changes of one account strictly in order
  * ```ts
@@ -709,8 +690,7 @@ export interface FlowPolicyOptions {
   /**
    * Change the policy only if its `generation` is still this number, so that two deploys cannot
    * overwrite each other; otherwise the call throws {@link StalePolicyGenerationError}. `0` means:
-   * only if
-   * there is no policy yet. Left out, it is not checked.
+   * only if there is no policy yet. Left out, it is not checked.
    */
   expectedGeneration?: number;
   /**
@@ -733,8 +713,7 @@ export interface FlowPolicyOptions {
   maxActiveMs?: MaxActiveMs;
   /**
    * How often a Flow may be handed back, 0 to 1,000,000, before a release counts as a failed
-   * attempt.
-   * 100 unless set. This stops a Flow that no worker can handle from going round for ever.
+   * attempt. 100 unless set. This stops a Flow that no worker can handle from going round for ever.
    * ferricstore2 0.2.11 or newer.
    */
   maxReleases?: number;
@@ -756,8 +735,7 @@ export interface FlowPolicyOptions {
  *
  * The FerricStore (Elixir) server believes it only from the accounts named in its setting
  * `FERRICSTORE_NATIVE_TRUSTED_REQUEST_CONTEXT_USERS`, and ignores it from all others. ferricstore2
- * has
- * no commands that take it.
+ * has no commands that take it.
  *
  * @example Look something up for one signed-in customer
  * ```ts
@@ -849,10 +827,8 @@ export interface MutateOptions {
   stateMeta?: StateMeta;
   /**
    * A time to use in place of the current one, in milliseconds since 1970. For tests: leave it out
-   * in
-   * production, so that each call uses the real time. It is neither the server's answer time nor a
-   * timeout.
-   * ferricstore2 ignores it unless the node runs with `--client-clock true`.
+   * in production, so that each call uses the real time. It is neither the server's answer time nor
+   * a timeout. ferricstore2 ignores it unless the node runs with `--client-clock true`.
    */
   nowMs?: number;
   /**
@@ -866,13 +842,12 @@ export interface MutateOptions {
  * A change that only the worker holding the Flow may make.
  *
  * The two tokens prove it. They come with the claim, and change with every new claim, so a worker
- * that
- * was too slow cannot overwrite the work of the one that took over: its call throws
+ * that was too slow cannot overwrite the work of the one that took over: its call throws
  * {@link StaleLeaseError}.
  *
  * A job from {@link FerricStoreClient.claimJobs} can be spread into the options, as in
- * `{ ...job, result }`.
- * Do not spread a whole {@link FlowRecord}: its payload and values would be written again.
+ * `{ ...job, result }`. Do not spread a whole {@link FlowRecord}: its payload and values would be
+ * written again.
  *
  * @example Pass both tokens of the claimed job on
  * ```ts
@@ -1033,17 +1008,14 @@ export interface AdvanceOptions extends Omit<MutateOptions, "returnRecord"> {
 export interface StepOptions<TResult> extends AdvanceOptions {
   /**
    * The step's own name in this Flow. A result stored under it is returned in place of running
-   * again.
-   * Keep it the same in every attempt and every release of your program, and use another one for
-   * each step.
+   * again. Keep it the same in every attempt and every release of your program, and use another one
+   * for each step.
    */
   name: string;
   /**
    * The work. It runs in this process and is awaited; a thrown error stores nothing, and the Flow
-   * stays
-   * where it is. If the process stops after the work but before the result is stored, it runs
-   * again: give
-   * other systems an idempotency key made from the Flow's id.
+   * stays where it is. If the process stops after the work but before the result is stored, it runs
+   * again: give other systems an idempotency key made from the Flow's id.
    */
   run: () => TResult | PromiseLike<TResult>;
 }
@@ -1231,7 +1203,7 @@ export interface ReleaseOptions {
 export interface ReleaseManyOptions {
   /**
    * `true` hands each back on its own, so one lost lease does not hold up the others. `false`, the
-   * default, hands back all or none.
+   * default, hands back all or none, for a batch with one `partitionKey`.
    */
   independent?: boolean;
   /**
@@ -1291,8 +1263,7 @@ export interface CancelOptions extends Omit<MutateOptions, "payload"> {
   fencingToken: FencingToken;
   /**
    * The current lease token, needed only while a worker holds the Flow. Leave it out for a Flow
-   * that waits:
-   * its record has an empty token, and the server refuses that.
+   * that waits: its record has an empty token, and the server refuses that.
    */
   leaseToken?: Buffer;
   /** Why, encoded by the codec. Read back as the Flow's `error`. */

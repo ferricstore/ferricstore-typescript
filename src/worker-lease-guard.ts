@@ -14,8 +14,7 @@ type LeasedJob = FlowRecord | ClaimedItem;
  * now.
  *
  * `run()` and `runOnce()` throw it. The job is not lost: it is given out again. See `cause` for the
- * reason,
- * such as a lost connection.
+ * reason, such as a lost connection.
  *
  * @example Start the worker again
  * ```ts

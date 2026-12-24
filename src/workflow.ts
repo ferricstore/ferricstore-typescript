@@ -301,15 +301,18 @@ export class Workflow {
   }
 
   /**
-   * Makes many Flows of this kind in one request: all or none, unless `independent` is set.
+   * Makes many Flows of this kind in one request.
    *
-   * At most `flowManyBatchLimit` (1,000) in one batch that is all or none.
+   * With a `partitionKey` in the options, and without `independent`, all of them are stored or
+   * none; such a batch holds at most `flowManyBatchLimit` (1,000) Flows. Without one a taken id is
+   * refused in the answer while the others are stored.
    *
    * @param items - The Flows: an id each, and what differs between them.
    * @param options - What they have in common.
-   * @returns The bytes `OK`, or with `independent: true` one entry for each item.
-   * @throws {@link FlowAlreadyExistsError} when an id is taken and the batch is not independent.
-   *   Nothing is stored then.
+   * @returns The bytes `OK`. With `independent: true`, or when some were refused in a batch without
+   *   a partition key, one entry for each item: the bytes `ok`, or `["error", message]`.
+   * @throws {@link FlowAlreadyExistsError} when an id is taken in a batch for one partition that is
+   *   not independent. Nothing is stored then.
    *
    * @example Two orders of one customer
    * ```ts
@@ -370,7 +373,7 @@ export class Workflow {
     idempotent?: boolean;
     /**
      * `true` decides each Flow on its own, so one id that is taken does not stop the others.
-     * `false`, the default: all or none.
+     * `false`, the default: all or none, for a batch with one `partitionKey`.
      */
     independent?: boolean;
     /**
@@ -478,8 +481,7 @@ export class Workflow {
    *
    * Call it when your program starts: without it `retryPolicy` and `mode` have no effect. Unlike
    * {@link FerricStoreClient.installPolicy} it replaces the type's whole policy, so that rules you
-   * have deleted
-   * from the code are gone too; give `replace: false` to keep other rules.
+   * have deleted from the code are gone too; give `replace: false` to keep other rules.
    *
    * @param options - Rules for the whole type, such as `retentionTtlMs`.
    * @returns The whole policy after the change.

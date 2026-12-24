@@ -132,9 +132,8 @@ import { stepContinueArguments } from "./client-step-continue.js";
  * Your connection to a FerricStore or ferricstore2 server, and the start of everything in this SDK.
  *
  * It makes, claims and finishes Flows directly. {@link Queue} and {@link Workflow} build on it and
- * are
- * easier for most programs. With a FerricStore (Elixir) server it also has the key-value stores:
- * `client.kv`, `client.hash`, `client.lists` and so on.
+ * are easier for most programs. With a FerricStore (Elixir) server it also has the key-value
+ * stores: `client.kv`, `client.hash`, `client.lists` and so on.
  *
  * One client serves the whole program: calls may run at the same time. Close it when the program
  * ends.
@@ -152,10 +151,9 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * Starts a ferricstore2 node inside your program and connects to it. No server to install or run.
    *
    * Good for tests, for tools on one machine and for small services. The node is a child process
-   * that
-   * stores its data in the directory you give; {@link close} stops it, and the data is there at the
-   * next start.
-   * Needs the package `@ferricstore/ferricstore2` or a path to the node's program.
+   * that stores its data in the directory you give; {@link close} stops it, and the data is there
+   * at the next start. Needs the package `@ferricstore/ferricstore2` or a path to the node's
+   * program.
    *
    * @param options - Where the data goes, and the settings of the node and the client.
    * @returns A connected client.
@@ -180,10 +178,8 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * Connects to a server.
    *
    * The URL decides how: `ferric://` is the fast native protocol and `ferrics://` the same with
-   * TLS;
-   * `http://` and `https://` go through proxies and load balancers, without the few things that
-   * need a
-   * lasting connection. A lost native connection is made again by itself.
+   * TLS; `http://` and `https://` go through proxies and load balancers, without the few things
+   * that need a lasting connection. A lost native connection is made again by itself.
    *
    * @param url - Such as `ferric://127.0.0.1:6388`. A native URL may contain a user name and a
    *   password.
@@ -279,10 +275,9 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * Stores a value beside your Flows and returns a reference to it.
    *
    * There are two kinds. A **shared value** has no owner: store a large input once, and let a
-   * thousand Flows
-   * point at it with `valueRefs`. A **named value** belongs to one Flow (`ownerFlowId` and `name`)
-   * and goes
-   * when the Flow goes; use it to hand a result from one step to the next.
+   * thousand Flows point at it with `valueRefs`. A **named value** belongs to one Flow
+   * (`ownerFlowId` and `name`) and goes when the Flow goes; use it to hand a result from one step
+   * to the next.
    *
    * @param value - The value, encoded by the client's codec.
    * @param options - The kind, the partition, and how long to keep it.
@@ -394,8 +389,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * Tells a Flow that something happened, and can move it on.
    *
    * Use it for news from outside: a payment came in, a person approved. It needs no lease, so any
-   * program
-   * can send one. A Flow that waits in a state without workers costs nothing until then.
+   * program can send one. A Flow that waits in a state without workers costs nothing until then.
    *
    * @param id - The Flow's id.
    * @param options - What happened, in which state it counts, where the Flow goes then, and values
@@ -485,8 +479,8 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * Makes a Flow and claims it in one go, to start working on it at once.
    *
    * Use it when the caller waits for the first step, such as taking a payment during checkout, and
-   * the rest
-   * must still happen if this process stops: then another worker finds the Flow in `initialState`.
+   * the rest must still happen if this process stops: then another worker finds the Flow in
+   * `initialState`.
    *
    * @param id - Your name for it, unique within its partition.
    * @param options - Its type and first step, your name, and its input.
@@ -572,9 +566,8 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * Goes to the next step of a claimed Flow and keeps it, with a fresh lease.
    *
    * Another worker that has to take over later starts at the new step and does not repeat the old
-   * ones. Use
-   * {@link step} when the piece of work must not run twice, and {@link transition} to give the Flow
-   * to others.
+   * ones. Use {@link step} when the piece of work must not run twice, and {@link transition} to
+   * give the Flow to others.
    *
    * @param job - The claimed Flow.
    * @param options - The next step, what to store, and how long to hold it.
@@ -600,10 +593,9 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * repeated.
    *
    * If the Flow comes back after a crash, the stored result of the same `name` is returned and
-   * `run` is not
-   * called. There is one gap: when the process stops after the work and before the result is
-   * stored, it
-   * runs again. So give other systems an idempotency key, such as the Flow's id.
+   * `run` is not called. There is one gap: when the process stops after the work and before the
+   * result is stored, it runs again. So give other systems an idempotency key, such as the Flow's
+   * id.
    *
    * @typeParam TResult - The type of the result.
    * @param job - The claimed Flow. Its lease is renewed first, so no work starts for a Flow you
@@ -716,11 +708,12 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    *   own.
    * @param options - The Flows with their current fencing tokens, the state they are in, and the
    *   state they go to.
-   * @returns The bytes `OK`, or a list with one entry for each item when `independent` is set.
-   * @throws {@link FlowWrongStateError} when one of them is in another state and the batch is not
-   *   independent.
-   * @throws {@link StaleLeaseError} when one of them has moved on since you read it and the batch
-   *   is not independent.
+   * @returns The bytes `OK`. With `independent: true`, or when some were refused in a batch without
+   *   a partition key, one entry for each item: the bytes `ok`, or `["error", message]`.
+   * @throws {@link FlowWrongStateError} when one of them is in another state, in a batch for one
+   *   partition that is not independent. None is moved then.
+   * @throws {@link StaleLeaseError} when one of them has moved on since you read it, in such a
+   *   batch.
    * @throws {@link FlowBatchError} when an independent batch was sent in several requests and one
    *   of them failed.
    *
@@ -742,8 +735,8 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     toState: string;
     /**
      * The Flows. A claimed one needs its lease token. For one that waits give `Buffer.from("-")`,
-     * the
-     * server's sign for "nobody holds it": when the token is left out, the server refuses the call.
+     * the server's sign for "nobody holds it": when the token is left out, the server refuses the
+     * call.
      */
     items: FencedItem[];
     /** A new payload for all of them. Unchanged by default. */
@@ -771,7 +764,10 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     nowMs?: number;
     /** A new priority: 0, 1 or 2. Unchanged by default. */
     priority?: number;
-    /** `true` decides each Flow on its own. `false`, the default: all or none. */
+    /**
+     * `true` decides each Flow on its own. `false`, the default: all or none, for a batch with one
+     * `partitionKey`.
+     */
     independent?: boolean;
   }): Promise<unknown[] | unknown> {
     if (options.items.length === 0) {

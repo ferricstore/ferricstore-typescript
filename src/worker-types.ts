@@ -2,9 +2,8 @@ import type { PreferredPartitions } from "./claim-preference.js";
 
 /**
  * What a worker does when a handler throws: `"retry"`, the default, tries the Flow again later;
- * `"fail"` ends
- * it; `"raise"` stops the worker with the error, and the Flow is given out again when its lease
- * runs out.
+ * `"fail"` ends it; `"raise"` stops the worker with the error, and the Flow is given out again when
+ * its lease runs out.
  *
  * @example In a test, show the error at once
  * ```ts
@@ -15,8 +14,7 @@ import type { PreferredPartitions } from "./claim-preference.js";
 export type ExceptionPolicy = "retry" | "fail" | "raise";
 /**
  * How the wait between two attempts grows: `"fixed"` stays the same, `"linear"` adds the first wait
- * each time,
- * `"exponential"` doubles it.
+ * each time, `"exponential"` doubles it.
  *
  * @example The same minute every time
  * ```ts
@@ -27,12 +25,10 @@ export type ExceptionPolicy = "retry" | "fail" | "raise";
 export type BackoffKind = "fixed" | "linear" | "exponential";
 /**
  * A set of worker defaults: `"latency"`, the default, for work that should start at once, or
- * `"throughput"`
- * for as many small jobs per second as possible.
+ * `"throughput"` for as many small jobs per second as possible.
  *
  * `"throughput"` claims 500 at a time, leaves the payload out, and finishes jobs in up to 8
- * requests at
- * once. What you set yourself wins.
+ * requests at once. What you set yourself wins.
  *
  * @example Empty a large queue of tiny jobs
  * ```ts
@@ -43,8 +39,7 @@ export type BackoffKind = "fixed" | "linear" | "exponential";
 export type WorkerProfile = "latency" | "throughput";
 /**
  * When a running worker claims more: `"continuous"`, the default, as soon as one job is done, or
- * `"wave"`,
- * when all jobs of a claim are done.
+ * `"wave"`, when all jobs of a claim are done.
  *
  * `"wave"` is right when jobs of one batch share something expensive, such as a loaded model.
  *
@@ -146,8 +141,7 @@ export interface ValueConfig {
  * {@link Queue.worker} and {@link Workflow.worker}.
  *
  * The defaults suit a worker that does one job at a time. Raise `concurrency` for work that mostly
- * waits
- * for other systems.
+ * waits for other systems.
  *
  * @example Twenty e-mails at once, and a clean stop
  * ```ts
@@ -217,8 +211,7 @@ export interface WorkerConfig {
   partitionKeys?: string[];
   /**
    * Partitions to take from first, best first: a list, or a function that is asked before each
-   * claim. At
-   * most 16, and each must be one the worker claims from. An empty list prefers nothing.
+   * claim. At most 16, and each must be one the worker claims from. An empty list prefers nothing.
    * ferricstore2 0.2.12 or newer.
    */
   preferPartitions?: PreferredPartitions;
@@ -234,8 +227,7 @@ export interface WorkerConfig {
   claimValues?: string[];
   /**
    * Whether to bring the attributes. `false` by default. ferricstore2 0.2.12 answers with empty
-   * ones on a
-   * native connection; read them with {@link FerricStoreClient.get} there.
+   * ones on a native connection; read them with {@link FerricStoreClient.get} there.
    */
   claimAttributes?: boolean;
   /** Leave out a named value larger than this, in bytes. */

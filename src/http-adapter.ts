@@ -25,8 +25,7 @@ interface HTTPResult {
  * URL.
  *
  * Use HTTP where a lasting connection is awkward: behind a web proxy, or in functions that live for
- * one
- * request. The native protocol is faster and has transactions and subscriptions, which HTTP has
+ * one request. The native protocol is faster and has transactions and subscriptions, which HTTP has
  * not.
  *
  * @example Build a client on it yourself

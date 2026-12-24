@@ -58,11 +58,9 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
    * Takes Flows that are due, together with their payloads, and locks them for you for a while.
    *
    * This is how a worker gets work. A claimed Flow is in the state `running` and nobody else gets
-   * it until
-   * the lease runs out; finish it with {@link complete}, {@link retry} or {@link fail}, or move it
-   * on with
-   * {@link transition}. A Flow whose worker disappeared is given out again. {@link QueueWorker} and
-   * {@link WorkflowWorker} do all this for you.
+   * it until the lease runs out; finish it with {@link complete}, {@link retry} or {@link fail}, or
+   * move it on with {@link transition}. A Flow whose worker disappeared is given out again.
+   * {@link QueueWorker} and {@link WorkflowWorker} do all this for you.
    *
    * @param type - The kind of work, as given to {@link create}.
    * @param options - Your name, how many to take, for how long, and from which states and
@@ -232,8 +230,7 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
    * Takes over Flows whose worker let the lease run out, and nothing else.
    *
    * A normal claim already does this with a part of its limit, so you need it only for a separate
-   * clean-up
-   * worker, or to empty a backlog after a crash.
+   * clean-up worker, or to empty a backlog after a crash.
    *
    * @param type - The kind of work.
    * @param options - Your name, how many to take, and for how long.
@@ -297,8 +294,7 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
    * Keeps a claimed Flow for longer, and answers only whether that worked.
    *
    * Call it before the lease runs out, for work that takes longer than expected. The workers of
-   * this SDK
-   * renew by themselves.
+   * this SDK renew by themselves.
    *
    * @param id - The Flow's id.
    * @param options - The claim's tokens and the new time, with `returnOkOnSuccess: true`.

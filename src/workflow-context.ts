@@ -240,13 +240,11 @@ export class WorkflowContext {
    * repeated.
    *
    * After a crash the stored result comes back and `run` is not called. One gap is left: when the
-   * process
-   * stops between the work and the storing, it runs again, so give other systems an idempotency
-   * key.
+   * process stops between the work and the storing, it runs again, so give other systems an
+   * idempotency key.
    *
    * If the step ran now (`applied` is `true`), return it: the worker goes on with the next state's
-   * handler. If it
-   * is a stored one, go on yourself.
+   * handler. If it is a stored one, go on yourself.
    *
    * @typeParam TResult - The type of the result.
    * @param options - The step's name, the work, and the next state.

@@ -37,8 +37,7 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
    * Makes a Flow: a unit of work that the server keeps until a worker has finished it.
    *
    * When the call returns, the Flow is stored on disk and survives a restart. When the server says
-   * it is
-   * overloaded, the client waits and tries again by itself; see {@link BackpressurePolicy}.
+   * it is overloaded, the client waits and tries again by itself; see {@link BackpressurePolicy}.
    *
    * @param id - Your name for it, up to 256 bytes, such as the order's number. It is unique within
    *   its partition, so an id made from the order also stops a second Flow for the same order.
@@ -124,8 +123,7 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
    * Makes many Flows in the state `queued`, as many as you like in one call.
    *
    * Flows without a partition are spread over the server's partitions and sent in several requests
-   * at
-   * once, which is the fast way to fill a queue. By default each Flow is decided on its own; see
+   * at once, which is the fast way to fill a queue. By default each Flow is decided on its own; see
    * `independent`.
    *
    * @param items - The Flows: an id each, and what differs between them.
@@ -249,19 +247,20 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
   /**
    * Makes many Flows of one type in one request.
    *
-   * Without `independent` the whole batch is stored, or nothing. Use it for Flows that belong
-   * together,
-   * and {@link enqueueMany} to fill a queue.
+   * With a `partitionKey`, and without `independent`, the whole batch is stored or nothing. Use it
+   * for Flows that belong together, and {@link enqueueMany} to fill a queue. Without a partition
+   * key there is no such promise: a taken id is refused in the answer while the others are stored.
    *
    * @param partitionKey - The partition of all of them. `undefined` when the items name their own,
    *   or when the server should choose.
    * @param items - The Flows: an id each, and what differs between them. Attributes and `stateMeta`
    *   must be the same for all; put them into `options`.
    * @param options - What they have in common, such as the type.
-   * @returns The bytes `OK`. With `independent: true` one entry for each item: the bytes `ok`, or
-   *   `["error", message]`. An empty list for no items.
-   * @throws {@link FlowAlreadyExistsError} when an id is taken and the batch is not independent.
-   *   Nothing is stored then.
+   * @returns The bytes `OK`. With `independent: true`, or when some were refused in a batch without
+   *   a partition key, one entry for each item: the bytes `ok`, or `["error", message]`. An empty
+   *   list for no items.
+   * @throws {@link FlowAlreadyExistsError} when an id is taken in a batch for one partition that is
+   *   not independent. Nothing is stored then.
    * @throws {@link FlowBatchError} when an independent batch was sent in several requests and one
    *   of them failed.
    *
