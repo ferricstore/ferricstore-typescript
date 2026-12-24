@@ -176,7 +176,10 @@ export interface WorkerConfig {
    * milliseconds make fewer and larger claims.
    */
   refillDelayMs?: number;
-  /** Send the finished jobs and the next claim in one request where possible. `true` by default. */
+  /**
+   * Send the finished jobs and the next claim in one request where possible, which saves a round
+   * trip for each batch. `true` by default.
+   */
   fuseCompleteClaim?: boolean;
   /**
    * How many Flows to claim and to finish in one request. 10 by default, 500 with the

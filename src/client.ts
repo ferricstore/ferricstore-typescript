@@ -275,9 +275,10 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * Stores a value beside your Flows and returns a reference to it.
    *
    * There are two kinds. A **shared value** has no owner: store a large input once, and let a
-   * thousand Flows point at it with `valueRefs`. A **named value** belongs to one Flow
-   * (`ownerFlowId` and `name`) and goes when the Flow goes; use it to hand a result from one step
-   * to the next.
+   * thousand Flows point at it with `valueRefs`. They must be in the value's partition, so give the
+   * same `partitionKey` to both; otherwise the server refuses the Flows with "CROSSSLOT". A **named
+   * value** belongs to one Flow (`ownerFlowId` and `name`) and goes when the Flow goes; use it to
+   * hand a result from one step to the next.
    *
    * @param value - The value, encoded by the client's codec.
    * @param options - The kind, the partition, and how long to keep it.
@@ -289,16 +290,24 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    *
    * @example One price list for many shops
    * ```ts
-   * const { ref } = await client.valuePut({ "book-7": 1_999 }, { ttlMs: 86_400_000 }) as { ref: Buffer };
-   * await client.enqueueMany([{ id: "shop-1" }, { id: "shop-2" }].map((shop) => (
-   *   { ...shop, valueRefs: { prices: String(ref) } }
-   * )), { type: "reprice" });
+   * const partitionKey = "shops";
+   * const prices = { "book-7": 1_999, "pen-2": 250 };
+   * const { ref } = await client.valuePut(prices, { partitionKey, ttlMs: 86_400_000 }) as { ref: Buffer };
+   * await client.enqueueMany([{ id: "shop-1" }, { id: "shop-2" }], {
+   *   type: "reprice",
+   *   partitionKey,
+   *   valueRefs: { prices: String(ref) }
+   * });
    * ```
    */
   async valuePut(
     value: unknown,
     options: {
-      /** The partition of the Flows that use the value. */
+      /**
+       * The partition of the Flows that use the value. Flows elsewhere cannot point at it. Left
+       * out, the server chooses one, and your Flows will hardly be in it; so set it for a shared
+       * value.
+       */
       partitionKey?: string;
       /** The Flow the value belongs to. Goes with `name`. */
       ownerFlowId?: string;
@@ -439,7 +448,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     nowMs?: number;
     /** Named values to leave with the Flow, each encoded by the codec. */
     values?: Record<string, unknown>;
-    /** Named values that point at bytes already stored: name to reference. */
+    /** Named values that point at bytes stored in the same partition: name to reference. */
     valueRefs?: Record<string, string>;
     /** Names of values to take away. */
     dropValues?: string[];
@@ -751,7 +760,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     payload?: unknown;
     /** Named values to store with all of them, each encoded by the codec. */
     values?: Record<string, unknown>;
-    /** Named values that point at bytes already stored: name to reference. */
+    /** Named values that point at bytes stored in the same partition: name to reference. */
     valueRefs?: Record<string, string>;
     /** Names of values to take away. */
     dropValues?: string[];

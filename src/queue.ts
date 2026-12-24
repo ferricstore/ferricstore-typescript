@@ -243,8 +243,8 @@ export class Queue {
     /** Named values to store beside the payload, each encoded by the codec. */
     values?: Record<string, unknown>;
     /**
-     * Named values that point at bytes already stored with {@link FerricStoreClient.valuePut}: name
-     * to reference.
+     * Named values that point at bytes already stored with {@link FerricStoreClient.valuePut}, in
+     * the same partition: name to reference.
      */
     valueRefs?: Record<string, string>;
     /** Facts about the state it starts in. */
@@ -325,8 +325,8 @@ export class Queue {
     /** Named values to store beside the payload, each encoded by the codec. */
     values?: Record<string, unknown>;
     /**
-     * Named values that point at bytes already stored with {@link FerricStoreClient.valuePut}: name
-     * to reference.
+     * Named values that point at bytes already stored with {@link FerricStoreClient.valuePut}, in
+     * the same partition: name to reference.
      */
     valueRefs?: Record<string, string>;
     /** Facts about the state it starts in. */

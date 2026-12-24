@@ -1,3 +1,5 @@
+// A helper for the other examples: runs workers in this process until one Flow
+// has ended. A test of your own can do the same.
 import type { FerricStoreClient, FlowRecord } from "../src/index.js";
 
 const TERMINAL_STATES = new Set(["completed", "failed", "cancelled"]);

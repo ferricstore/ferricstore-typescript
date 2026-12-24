@@ -1,3 +1,4 @@
+// The smallest queue: put one e-mail in, take it out, send it.
 import { FerricStoreClient, JsonCodec, QueueClient } from "../src/index.js";
 
 const flow = await FerricStoreClient.fromUrl(process.env.FERRICSTORE_URL ?? "ferric://127.0.0.1:6388", {

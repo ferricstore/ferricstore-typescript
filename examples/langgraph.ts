@@ -1,3 +1,5 @@
+// A LangGraph graph whose checkpoints and memory are kept in FerricStore, so a
+// thread goes on after a restart. Needs the FerricStore (Elixir) server.
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { FerricStoreClient } from "@ferricstore/ferricstore";
 import { FerricStoreSaver, FerricStoreStore } from "@ferricstore/ferricstore/langgraph";

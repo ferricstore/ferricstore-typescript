@@ -1,3 +1,5 @@
+// An order in two steps. Each state has a function, and its return value says
+// where the order goes next.
 import { FerricStoreClient, JsonCodec, WorkflowClient, complete, transition } from "../src/index.js";
 
 const flow = await FerricStoreClient.fromUrl(process.env.FERRICSTORE_URL ?? "ferric://127.0.0.1:6388", {

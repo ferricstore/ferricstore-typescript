@@ -314,7 +314,7 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
     payload?: unknown;
     /** Named values to store with all of them, each encoded by the codec. */
     values?: Record<string, unknown>;
-    /** Named values that point at bytes already stored: name to reference. */
+    /** Named values that point at bytes stored in the same partition: name to reference. */
     valueRefs?: Record<string, string>;
     /** Names of values to take away. */
     dropValues?: string[];
@@ -435,7 +435,7 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
     payload?: unknown;
     /** Named values to store with all of them, each encoded by the codec. */
     values?: Record<string, unknown>;
-    /** Named values that point at bytes already stored: name to reference. */
+    /** Named values that point at bytes stored in the same partition: name to reference. */
     valueRefs?: Record<string, string>;
     /** Names of values to take away. */
     dropValues?: string[];
@@ -557,7 +557,7 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
     reason?: unknown;
     /** Named values to store with all of them, each encoded by the codec. */
     values?: Record<string, unknown>;
-    /** Named values that point at bytes already stored: name to reference. */
+    /** Named values that point at bytes stored in the same partition: name to reference. */
     valueRefs?: Record<string, string>;
     /** Names of values to take away. */
     dropValues?: string[];

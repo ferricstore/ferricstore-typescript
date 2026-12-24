@@ -93,6 +93,14 @@ The Flow is not in the state you named: somebody moved it first. Read it and dec
 An error in your own function does not stop it. The job is tried again, and the error is kept
 with the Flow: `client.get(id, { payload: true })` shows it as `error`.
 
+## CROSSSLOT
+
+"Flow shared value refs must hash to the Flow shard": a Flow points at a shared value that was stored in another
+partition. Give the same `partitionKey` to `valuePut` and to the Flows: see [One value for many
+Flows](payloads.md#one-value-for-many-flows).
+
+An `independent` batch does not throw this. It answers `["error", message]` for each Flow, so look at the answer.
+
 ## The payload is missing
 
 - `payloadOmitted: true`: it is larger than 64 KiB. Fetch it: see [Large

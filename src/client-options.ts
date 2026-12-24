@@ -295,8 +295,8 @@ export interface CreateOptions {
    */
   values?: Record<string, unknown>;
   /**
-   * Named values that point at bytes already stored with {@link FerricStoreClient.valuePut}: name
-   * to reference.
+   * Named values that point at bytes already stored with {@link FerricStoreClient.valuePut}, in the
+   * same partition: name to reference.
    */
   valueRefs?: Record<string, string>;
   /**
@@ -411,7 +411,7 @@ export interface StartAndClaimOptions {
   stateMeta?: StateMeta;
   /** Named values to store beside the payload, each encoded by the codec. */
   values?: Record<string, unknown>;
-  /** Named values that point at bytes already stored: name to reference. */
+  /** Named values that point at bytes stored in the same partition: name to reference. */
   valueRefs?: Record<string, string>;
 }
 
@@ -541,7 +541,7 @@ export interface CompleteManyOptions {
   payload?: unknown;
   /** Named values to store with all of them. */
   values?: Record<string, unknown>;
-  /** Named values that point at bytes already stored: name to reference. */
+  /** Named values that point at bytes stored in the same partition: name to reference. */
   valueRefs?: Record<string, string>;
   /** Names of values to take away. */
   dropValues?: string[];
@@ -811,7 +811,7 @@ export interface MutateOptions {
   payload?: unknown;
   /** Named values to store, each encoded by the codec. */
   values?: Record<string, unknown>;
-  /** Named values that point at bytes already stored: name to reference. */
+  /** Named values that point at bytes stored in the same partition: name to reference. */
   valueRefs?: Record<string, string>;
   /** Names of values to take away. */
   dropValues?: string[];

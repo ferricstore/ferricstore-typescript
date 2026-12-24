@@ -112,18 +112,22 @@ orders.state("ship", async (ctx) => {
 
 ## One value for many Flows
 
-When a thousand Flows need the same large input, store it once and let them point at it:
+When a thousand Flows need the same large input, store it once and let them point at it. The value and
+the Flows must be in the same partition:
 
 ```ts
-const { ref } = await client.valuePut({ "book-7": 1_999 }, { ttlMs: 7 * 86_400_000 }) as { ref: Buffer };
+const partitionKey = "shops";
+const { ref } = await client.valuePut({ "book-7": 1_999 }, { partitionKey, ttlMs: 7 * 86_400_000 }) as { ref: Buffer };
 
 await client.enqueueMany([{ id: "shop-1" }, { id: "shop-2" }], {
   type: "reprice",
+  partitionKey,
   valueRefs: { prices: String(ref) }
 });
 ```
 
-To the workers it looks like any other named value. A shared value has no owner, so it stays for
+Without the same `partitionKey` the server refuses the Flows: `CROSSSLOT Flow shared value refs must hash to the Flow
+shard`. To the workers a shared value looks like any other named value. A shared value has no owner, so it stays for
 ever unless you give it a `ttlMs`. Make that longer than the Flows need.
 
 ## Large payloads

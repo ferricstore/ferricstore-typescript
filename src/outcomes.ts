@@ -122,7 +122,7 @@ export type WorkflowStepResult<TResult> = AppliedStepOutcome<TResult> | Replayed
 export interface NamedValueMutation {
   /** Named values to store, each encoded by the codec. */
   values?: Record<string, unknown>;
-  /** Named values that point at bytes already stored: name to reference. */
+  /** Named values that point at bytes stored in the same partition: name to reference. */
   valueRefs?: Record<string, string>;
   /** Names of values to take away. */
   dropValues?: string[];
@@ -285,8 +285,8 @@ export interface WaitForChildrenOutcome {
   /** Named values to give to every child, each encoded by the codec. */
   readonly values?: Record<string, unknown>;
   /**
-   * Named values for every child that point at bytes already stored. Store a large input once and
-   * share it this way.
+   * Named values for every child that point at bytes stored in the same partition. Store a large
+   * input once and share it this way.
    */
   readonly valueRefs?: Record<string, string>;
 }

@@ -76,7 +76,7 @@ export interface ChildSpec {
   partitionKey?: string;
   /** Named values for this child only, each encoded by the codec. */
   values?: Record<string, unknown>;
-  /** Named values that point at bytes already stored: name to reference. */
+  /** Named values that point at bytes stored in the same partition: name to reference. */
   valueRefs?: Record<string, string>;
 }
 
@@ -131,7 +131,7 @@ export interface CreateItem {
   attributes?: Record<string, CommandArgument>;
   /** Named values for this Flow, each encoded by the codec. */
   values?: Record<string, unknown>;
-  /** Named values that point at bytes already stored: name to reference. */
+  /** Named values that point at bytes stored in the same partition: name to reference. */
   valueRefs?: Record<string, string>;
   /**
    * Facts about its first state. In one batch they must be the same for every item, so put them

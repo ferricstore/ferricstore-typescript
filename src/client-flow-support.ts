@@ -373,8 +373,8 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     /** Named values to give to every child, each encoded by the codec. */
     values?: Record<string, unknown>;
     /**
-     * Named values for every child that point at bytes already stored. Store a large input once and
-     * share it this way.
+     * Named values for every child that point at bytes stored in the same partition. Store a large
+     * input once and share it this way.
      */
     valueRefs?: Record<string, string>;
   } = {}): Promise<unknown> {

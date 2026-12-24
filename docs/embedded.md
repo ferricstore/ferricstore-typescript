@@ -56,6 +56,9 @@ The package `@ferricstore/ferricstore2` brings the program for macOS (arm64, x64
 Linux (x64, arm64; glibc 2.35 or newer). If you have the program from elsewhere, say
 where it is, with the option `binaryPath` or the variable `FERRICSTORE_BINARY`.
 
+To run a node on its own, for `curl` or for programs in other languages, see
+[Quickstart](quickstart.md#use-a-server).
+
 ## The data directory
 
 - Everything the client confirmed is on disk in `dataDir` and there again at the next start.
