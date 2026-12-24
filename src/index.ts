@@ -104,9 +104,11 @@ export { EmbeddedNode, embeddedBinaryPath, type EmbeddedNodeOptions } from "./em
 export type { EmbeddedClientOptions } from "./client-embedded.js";
 export {
   FlowQueryError,
+  formatFlowQueryErrorMessage,
   type FlowExplainCapabilities,
   type FlowExplainResult,
   type FlowQueryCountResult,
+  type FlowQueryErrorFormatOptions,
   type FlowQueryErrorPosition,
   type FlowQueryIndex,
   type FlowQueryIndexBuild,

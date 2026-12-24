@@ -52,13 +52,68 @@ export interface FlowQueryCountResult extends FlowQueryResultBase {
 export type FlowQueryResult = FlowQueryRecordsResult | FlowQueryCountResult;
 
 export interface FlowQueryErrorPosition {
+  /** One-based UTF-8 byte offset within the submitted FQL1 query text. */
   readonly byte: number;
+  /** One-based line number within the submitted FQL1 query text. */
   readonly line: number;
+  /** One-based column number within the submitted FQL1 query text. */
   readonly column: number;
 }
 
+export interface FlowQueryErrorFormatOptions {
+  readonly code: string;
+  readonly message: string;
+  readonly detail?: string;
+  readonly hint?: string;
+  readonly position?: FlowQueryErrorPosition;
+}
+
+/**
+ * Formats a `FLOW.QUERY` diagnostic into a human-readable error message that
+ * preserves the server `message` as a prefix while surfacing `code`, source
+ * `position`, `detail`, and `hint` when present.
+ */
+export function formatFlowQueryErrorMessage(
+  options: FlowQueryErrorFormatOptions
+): string {
+  let header = options.message;
+  const code = options.code.trim();
+  if (code.length > 0) {
+    header += ` [${code}]`;
+  }
+  if (options.position != null) {
+    header += ` (line ${options.position.line}, column ${options.position.column}, byte ${options.position.byte})`;
+  }
+  const detail = options.detail?.trim();
+  const hint = options.hint?.trim();
+  const hasDetail = detail != null && detail.length > 0;
+  const hasHint = hint != null && hint.length > 0;
+  if (hasDetail && hasHint) {
+    const separator = /[.!?]$/u.test(detail) ? " " : ". ";
+    return `${header} — ${detail}${separator}Hint: ${hint}`;
+  }
+  if (hasDetail) {
+    return `${header} — ${detail}`;
+  }
+  if (hasHint) {
+    return `${header} — Hint: ${hint}`;
+  }
+  return header;
+}
+
+/**
+ * Structured `FLOW.QUERY` diagnostic returned by the server for FQL1 parse,
+ * planning, authorization, or execution errors.
+ *
+ * `message` includes the formatted diagnostic summary (code, source position,
+ * detail, and hint when present) so stack traces and logged errors are
+ * immediately actionable; {@link serverMessage} preserves the original server
+ * `message` string unchanged.
+ */
 export class FlowQueryError extends FerricStoreError {
   override readonly code: string;
+  /** Unformatted `message` string returned by the server diagnostic. */
+  readonly serverMessage: string;
   readonly detail?: string;
   readonly hint?: string;
   readonly position?: FlowQueryErrorPosition;
@@ -77,7 +132,7 @@ export class FlowQueryError extends FerricStoreError {
     readonly raw: unknown;
     readonly cause?: unknown;
   }) {
-    super(options.message, {
+    super(formatFlowQueryErrorMessage(options), {
       cause: options.cause,
       raw: options.raw,
       retryable: options.retryable,
@@ -85,6 +140,7 @@ export class FlowQueryError extends FerricStoreError {
       retryAfterMs: options.retryAfterMs
     });
     this.code = options.code;
+    this.serverMessage = options.message;
     this.detail = options.detail;
     this.hint = options.hint;
     this.position = options.position;

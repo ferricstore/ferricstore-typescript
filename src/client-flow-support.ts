@@ -113,6 +113,15 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     return parseKvResponse(await this.command("FLOW.INFO", type));
   }
 
+  /**
+   * Reads audit history events for Flow `id` via `FLOW.HISTORY` (supported on
+   * FerricStore servers and embedded `ferricstore2` nodes).
+   *
+   * Supports event-ID, timestamp, version, event-kind, and worker filters as
+   * well as reverse order (`rev`) and value/payload hydration. Prefer this
+   * method (or FQL1 `FROM events` via `query()`) over the deprecated legacy
+   * `flowHistory()` helper.
+   */
   async history(id: string, options: HistoryOptions = {}): Promise<unknown[]> {
     const args: CommandArgument[] = ["FLOW.HISTORY", id];
     append(args, "PARTITION", options.partitionKey);
