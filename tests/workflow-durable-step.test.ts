@@ -96,6 +96,40 @@ describe("WorkflowContext durable mutations", () => {
     ]));
   });
 
+  it("keeps the lease of the state, which 30 seconds would end before the worker renews it", async () => {
+    const executor = new FakeExecutor([
+      compactClaims([claim("order-1", Buffer.from("lease-1"), 7, "created")]),
+      flowRecord("order-1", Buffer.from("lease-1"), 7, "created"),
+      compactClaim("order-1", Buffer.from("lease-2"), 8),
+      compactClaim("order-1", Buffer.from("lease-3"), 9),
+      compactClaim("order-1", Buffer.from("lease-4"), 10),
+      compactClaim("order-1", Buffer.from("lease-5"), 11),
+      Buffer.from("OK")
+    ]);
+    const workflow = workflowFor(executor);
+    workflow.state("created", async (ctx) => {
+      await ctx.step({ name: STEP_NAME, run: () => "paid", toState: "charged" });
+      await ctx.advance("packed");
+      await ctx.advance("shipped", { leaseMs: 5_000 });
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      await ctx.flow.stepContinue("billed", { returnJob: true });
+      return complete();
+    }, { leaseMs: 600_000 });
+
+    await worker(workflow).runOnce();
+
+    const leases = executor.calls
+      .filter((call) => call[0] === "FLOW.EXTEND_LEASE" || call[0] === "FLOW.STEP_CONTINUE")
+      .map((call) => [call[0], call[call.indexOf("LEASE_MS") + 1]]);
+    expect(leases).toEqual([
+      ["FLOW.EXTEND_LEASE", 600_000],
+      ["FLOW.STEP_CONTINUE", 600_000],
+      ["FLOW.STEP_CONTINUE", 600_000],
+      ["FLOW.STEP_CONTINUE", 5_000],
+      ["FLOW.STEP_CONTINUE", 600_000]
+    ]);
+  });
+
   it("chains multiple durable steps through each refreshed lease", async () => {
     const lease1 = Buffer.from("lease-1");
     const lease2 = Buffer.from("lease-2");

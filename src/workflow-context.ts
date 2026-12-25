@@ -227,7 +227,7 @@ export class WorkflowContext {
     await this.beforeCommit();
     let refreshed: ClaimedItem;
     try {
-      refreshed = await advanceClaim(this.client, current, { ...options, toState });
+      refreshed = await advanceClaim(this.client, current, { ...this.withLease(options), toState });
     } catch (error) {
       this.commitFailed(error);
       throw error;
@@ -267,7 +267,7 @@ export class WorkflowContext {
    */
   async step<TResult>(options: StepOptions<TResult>): Promise<WorkflowStepResult<TResult>> {
     let applied = false;
-    const stepped = await runDurableStep(this.client, this.durableClaim(), options, {
+    const stepped = await runDurableStep(this.client, this.durableClaim(), this.withLease(options), {
       beforeCommit: async () => await this.beforeCommit(),
       commitFailed: (error) => this.commitFailed(error),
       committed: (job) => {
@@ -279,6 +279,20 @@ export class WorkflowContext {
     return applied
       ? appliedStep(stepped.job, stepped.result)
       : replayedStep(stepped.job, stepped.result);
+  }
+
+  /**
+   * @internal
+   *
+   * Adds the worker's lease to options that name none. A shorter one could run out before the
+   * worker renews it, and another worker would take the Flow.
+   *
+   * @param options - What the handler gave.
+   * @returns The same options, with a lease.
+   */
+  withLease<T extends { leaseMs?: number }>(options: T): T {
+    const leaseMs = options.leaseMs ?? this.mutationCoordinator?.leaseMs;
+    return leaseMs == null ? options : { ...options, leaseMs };
   }
 
   /**

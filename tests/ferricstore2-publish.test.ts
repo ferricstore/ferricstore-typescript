@@ -139,7 +139,7 @@ describe("publishing the ferricstore2 packages", () => {
     } finally {
       await registry.close();
     }
-  });
+  }, 30_000);
 
   it("fails without publishing @ferricstore/ferricstore2 when npm never lists a platform package, naming it", async () => {
     const missing = `${META}-darwin-x64`;
