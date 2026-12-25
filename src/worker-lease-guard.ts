@@ -57,7 +57,7 @@ export class LeaseRenewalGuard {
   constructor(
     private readonly client: FerricStoreClient,
     leasedJob: LeasedJob,
-    private readonly leaseMs: number,
+    readonly leaseMs: number,
     options: WorkerConfig,
     claimedLeaseMs = leaseMs
   ) {

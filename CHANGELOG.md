@@ -55,6 +55,11 @@ The format is based on Keep a Changelog, and this project follows semver once it
 - Values over 64 KiB come whole on ferricstore2, unless you give a `maxBytes`: from `step()` that was
   done before, `valueMGet()`, `childResults()`, and `ctx.value()` in a handler. They answered
   `{ value_size, value_omitted }` where the value belongs.
+- `ctx.step`, `ctx.advance` and `ctx.flow.stepContinue` in a handler hold the Flow for the lease of
+  the worker. They cut a longer lease to 30 seconds, so it could run out before the worker renewed
+  it, and another worker did the same work again.
+- `completeAndClaim` at a full running limit gives a `GovernanceError` with the reason
+  `limit_exhausted` again, so workers wait for room instead of taking it for an unknown error.
 - `JsonCodec` writes the keys of objects in order, so that a Flow made twice with the same payload
   is not refused because its keys came in another order.
 - `npx @ferricstore/ferricstore2` runs the node, from ferricstore2 0.2.14 on:

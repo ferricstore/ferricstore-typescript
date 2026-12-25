@@ -167,7 +167,7 @@ export class WorkflowFlowCommands {
     // The context method intentionally preserves the deprecated low-level surface.
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     return await this.ctx.renewClaim(toState, async () => await this.ctx.client.stepContinue(this.ctx.id, {
-      ...options,
+      ...this.ctx.withLease(options),
       fencingToken: this.ctx.fencingToken,
       fromState: options.fromState ?? this.ctx.stateName,
       leaseToken: this.ctx.leaseToken,

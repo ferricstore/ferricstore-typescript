@@ -31,6 +31,7 @@ export async function executeWorkflowJob(
   onStoppedRotation?: (rotated: ClaimedItem) => void
 ): Promise<boolean> {
   const ctx = new WorkerWorkflowContext(workflow, job, registration.name, guard.job, {
+    leaseMs: guard.leaseMs,
     pause: async () => await guard.pauseForLeaseMutation(),
     resume: (refreshed) => {
       if (guard.resumeWith(refreshed) === "rotated") {

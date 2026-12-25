@@ -1015,7 +1015,10 @@ export interface StepContinueOptions extends Omit<LeaseMutationOptions, "returnR
 export interface AdvanceOptions extends Omit<MutateOptions, "returnRecord"> {
   /** The next step. If your lease runs out, another worker starts there and not at the beginning. */
   toState: string;
-  /** Hold the Flow this long from now, in milliseconds. 30,000 by default. */
+  /**
+   * Hold the Flow this long from now, in milliseconds. In a handler, as long as the worker holds it
+   * by default; elsewhere 30,000.
+   */
   leaseMs?: number;
 }
 
