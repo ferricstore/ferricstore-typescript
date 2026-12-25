@@ -138,10 +138,12 @@ request, so your function sees no difference. `client.get()` does not: it says h
 ```ts
 const film = await client.get("film-7", { payload: true });
 if (film?.payloadOmitted && film.payloadRef) {
-  const [script] = await client.valueMGet([film.payloadRef], { maxBytes: film.payloadSize });
+  const [script] = await client.valueMGet([film.payloadRef]);
   console.log(script);
 }
 ```
+
+Give `valueMGet` a `maxBytes` to leave out larger values: you get `{ value_size, value_omitted }` in their place.
 
 Films, pictures and other things of many megabytes belong into a file store such as S3. Put their address into the
 payload.

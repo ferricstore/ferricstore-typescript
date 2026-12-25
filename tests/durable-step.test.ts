@@ -6,6 +6,7 @@ import {
   type AdvanceOptions,
   type ClaimedItem
 } from "../src/index.js";
+import { WHOLE_VALUE_BYTES } from "../src/client-values.js";
 import { FakeExecutor } from "./fake-executor.js";
 import { durableMutationMayHaveCommitted, runDurableStep } from "../src/client-durable-step.js";
 
@@ -381,7 +382,7 @@ describe("durable workflow steps", () => {
       "FLOW.EXTEND_LEASE",
       "FLOW.VALUE.MGET"
     ]);
-    expect(executor.calls[1]).toEqual(["FLOW.VALUE.MGET", "result-ref"]);
+    expect(executor.calls[1]).toEqual(["FLOW.VALUE.MGET", "result-ref", "MAX_BYTES", WHOLE_VALUE_BYTES]);
   });
 
   it("fails closed when a committed result did not reach the requested target state", async () => {

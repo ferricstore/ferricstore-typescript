@@ -24,7 +24,6 @@ export async function hydrateOmittedPayloads(
     maxBytes = Math.max(maxBytes, record.payloadSize ?? 0);
   }
   if (refs.length === 0) return;
-  // An explicit limit: a server may otherwise apply its inline limit here too.
   const entries = await valueMGetEntries(client, refs, maxBytes > 0 ? { maxBytes } : {});
   omitted.forEach((record, index) => {
     const entry = entries[index];

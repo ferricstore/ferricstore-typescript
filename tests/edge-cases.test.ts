@@ -6,6 +6,7 @@ import { FerricStoreClient, FlowBatchError, groupAutoPartitionItems } from "../s
 import { JsonCodec, RawCodec, WorkflowClient, fail } from "../src/index.js";
 import { autoPartitionKeyForId, expandManyResponse, type CommandArgument } from "../src/internal.js";
 import { claimedItemFromResp, flowRecordFromResp } from "../src/types.js";
+import { WHOLE_VALUE_BYTES } from "../src/client-values.js";
 import { FakeExecutor } from "./fake-executor.js";
 
 describe("FerricStoreClient edge cases", () => {
@@ -939,7 +940,7 @@ describe("Workflow edge cases", () => {
 
     await workflow.worker({ states: ["inspect"], worker: "worker-1" }).runOnce();
 
-    expect(executor.calls[1]).toEqual(["FLOW.VALUE.MGET", "ref-customer"]);
+    expect(executor.calls[1]).toEqual(["FLOW.VALUE.MGET", "ref-customer", "MAX_BYTES", WHOLE_VALUE_BYTES]);
     expect(executor.calls[2]).toContain("FLOW.FAIL");
     expect(executor.calls[2]).toContainEqual(Buffer.from('{"id":"c1"}'));
   });
@@ -987,7 +988,9 @@ describe("Workflow edge cases", () => {
       "FLOW.VALUE.MGET",
       "ref-customer",
       "ref-null",
-      "ref-missing"
+      "ref-missing",
+      "MAX_BYTES",
+      WHOLE_VALUE_BYTES
     ]);
     expect(executor.calls.filter((call) => call[0] === "FLOW.VALUE.MGET")).toHaveLength(1);
   });

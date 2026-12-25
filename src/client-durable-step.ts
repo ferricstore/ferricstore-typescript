@@ -138,6 +138,9 @@ export async function runDurableStep<TResult>(
     if (entry?.found !== true) {
       throw new FerricStoreError("committed durable step result is missing");
     }
+    if (entry.omitted === true) {
+      throw new FerricStoreError("committed durable step result is too large to read", { raw: entry.value });
+    }
     const replayedJob = claimedItemFromRecord(validated);
     notifyWithoutReplacingOutcome(hooks.replayed, replayedJob);
     return { job: replayedJob, result: entry.value as TResult };
