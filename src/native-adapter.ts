@@ -171,7 +171,8 @@ export class NativeAdapter implements CommandExecutor {
         },
         close: async () => { await adapter.close(); },
         startHeartbeat: () => adapter.heartbeat.start(),
-        startup: async (clientName, events) => await adapter.startup(clientName, events)
+        startup: async (clientName, events) => await adapter.startup(clientName, events),
+        subscribe: async (events) => await adapter.subscribe(events)
       };
     });
   }
@@ -360,10 +361,23 @@ export class NativeAdapter implements CommandExecutor {
     return required;
   }
 
+  /** Ask for events after the sign-in. A server that lists none has none to send. */
+  private async subscribe(events: readonly string[]): Promise<void> {
+    if (!this.capabilities.events) return;
+    await this.request({ laneId: 0, opcode: OPCODES.subscribeEvents, payload: { events: [...events] } });
+  }
+
   private request(command: ProtocolCommand, allowWhileDraining = false): Promise<unknown> {
     if (this.closed || (this.draining && !allowWhileDraining)) {
       return Promise.reject(unsentConnectionClosedError());
     }
+    const waitingLane = this.requestScheduler.takeWaitingLane(command);
+    if (waitingLane == null) return this.requestOnLane(command);
+    return this.requestOnLane({ ...command, laneId: waitingLane })
+      .finally(() => { this.requestScheduler.giveBackWaitingLane(waitingLane); });
+  }
+
+  private requestOnLane(command: ProtocolCommand): Promise<unknown> {
     const assigned = this.requestScheduler.assignLane(command, this.protocolLanes);
     const laneId = assigned.laneId ?? 0;
     const responseTimeoutMs = nativeResponseTimeoutMs(assigned, this.timeoutMs);
@@ -565,6 +579,7 @@ export class NativeAdapter implements CommandExecutor {
     }
     if (capabilities.lanes != null) {
       this.protocolLanes = Math.min(this.protocolLanes, capabilities.lanes);
+      this.requestScheduler.limitLanes(capabilities.lanes);
     }
     if (capabilities.pipelineCommands != null) {
       this.maxPipelineCommands = capabilities.pipelineCommands;

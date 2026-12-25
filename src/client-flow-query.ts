@@ -238,8 +238,8 @@ export class FerricStoreFlowQueryClient extends FerricStoreManagementClient {
    * Lists the Flows that name one Flow as their parent.
    *
    * @param parentFlowId - The parent's id.
-   * @param options - The partition of the children, and how many: at most 100. Attributes and
-   *   `terminalOnly` are not possible here.
+   * @param options - The partition of the children, and how many: at most 100. `state`,
+   *   `terminalOnly` and `attributes` keep only some of them.
    * @returns The children. An empty list when there are none. {@link childResults} also brings what
    *   they returned.
    *
@@ -258,8 +258,8 @@ export class FerricStoreFlowQueryClient extends FerricStoreManagementClient {
    * Lists a whole family: all Flows that come from one first Flow, however many steps down.
    *
    * @param rootFlowId - The first Flow's id.
-   * @param options - The partition, and how many: at most 100. Attributes and `terminalOnly` are
-   *   not possible here.
+   * @param options - The partition, and how many: at most 100. `state`, `terminalOnly` and
+   *   `attributes` keep only some of them.
    * @returns The Flows. An empty list when there are none.
    *
    * @example Everything that one order started
@@ -277,8 +277,8 @@ export class FerricStoreFlowQueryClient extends FerricStoreManagementClient {
    * Lists the Flows that carry one correlation id, such as the id of a web request.
    *
    * @param correlationId - The id given as `correlationId` when they were made.
-   * @param options - The partition, and how many: at most 100. Attributes and `terminalOnly` are
-   *   not possible here.
+   * @param options - The partition, and how many: at most 100. `state`, `terminalOnly` and
+   *   `attributes` keep only some of them.
    * @returns The Flows. An empty list when there are none.
    *
    * @example What did this request set off?

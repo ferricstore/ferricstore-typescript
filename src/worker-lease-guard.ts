@@ -1,5 +1,6 @@
 import type { FerricStoreClient } from "./client.js";
 import { setLongInterval, type LongTimer } from "./internal.js";
+import { isLostFlow } from "./worker-recovery.js";
 import {
   CLAIMED_ITEM_WIRE,
   type ClaimedItem,
@@ -9,30 +10,25 @@ import {
 
 type LeasedJob = FlowRecord | ClaimedItem;
 
+const RENEWALS_IN_A_LEASE = 3;
+/** The server refused the same lease this often: it is gone, and asking again changes nothing. */
+const REFUSALS_OF_A_LOST_LEASE = 2;
+
 /**
- * A worker could not keep the lease of a job it is working on, so another worker may have the job
- * now.
+ * A worker could not keep the lease of a job it was working on.
  *
- * `run()` and `runOnce()` throw it. The job is not lost: it is given out again. See `cause` for the
- * reason, such as a lost connection.
+ * @deprecated Workers no longer throw it. They ask again when a renewal fails, and count a job that
+ *   another worker took over as `lost` in the result.
  *
- * @example Start the worker again
+ * @example The replacement
  * ```ts
- * const stop = new AbortController();
- * process.once("SIGTERM", () => stop.abort());
- * while (!stop.signal.aborted) {
- *   try {
- *     await queue.worker({ signal: stop.signal }).run(async (job) => await sendEmail(job.id, "Hello"));
- *   } catch (error) {
- *     if (!(error instanceof LeaseRenewalError)) throw error;
- *     console.warn("lost a lease, starting again", error.cause);
- *   }
- * }
+ * const { lost } = await queue.worker().runOnce(async (job) => await sendEmail(job.id, "Hello"));
+ * if (lost > 0) console.warn(`${lost} jobs were taken over by another worker`);
  * ```
  */
 export class LeaseRenewalError extends Error {
   /**
-   * Made by the SDK's workers.
+   * Was made by the SDK's workers.
    *
    * @param cause - Why the lease could not be renewed.
    */
@@ -42,12 +38,18 @@ export class LeaseRenewalError extends Error {
   }
 }
 
-/** Keeps a claim alive and safely hands renewal across lease-rotating mutations. */
+/**
+ * Keeps a claim alive and safely hands renewal across lease-rotating mutations.
+ *
+ * A renewal that fails is asked for again at the next turn: the server decides who holds the Flow
+ * when the work is done.
+ */
 export class LeaseRenewalGuard {
-  private error?: LeaseRenewalError;
   private inFlight?: Promise<void>;
   private currentJob: ClaimedItem;
   private readonly intervalMs: number;
+  private lastRefusal?: unknown;
+  private refusals = 0;
   private readonly renewalEnabled: boolean;
   private state: "active" | "paused" | "stopped" = "active";
   private timer?: LongTimer;
@@ -56,11 +58,15 @@ export class LeaseRenewalGuard {
     private readonly client: FerricStoreClient,
     leasedJob: LeasedJob,
     private readonly leaseMs: number,
-    options: WorkerConfig
+    options: WorkerConfig,
+    claimedLeaseMs = leaseMs
   ) {
     this.currentJob = snapshotLeasedJob(leasedJob);
     this.renewalEnabled = options.leaseRenewal !== false;
-    this.intervalMs = positiveInteger(options.leaseRenewIntervalMs, Math.max(1, Math.trunc(leaseMs / 2)));
+    this.intervalMs = positiveInteger(
+      options.leaseRenewIntervalMs,
+      Math.max(1, Math.trunc(Math.min(leaseMs, claimedLeaseMs) / RENEWALS_IN_A_LEASE))
+    );
     this.startRenewal();
   }
 
@@ -68,15 +74,15 @@ export class LeaseRenewalGuard {
     return this.currentJob;
   }
 
-  assertActive(): void {
-    if (this.error != null) throw this.error;
+  /** Throw what the server said when it has given the Flow to another worker: its work is not ours. */
+  throwIfLost(): void {
+    if (this.refusals >= REFUSALS_OF_A_LOST_LEASE) throw this.lastRefusal;
   }
 
   async stop(): Promise<void> {
     this.state = "stopped";
     this.cancelRenewal();
     await this.inFlight;
-    this.assertActive();
   }
 
   async pauseForLeaseMutation(): Promise<void> {
@@ -85,7 +91,6 @@ export class LeaseRenewalGuard {
     this.state = "paused";
     this.cancelRenewal();
     await this.inFlight;
-    this.assertActive();
   }
 
   /**
@@ -100,6 +105,7 @@ export class LeaseRenewalGuard {
       return "rotated";
     }
     if (this.state !== "paused") throw new Error("lease renewal guard is not paused");
+    if (leaseRotated(this.currentJob, job)) this.refusals = 0;
     this.currentJob = snapshotLeasedJob(job);
     this.state = "active";
     this.startRenewal();
@@ -113,13 +119,13 @@ export class LeaseRenewalGuard {
   }
 
   private startRenewal(): void {
-    if (!this.renewalEnabled || this.state !== "active") return;
+    if (!this.renewalEnabled || this.state !== "active" || this.refusals >= REFUSALS_OF_A_LOST_LEASE) return;
     this.timer = setLongInterval(() => this.renew(), this.intervalMs);
     this.timer.unref();
   }
 
   private renew(): void {
-    if (this.state !== "active" || this.error != null || this.inFlight != null) return;
+    if (this.state !== "active" || this.inFlight != null) return;
     const renewal = this.client.extendLease(this.job.id, {
       fencingToken: this.job.fencingToken,
       leaseMs: this.leaseMs,
@@ -127,10 +133,14 @@ export class LeaseRenewalGuard {
       partitionKey: this.job.partitionKey,
       returnOkOnSuccess: true
     }).then(
-      () => undefined,
+      () => {
+        this.refusals = 0;
+      },
       (error: unknown) => {
-        this.error = new LeaseRenewalError(error);
-        this.cancelRenewal();
+        if (!isLostFlow(error)) return;
+        this.refusals += 1;
+        this.lastRefusal = error;
+        if (this.refusals >= REFUSALS_OF_A_LOST_LEASE) this.cancelRenewal();
       }
     );
     this.inFlight = renewal;

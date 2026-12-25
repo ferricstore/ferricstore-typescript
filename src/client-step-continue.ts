@@ -9,7 +9,6 @@ import {
   append,
   appendEncoded,
   appendNamedValues,
-  nowMs,
   type CommandArgument
 } from "./internal.js";
 
@@ -29,10 +28,9 @@ export function stepContinueArguments(
       "FENCING",
       options.fencingToken,
       "LEASE_MS",
-      options.leaseMs ?? 30_000,
-      "NOW",
-      options.nowMs ?? nowMs()
+      options.leaseMs ?? 30_000
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", options.partitionKey);
     append(args, "WORKER", options.worker);
     appendEncoded(args, "PAYLOAD", codec, options.payload);

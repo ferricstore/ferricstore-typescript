@@ -68,6 +68,7 @@ const FLOW_ADMIN_FIELDS: Readonly<Record<string, string>> = {
   DELAY_MS: "delay_ms", EFFECT_KEY: "effect_key", EFFECT_TYPE: "effect_type", END_AT_MS: "end_at_ms",
   ERROR: "error", EVENT: "event", EVERY_MS: "every_ms", EXPIRES_AT_MS: "expires_at_ms",
   EXTERNAL_ID: "external_id", FAILURE_THRESHOLD: "failure_threshold", FENCING: "fencing_token",
+  FIRE_AT_MS: "fire_at_ms",
   FENCING_TOKEN: "fencing_token", FLOW_ID: "flow_id", FROM_EVENT: "from_event", FROM_MS: "from_ms",
   FROM_VERSION: "from_version", GOVERNANCE_SCOPE: "governance_scope", IDEMPOTENCY_KEY: "idempotency_key",
   INCLUDE_COLD: "include_cold", INITIAL_STATE: "initial_state", ITEMS: "items", KIND: "kind",
@@ -184,7 +185,7 @@ export function flowAdminPayload(
     index += 2;
   }
   const serverBlockMs = opcode === wire.COMMAND_OPCODES["FLOW.SCHEDULE.FIRE_DUE"] && payload.block_ms != null
-    ? core.blockDurationMs(payload.block_ms as CommandArgument, 1)
+    ? core.flowBlockMs(core.blockDurationMs(payload.block_ms as CommandArgument, 1))
     : undefined;
   return serverBlockMs == null ? { opcode, payload } : { opcode, payload, serverBlockMs };
 }

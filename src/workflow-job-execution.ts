@@ -10,6 +10,7 @@ import {
 } from "./outcomes.js";
 import type { ClaimedItem, FlowRecord, WorkerConfig } from "./types.js";
 import { LeaseRenewalGuard, workerErrorPayload } from "./worker-internal.js";
+import { HandlerFailure, settleOrFail, warnOfWorker } from "./worker-recovery.js";
 import type { WorkflowContext } from "./workflow-context.js";
 import { applyWaitForChildren, applyWorkflowOutcome } from "./workflow-outcome-application.js";
 import type { StateRegistration } from "./workflow-types.js";
@@ -29,7 +30,6 @@ export async function executeWorkflowJob(
   settle: () => boolean,
   onStoppedRotation?: (rotated: ClaimedItem) => void
 ): Promise<boolean> {
-  guard.assertActive();
   const ctx = new WorkerWorkflowContext(workflow, job, registration.name, guard.job, {
     pause: async () => await guard.pauseForLeaseMutation(),
     resume: (refreshed) => {
@@ -38,55 +38,49 @@ export async function executeWorkflowJob(
       }
     }
   });
+  let failure: { readonly error: unknown } | undefined;
   let value: unknown;
   try {
     value = await registration.handler(ctx);
+    if (isAlreadyAppliedOutcome(value) && !ctx.hasEnded && !ctx.hasUncertainMutation) ctx.assertAppliedOutcome(value);
   } catch (error) {
-    if (!settle()) return false;
-    await guard.stop();
-    if (ctx.hasUncertainMutation) throw asError(error, "durable workflow mutation result is uncertain");
-    await applyHandlerError(workflow, workerOptions, ctx, registration, error);
-    return true;
+    failure = { error };
   }
 
   if (!settle()) return false;
   await guard.stop();
+  if (ctx.hasEnded) {
+    if (failure != null) handlerFailedAfterwards(workerOptions, registration, failure.error);
+    return true;
+  }
   if (ctx.hasUncertainMutation) {
     throw asError(ctx.uncertainMutationFailure, "durable workflow mutation result is uncertain");
   }
-  if (isAlreadyAppliedOutcome(value)) {
-    ctx.assertAppliedOutcome(value);
-    await releaseAppliedMutation(workflow, ctx);
-    return true;
-  }
-  if (isReplayedStepResult(value)) {
-    await applyWorkflowOutcome(
-      workflow.client,
-      ctx,
-      complete({ result: value.result }),
-      registration.returnRecord
-    );
-    return true;
-  }
-  if (isOutcome(value)) {
-    await applyWorkflowOutcome(workflow.client, ctx, value, registration.returnRecord);
-    return true;
-  }
-  if (isWaitForChildrenOutcome(value)) {
-    await applyWaitForChildren(workflow.client, ctx, value);
-    return true;
-  }
-  if (ctx.hasAppliedMutation) {
-    await releaseAppliedMutation(workflow, ctx);
-    return true;
-  }
-  await applyWorkflowOutcome(
-    workflow.client,
-    ctx,
-    complete({ result: value }),
-    registration.returnRecord
-  );
+  await settleOrFail(workflow.client, ctx, async () => await (failure == null
+    ? applyHandlerValue(workflow, ctx, registration, value)
+    : applyHandlerError(workflow, workerOptions, ctx, registration, failure.error)));
   return true;
+}
+
+async function applyHandlerValue(
+  workflow: Workflow,
+  ctx: WorkflowContext,
+  registration: StateRegistration,
+  value: unknown
+): Promise<void> {
+  if (isAlreadyAppliedOutcome(value)) {
+    await releaseAppliedMutation(workflow, ctx);
+  } else if (isReplayedStepResult(value)) {
+    await applyWorkflowOutcome(workflow.client, ctx, complete({ result: value.result }), registration.returnRecord);
+  } else if (isOutcome(value)) {
+    await applyWorkflowOutcome(workflow.client, ctx, value, registration.returnRecord);
+  } else if (isWaitForChildrenOutcome(value)) {
+    await applyWaitForChildren(workflow.client, ctx, value);
+  } else if (ctx.hasAppliedMutation) {
+    await releaseAppliedMutation(workflow, ctx);
+  } else {
+    await applyWorkflowOutcome(workflow.client, ctx, complete({ result: value }), registration.returnRecord);
+  }
 }
 
 function asError(value: unknown, message: string): Error {
@@ -103,6 +97,16 @@ async function releaseAppliedMutation(workflow: Workflow, ctx: WorkflowContext):
   });
 }
 
+/** The handler threw when it had already ended the Flow by itself, so nothing can be stored. */
+function handlerFailedAfterwards(
+  workerOptions: WorkerConfig,
+  registration: StateRegistration,
+  error: unknown
+): void {
+  if ((workerOptions.exceptionPolicy ?? registration.exceptionPolicy) === "raise") throw new HandlerFailure(error);
+  warnOfWorker(workerOptions, "a handler threw after it had ended its Flow", error);
+}
+
 async function applyHandlerError(
   workflow: Workflow,
   workerOptions: WorkerConfig,
@@ -111,7 +115,7 @@ async function applyHandlerError(
   error: unknown
 ): Promise<void> {
   const policy = workerOptions.exceptionPolicy ?? registration.exceptionPolicy;
-  if (policy === "raise") throw error;
+  if (policy === "raise") throw new HandlerFailure(error);
   const encodedError = workerErrorPayload(error, workerOptions, workflow.client.codec);
   await applyWorkflowOutcome(
     workflow.client,

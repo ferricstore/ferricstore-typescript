@@ -157,6 +157,7 @@ export {
   FlowAlreadyExistsError,
   FlowNotFoundError,
   FlowWrongStateError,
+  GovernanceError,
   InvalidCommandError,
   LockHeldError,
   LockNotOwnedError,
@@ -169,7 +170,7 @@ export {
   classifyServerError,
   mapException
 } from "./errors.js";
-export type { RequestDisposition } from "./errors.js";
+export type { GovernanceReason, RequestDisposition } from "./errors.js";
 /** @deprecated Use RequestDisposition; retained for source compatibility. */
 export type ConnectionRequestDisposition = import("./errors.js").RequestDisposition;
 export {
@@ -197,7 +198,8 @@ export {
 } from "./outcomes.js";
 export type { ChildGroupResults, ChildResult, ChildStatus } from "./flow-child-results.js";
 export type { Command, CommandArgument } from "./internal.js";
-export { LeaseRenewalError } from "./worker-internal.js";
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- it stays until 1.0
+export { LeaseRenewalError } from "./worker-lease-guard.js";
 export type { WorkerDrainOptions, WorkerDrainResult } from "./worker-drain.js";
 export { COMMAND_OPCODES } from "./protocol.js";
 export type {

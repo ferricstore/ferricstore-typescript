@@ -27,10 +27,7 @@ export interface DurableStepHooks {
 
 /** @internal Whether a failed lease-rotating command may have committed. */
 export function durableMutationMayHaveCommitted(error: unknown): boolean {
-  if (error instanceof ConnectionClosedError || error instanceof RequestTimeoutError) {
-    return error.requestDisposition === "possibly_sent";
-  }
-  if (error instanceof HTTPTransportError) return error.safeToRetry !== true;
+  if (isTransportError(error)) return answerWasLost(error);
   if (
     error instanceof FlowNotFoundError ||
     error instanceof FlowWrongStateError ||
@@ -41,6 +38,20 @@ export function durableMutationMayHaveCommitted(error: unknown): boolean {
   }
   if (error instanceof FerricStoreError && error.safeToRetry === true) return false;
   return true;
+}
+
+/** @internal Whether a request may have been carried out, and nobody knows. */
+export function answerWasLost(error: unknown): boolean {
+  if (!isTransportError(error)) return false;
+  return error instanceof HTTPTransportError
+    ? error.safeToRetry !== true
+    : error.requestDisposition === "possibly_sent";
+}
+
+function isTransportError(error: unknown): error is ConnectionClosedError | HTTPTransportError | RequestTimeoutError {
+  return error instanceof ConnectionClosedError ||
+    error instanceof HTTPTransportError ||
+    error instanceof RequestTimeoutError;
 }
 
 /** @internal */

@@ -468,7 +468,7 @@ export interface ClaimDueOptions {
   nowMs?: number;
   /**
    * If nothing is due, wait this long for something, in milliseconds, and answer as soon as there
-   * is. `0` waits without end. Up to 4,294,967,295. Left out, an empty claim answers at once.
+   * is. Up to 4,294,967,295. Left out, or `0`, an empty claim answers at once.
    */
   blockMs?: number;
   /**
@@ -648,6 +648,11 @@ export type FlowStateMode = "fifo" | "parallel";
  * };
  * await client.installPolicy("payment", { states: { charge } });
  * ```
+ *
+ * @example No more than three exports at once, in the whole company
+ * ```ts
+ * await client.installPolicy("report", { states: { export: { maxRunning: 3 } } });
+ * ```
  */
 export interface FlowStatePolicy {
   /**
@@ -657,6 +662,16 @@ export interface FlowStatePolicy {
   mode?: FlowStateMode;
   /** How failed attempts in this state are repeated. Left out, the type's own rule holds. */
   retry?: RetryPolicy;
+  /** How long a Flow that ended from this state is kept, in milliseconds. */
+  retentionTtlMs?: number;
+  /** How many events of its history are kept. */
+  historyMaxEvents?: number;
+  /**
+   * At most this many Flows of the state run at once, over all workers and partitions. A claim that
+   * asks for more than there is room for is refused as a whole with {@link GovernanceError}; the
+   * workers of this SDK then ask for fewer, or wait.
+   */
+  maxRunning?: number;
 }
 
 /**
@@ -709,8 +724,15 @@ export interface FlowPolicyOptions {
   retry?: RetryPolicy;
   /** Rules for several states: state name to rule. */
   states?: Record<string, FlowStatePolicyLike>;
-  /** How long Flows are kept after they end, in milliseconds, up to a year. 7 days unless set. */
+  /**
+   * How long Flows are kept after they end, in milliseconds, up to a year. 7 days unless set. With
+   * `state`, only those that end from it.
+   */
   retentionTtlMs?: number;
+  /** How many events of a Flow's history are kept. 100,000 unless set. With `state`, only there. */
+  historyMaxEvents?: number;
+  /** At most this many Flows of `state` run at once. Needs `state`. See {@link FlowStatePolicy}. */
+  maxRunning?: number;
   /**
    * Give up on a Flow this long after it was made; it then ends as `failed`. `"infinity"` means no
    * limit. Holds for Flows made from now on.

@@ -1,3 +1,5 @@
+import { setOwnValue } from "./internal.js";
+
 /**
  * Turns your values into bytes for the server and back.
  *
@@ -122,6 +124,9 @@ export class JsonCodec<T = unknown> implements Codec<T> {
   /**
    * Turns a value into JSON text.
    *
+   * The keys of objects are sorted, so that equal objects give equal bytes whatever the order in
+   * which they were filled: the server refuses to make a Flow again with another payload.
+   *
    * @param value - Anything `JSON.stringify` takes. `undefined` becomes `null`.
    * @returns The UTF-8 bytes of the text.
    * @throws `TypeError` for a `bigint` or an object that refers to itself.
@@ -132,7 +137,7 @@ export class JsonCodec<T = unknown> implements Codec<T> {
    * ```
    */
   encode(value: T | null | undefined): Buffer {
-    return Buffer.from(JSON.stringify(value ?? null));
+    return Buffer.from(JSON.stringify(value ?? null, sortingKeys()));
   }
 
   /**
@@ -154,4 +159,23 @@ export class JsonCodec<T = unknown> implements Codec<T> {
     }
     return JSON.parse(value.toString("utf8")) as T;
   }
+}
+
+/** Make the function that hands `JSON.stringify` each object with its keys in order. */
+function sortingKeys(): (key: string, value: unknown) => unknown {
+  // The same object gets the same copy, so that `JSON.stringify` still sees one that contains itself.
+  const copies = new WeakMap<object, Record<string, unknown>>();
+  return (_key, value) => {
+    if (typeof value !== "object" || value == null || Array.isArray(value) || value instanceof String) {
+      return value;
+    }
+    const known = copies.get(value);
+    if (known != null) return known;
+    const keys = Object.keys(value);
+    if (keys.every((key, index) => index === 0 || (keys[index - 1] ?? "") < key)) return value;
+    const sorted: Record<string, unknown> = {};
+    copies.set(value, sorted);
+    for (const key of keys.sort()) setOwnValue(sorted, key, (value as Record<string, unknown>)[key]);
+    return sorted;
+  };
 }

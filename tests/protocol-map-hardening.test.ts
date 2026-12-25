@@ -12,13 +12,13 @@ import {
 } from "../src/protocol.js";
 
 describe("native map decoding", () => {
-  it("rejects duplicate generic map keys instead of overwriting values", () => {
+  it("keeps the first of two equal generic map keys", () => {
     const payload = genericMap([
       [Buffer.from("field"), encodeValue(1)],
       [Buffer.from("field"), encodeValue(2)]
     ]);
 
-    expect(() => decodeValue(payload)).toThrow("duplicate map key");
+    expect(decodeValue(payload).value).toEqual({ field: 1 });
   });
 
   it("rejects malformed UTF-8 generic map keys instead of merging replacement keys", () => {

@@ -91,6 +91,10 @@ describe("FerricStoreSaver", () => {
     const config = { configurable: { checkpoint_ns: "race", thread_id: "thread-race" } };
     await new FerricStoreSaver(storage).put(config, checkpoint("001", 1), metadata(0, "loop", "acme"), {});
     let commitStarted = false;
+    let newerIsStored: (() => void) | undefined;
+    const newerStored = new Promise<void>((resolve) => {
+      newerIsStored = resolve;
+    });
     const losingClient = {
       async command(...args: CommandArgument[]): Promise<unknown> {
         const command = typeof args[0] === "string" ? args[0].toUpperCase() : "";
@@ -98,7 +102,7 @@ describe("FerricStoreSaver", () => {
         if (command === "EXTEND" && commitStarted) return 0;
         if ((command === "SET" || command === "CAS") && key.includes(":checkpoint:") && !commitStarted) {
           commitStarted = true;
-          await delay(60);
+          await newerStored;
         }
         return await storage.command(...args);
       }
@@ -110,8 +114,9 @@ describe("FerricStoreSaver", () => {
       .then(() => undefined, (error: unknown) => error);
 
     while (!commitStarted) await delay(1);
-    await delay(40);
+    // Waits until the lock of the slow writer has run out.
     const exact = await current.put(config, checkpoint("002", 9), metadata(2, "loop", "acme"), {});
+    newerIsStored?.();
 
     expect(await staleWrite).toBeInstanceOf(Error);
     expect((await current.getTuple(exact))?.checkpoint.channel_values.count).toBe(9);

@@ -120,6 +120,7 @@ handling:
 | `StaleLeaseError` | You no longer hold the Flow | Stop. Another worker has it, and your result does not count |
 | `FlowWrongStateError` | It is not in the state you expected | Read it again and decide anew |
 | `OverloadedError` | The server has no room now | Wait and send it again; `create` has already done so |
+| `GovernanceError` | A budget is used up, a limit is full, an approval is missing | `reason` says which, `retryAfterMs` when to try again. See [Governance](governance.md#when-a-call-is-refused) |
 | `FlowBatchError` | A large batch broke in the middle | `completedItems` says what is stored; send the rest |
 | `FlowQueryError` | A query is wrong or too costly | `code`, `detail` and `hint` say what to change |
 | `ConnectionClosedError`, `RequestTimeoutError` | No answer | See below |
@@ -155,24 +156,28 @@ when the first one may have arrived.
 
 ## Errors of the worker itself
 
-`run()` ends with an error when the worker cannot go on: the server is gone, or a lease was
-lost. No job is lost: whatever it held is given out again. Start it again, or let your
-process manager do it:
+`run()` goes on after trouble that passes:
+
+- **The server is away.** The worker asks again after 0.1 seconds, then waits longer each time, up
+  to 5 seconds. Whatever it held is given out again when its lease has run out.
+- **A job was lost**: its lease ran out and another worker took it, or somebody moved it. The
+  outcome does not count. `runOnce()` counts such jobs in the `lost` of its result.
+- **The answer to one job is refused**, or cannot be stored. The other jobs keep their outcomes.
+- **A limit is full**: the type has [a limit on how many run at once](governance.md#limits). The
+  worker asks for fewer, or waits for room.
+
+The first two are told as warnings of the process. Give `onWarning` to do something else with them:
 
 ```ts
-const stop = new AbortController();
-process.once("SIGTERM", () => stop.abort());
-
-while (!stop.signal.aborted) {
-  try {
-    const worker = queue.worker({ concurrency: 10, blockMs: 5_000, signal: stop.signal });
-    await worker.run(async (job) => await sendEmail(job.id, "Hello"));
-  } catch (error) {
-    console.error("the worker stopped, starting again", error);
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
-  }
-}
+const worker = queue.worker({
+  blockMs: 5_000,
+  onWarning: (message, error) => console.warn(message, error)
+});
 ```
+
+`run()` ends with an error when waiting does not help: the password is wrong or a right is missing,
+the server was never there, or a command was refused for another reason. Let your process manager
+start the program again then, so that you notice it.
 
 ## Next
 

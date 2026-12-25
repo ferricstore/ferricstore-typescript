@@ -25,7 +25,7 @@ await client.close();
 It prints:
 
 ```text
-{ sku: 'book-7', quantity: 2 }
+{ quantity: 2, sku: 'book-7' }
 { city: 'Turin' }
 eu
 ```

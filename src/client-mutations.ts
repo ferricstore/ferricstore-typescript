@@ -59,7 +59,6 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
    * ```
    */
   async transition(id: string, options: TransitionOptions): Promise<FlowRecord | Buffer | unknown> {
-    const currentNowMs = options.nowMs ?? nowMs();
     const partitionKey = options.partitionKey;
     const returnRecord = options.returnRecord === true;
     const args: CommandArgument[] = [
@@ -70,13 +69,12 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
       "LEASE_TOKEN",
       options.leaseToken,
       "FENCING",
-      options.fencingToken,
-      "NOW",
-      currentNowMs
+      options.fencingToken
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", partitionKey);
     appendEncoded(args, "PAYLOAD", this.codec, options.payload);
-    append(args, "RUN_AT", options.runAtMs ?? currentNowMs);
+    append(args, "RUN_AT", options.runAtMs);
     append(args, "PRIORITY", options.priority);
     appendStateMeta(args, options.stateMeta);
     appendNamedValues(args, this.codec, options);
@@ -115,10 +113,9 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
       id,
       options.leaseToken,
       "FENCING",
-      options.fencingToken,
-      "NOW",
-      options.nowMs ?? nowMs()
+      options.fencingToken
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", partitionKey);
     appendEncoded(args, "RESULT", this.codec, options.result);
     appendEncoded(args, "PAYLOAD", this.codec, options.payload);
@@ -271,10 +268,9 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
       id,
       options.leaseToken,
       "FENCING",
-      options.fencingToken,
-      "NOW",
-      options.nowMs ?? nowMs()
+      options.fencingToken
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", partitionKey);
     appendEncoded(args, "ERROR", this.codec, options.error);
     appendEncoded(args, "PAYLOAD", this.codec, options.payload);
@@ -392,10 +388,9 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
       id,
       options.leaseToken,
       "FENCING",
-      options.fencingToken,
-      "NOW",
-      options.nowMs ?? nowMs()
+      options.fencingToken
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", partitionKey);
     appendEncoded(args, "ERROR", this.codec, options.error);
     appendEncoded(args, "PAYLOAD", this.codec, options.payload);
@@ -518,7 +513,8 @@ export class FerricStoreMutationClient extends FerricStoreReleaseClient {
   async cancel(id: string, options: CancelOptions): Promise<FlowRecord | Buffer | unknown> {
     const partitionKey = options.partitionKey;
     const returnRecord = options.returnRecord === true;
-    const args: CommandArgument[] = ["FLOW.CANCEL", id, "FENCING", options.fencingToken, "NOW", options.nowMs ?? nowMs()];
+    const args: CommandArgument[] = ["FLOW.CANCEL", id, "FENCING", options.fencingToken];
+    append(args, "NOW", options.nowMs);
     append(args, "LEASE_TOKEN", options.leaseToken);
     append(args, "PARTITION", partitionKey);
     appendEncoded(args, "REASON", this.codec, options.reason);

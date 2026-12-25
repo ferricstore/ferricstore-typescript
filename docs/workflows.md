@@ -107,9 +107,9 @@ is enough.
 - `ctx.flow`: more calls for this Flow, such as `ctx.flow.history()`;
 - `ctx.client`: everything else.
 
-Move the Flow by returning something. `ctx.flow.transition()`, `retry()` and `fail()`
-exist for contexts that you make yourself; inside a worker's function they take the Flow
-away from the worker, which then stops with a `StaleLeaseError`.
+Move the Flow by returning something. `ctx.flow.transition()`, `complete()`, `retry()` and `fail()`
+do the same at once, in the middle of your function; what the function returns afterwards is
+then not used.
 
 ## Do a thing once
 
@@ -183,7 +183,9 @@ await orders.installPolicy({ retentionTtlMs: 30 * 86_400_000 });
 
 Without `installPolicy()`, `mode` and `retryPolicy` have no effect. It replaces the whole
 policy of the type, so that a rule you delete from the code is gone from the server too.
-With `replace: false` other rules stay.
+With `replace: false` other rules stay. More rules for a state go under `states`:
+`orders.installPolicy({ states: { charge: { maxRunning: 5 } } })` lets five payments run at once,
+over all workers.
 
 `leaseMs`, `claimValues` and the other options of a state belong to the worker and need
 no installing.

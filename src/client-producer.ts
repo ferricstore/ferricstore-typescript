@@ -61,7 +61,6 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
    * ```
    */
   async create(id: string, options: CreateOptions): Promise<FlowRecord | Buffer | unknown> {
-    const currentNowMs = options.nowMs ?? nowMs();
     const partitionKey = options.partitionKey;
     const returnRecord = options.returnRecord === true;
     const args: CommandArgument[] = [
@@ -70,16 +69,15 @@ export class FerricStoreProducerClient extends FerricStoreClaimClient {
       "TYPE",
       options.type,
       "STATE",
-      options.state ?? "queued",
-      "NOW",
-      currentNowMs
+      options.state ?? "queued"
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", partitionKey);
     appendEncoded(args, "PAYLOAD", this.codec, options.payload);
     append(args, "PARENT_FLOW_ID", options.parentFlowId);
     append(args, "ROOT_FLOW_ID", options.rootFlowId);
     append(args, "CORRELATION_ID", options.correlationId);
-    append(args, "RUN_AT", options.runAtMs ?? currentNowMs);
+    append(args, "RUN_AT", options.runAtMs);
     append(args, "PRIORITY", options.priority);
     appendBool(args, "IDEMPOTENT", options.idempotent);
     append(args, "RETENTION_TTL_MS", options.retentionTtlMs);

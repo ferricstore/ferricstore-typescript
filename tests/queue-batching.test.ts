@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { FerricStoreClient, QueueClient, fail, retry } from "../src/index.js";
 import type { CommandExecutor } from "../src/adapters.js";
 import { sleep, type CommandArgument } from "../src/internal.js";
+import type { StoredCompletions } from "../src/queue-pending-completions.js";
+import { Settlement } from "../src/worker-recovery.js";
 import { FakeExecutor } from "./fake-executor.js";
 
 describe("Queue batching and asynchronous completion", () => {
@@ -198,7 +200,7 @@ describe("Queue batching and asynchronous completion", () => {
     });
 
     expect(seen).toEqual([["email-1", "email-2"]]);
-    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, released: 0, retried: 0 });
+    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, lost: 0, released: 0, retried: 0 });
     expect(executor.calls).toHaveLength(2);
     expect(executor.calls[1]?.[0]).toBe("FLOW.COMPLETE_MANY");
   });
@@ -220,7 +222,7 @@ describe("Queue batching and asynchronous completion", () => {
       worker: "worker-1"
     }).runBatchOnce(() => retry({ error: "try later", runAtMs: 500 }));
 
-    expect(result).toEqual({ claimed: 2, completed: 0, failed: 0, released: 0, retried: 2 });
+    expect(result).toEqual({ claimed: 2, completed: 0, failed: 0, lost: 0, released: 0, retried: 2 });
     expect(executor.calls.map((call) => call[0])).toEqual([
       "FLOW.CLAIM_DUE",
       "FLOW.RETRY_MANY"
@@ -256,7 +258,7 @@ describe("Queue batching and asynchronous completion", () => {
       throw new Error("batch failed");
     });
 
-    expect(result).toEqual({ claimed: 2, completed: 0, failed: 2, released: 0, retried: 0 });
+    expect(result).toEqual({ claimed: 2, completed: 0, failed: 2, lost: 0, released: 0, retried: 0 });
     expect(executor.calls.map((call) => call[0])).toEqual([
       "FLOW.CLAIM_DUE",
       "FLOW.FAIL_MANY"
@@ -274,7 +276,7 @@ describe("Queue batching and asynchronous completion", () => {
         ["email-2", "tenant-a", Buffer.from("lease-2"), 2]
       ],
       [
-        [Buffer.from("error"), Buffer.from("ERR stale flow lease")],
+        [Buffer.from("error"), Buffer.from("ERR flow value is too large")],
         [Buffer.from("ok"), Buffer.from("OK")]
       ]
     ]);
@@ -285,7 +287,7 @@ describe("Queue batching and asynchronous completion", () => {
       claimPayload: false,
       leaseRenewal: false,
       worker: "worker-1"
-    }).runBatchOnce(() => fail({ error: "failed" }))).rejects.toThrow("stale flow lease");
+    }).runBatchOnce(() => fail({ error: "failed" }))).rejects.toThrow("flow value is too large");
 
     expect(executor.calls.filter((call) => call[0] === "FLOW.FAIL_MANY")).toHaveLength(1);
     expect(executor.calls.some((call) => call[0] === "FLOW.FAIL")).toBe(false);
@@ -339,36 +341,29 @@ describe("Queue batching and asynchronous completion", () => {
     const worker = queue.worker({ worker: "worker-1" });
     const internals = worker as unknown as {
       pendingCompletions: {
-        drain(block: boolean): Promise<number>;
-        pending: {
-          readonly done: boolean;
-          failed: boolean;
-          promise: Promise<number>;
-          value: number;
-        }[];
+        drain(block: boolean): Promise<StoredCompletions>;
+        pending: { readonly promise: Promise<void>; readonly settlement?: Settlement }[];
       };
     };
     const count = 32;
-    let doneReads = 0;
+    let settlementReads = 0;
     const releases: (() => void)[] = [];
     for (let index = 0; index < count; index += 1) {
-      let done = false;
-      let resolve: ((value: number) => void) | undefined;
-      const promise = new Promise<number>((next) => {
+      let settlement: Settlement | undefined;
+      let resolve: (() => void) | undefined;
+      const promise = new Promise<void>((next) => {
         resolve = next;
       });
       releases.push(() => {
-        done = true;
-        resolve?.(1);
+        settlement = new Settlement().count([Buffer.from("OK")]);
+        resolve?.();
       });
       internals.pendingCompletions.pending.push({
-        get done(): boolean {
-          doneReads += 1;
-          return done;
+        get settlement(): Settlement | undefined {
+          settlementReads += 1;
+          return settlement;
         },
-        failed: false,
-        promise,
-        value: 1
+        promise
       });
     }
 
@@ -379,8 +374,8 @@ describe("Queue batching and asynchronous completion", () => {
       await new Promise((resolve) => setImmediate(resolve));
     }
 
-    await expect(draining).resolves.toBe(count);
-    expect(doneReads).toBeLessThanOrEqual(count * 2);
+    await expect(draining).resolves.toEqual({ completed: count, lost: 0 });
+    expect(settlementReads).toBeLessThanOrEqual(count * 2);
   });
 
   it("drains pending async completions before claiming more jobs", async () => {

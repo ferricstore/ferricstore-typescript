@@ -61,9 +61,8 @@ lease ran out. Look at the history: two events `claimed` with different workers.
 
 Another worker has the Flow, or somebody moved or cancelled it. Your result did not count.
 
-- Now and then: nothing to do. The other worker finishes the job.
-- Always in the same function: do you call `ctx.flow.transition()`, `retry()` or `fail()` in a
-  worker's function? Return `transition()`, `retry()` or `fail()` in their place.
+- Now and then: nothing to do. The other worker finishes the job. A worker tells it as a warning and
+  goes on.
 - After a step: use the lease that the step gave you, `step.job`, and not the old one.
 
 ## FlowNotFoundError, or `get()` gives `undefined`
@@ -83,15 +82,20 @@ With named values the same error also means that a value of this name is there: 
 
 The Flow is not in the state you named: somebody moved it first. Read it and decide anew.
 
-`ctx.flow.stepContinue()` without `fromState` always fails this way: use `ctx.advance()`.
-
 ## The worker stopped
 
-`run()` ends with an error when the server is gone, or a lease was lost. Start it again: see
+`run()` goes on when the server is away for a while or a job was lost. It ends with an error for a
+wrong password, a missing right, or a server that was never there: see
 [Errors of the worker itself](retries.md#errors-of-the-worker-itself).
 
 An error in your own function does not stop it. The job is tried again, and the error is kept
 with the Flow: `client.get(id, { payload: true })` shows it as `error`.
+
+## GovernanceError
+
+The server said no: a budget is used up, a limit is full, an approval is missing. `error.reason` says
+which, and `error.retryAfterMs` when to try again, if it is known. See [When a call is
+refused](governance.md#when-a-call-is-refused).
 
 ## CROSSSLOT
 

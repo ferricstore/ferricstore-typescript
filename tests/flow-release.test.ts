@@ -125,7 +125,7 @@ describe("FLOW.RELEASE", () => {
     const worker = new QueueClient(new FerricStoreClient(executor)).queue("email")
       .worker({ claimPayload: false, concurrency: 2, leaseRenewal: false });
     const result = await worker.runOnce((held) => held.id === "a" ? release({ reason: "spot", runAtMs: 9 }) : undefined);
-    expect(result).toEqual({ claimed: 2, completed: 1, failed: 0, released: 1, retried: 0 });
+    expect(result).toEqual({ claimed: 2, completed: 1, failed: 0, lost: 0, released: 1, retried: 0 });
     expect(executor.calls[1]).toEqual(expect.arrayContaining(["FLOW.RELEASE", "a", "REASON", "spot", "RUN_AT", 9]));
   });
 
@@ -134,7 +134,7 @@ describe("FLOW.RELEASE", () => {
     const worker = new QueueClient(new FerricStoreClient(executor)).queue("email")
       .worker({ claimPayload: false, leaseRenewal: false });
     const result = await worker.runBatchOnce(() => release({ reason: "spot" }));
-    expect(result).toEqual({ claimed: 2, completed: 0, failed: 0, released: 2, retried: 0 });
+    expect(result).toEqual({ claimed: 2, completed: 0, failed: 0, lost: 0, released: 2, retried: 0 });
     expect(executor.calls[1]?.map(String)).toEqual(
       expect.arrayContaining(["FLOW.RELEASE_MANY", "REASON", "spot", "a", "b"])
     );

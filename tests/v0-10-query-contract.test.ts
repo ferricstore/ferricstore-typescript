@@ -831,14 +831,24 @@ describe("FerricStore 0.11 Flow query contract", () => {
     await expect(
       client.failures("any", { partitionKey: "tenant-a" }),
     ).rejects.toThrow(/concrete flow type|attribute predicate/u);
-    await expect(
-      client.byParent("parent-1", {
-        partitionKey: "tenant-a",
-        attributes: { tenant: "acme" },
-      }),
-    ).rejects.toThrow("attribute");
     await expect(client.queryIndexes("")).rejects.toThrow("query index id");
     expect(executor.calls).toHaveLength(3);
+  });
+
+  it("keeps only the relatives that were asked for", async () => {
+    const executor = new FakeExecutor([recordsResult(), recordsResult()]);
+    const client = new FerricStoreClient(executor);
+
+    await client.byParent("parent-1", {
+      partitionKey: "tenant-a",
+      attributes: { tenant: "acme" },
+    });
+    await client.byRoot("root-1", { partitionKey: "tenant-a", terminalOnly: true });
+
+    expect(executor.calls[0]?.[2]).toContain(
+      "parent_flow_id = @lineage_id AND attribute['tenant'] = @attribute_0",
+    );
+    expect(executor.calls[1]?.[2]).toContain("root_flow_id = @lineage_id AND state IN (");
   });
 
   it("rejects metadata outside the normalized server domain before IO", async () => {

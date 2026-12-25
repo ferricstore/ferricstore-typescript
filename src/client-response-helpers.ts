@@ -28,34 +28,36 @@ export function isCompactClaimTuple(value: unknown): value is unknown[] {
 
 /** @internal */
 export function completeJobsResultError(value: unknown, expectedCount: number): Error | undefined {
-  if (value instanceof Error) return errorFromUnknown(value);
-  if (completionOk(value)) return undefined;
-  if (!Array.isArray(value)) {
-    return new FerricStoreError("FLOW.COMPLETE_MANY returned an unexpected response", { raw: value });
-  }
-
-  let results: unknown[];
   try {
-    results = unwrapPipelineResponse(value, { throwOnItemError: false });
+    return completeJobsResults(value, expectedCount).find((result): result is Error => result instanceof Error);
   } catch (error) {
     return errorFromUnknown(error);
   }
+}
+
+/** @internal What became of each Flow. Throws when the request as a whole was refused. */
+export function completeJobsResults(
+  value: unknown,
+  expectedCount: number,
+  command = "FLOW.COMPLETE_MANY"
+): unknown[] {
+  if (value instanceof Error) throw errorFromUnknown(value);
+  if (completionOk(value)) return Array.from({ length: expectedCount }, () => value);
+  if (!Array.isArray(value)) {
+    throw new FerricStoreError(`${command} returned an unexpected response`, { raw: value });
+  }
+  const results = unwrapPipelineResponse(value, { throwOnItemError: false });
   if (results.length !== expectedCount) {
-    return new FerricStoreError(
-      `FLOW.COMPLETE_MANY returned ${results.length} items; expected ${expectedCount}`,
+    throw new FerricStoreError(
+      `${command} returned ${results.length} items; expected ${expectedCount}`,
       { raw: value }
     );
   }
-  for (const result of results) {
+  return results.map((result) => {
     if (result instanceof Error) return errorFromUnknown(result);
-    if (!completionOk(result)) {
-      return new FerricStoreError(
-        "FLOW.COMPLETE_MANY returned an unexpected per-item result",
-        { raw: result }
-      );
-    }
-  }
-  return undefined;
+    if (completionOk(result)) return result;
+    return new FerricStoreError(`${command} returned an unexpected per-item result`, { raw: result });
+  });
 }
 
 export function completionOk(value: unknown): boolean {

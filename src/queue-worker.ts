@@ -1,5 +1,5 @@
-import { fail, retry } from "./outcomes.js";
-import { normalizeExceptionPolicy, type ClaimedItem, type WorkerConfig } from "./types.js";
+import { fail } from "./outcomes.js";
+import type { ClaimedItem, WorkerConfig } from "./types.js";
 import { QueueCompletionBatcher, queueClaimOptions } from "./queue-completion-batcher.js";
 import { flushQueueCompletions } from "./queue-completion-flush.js";
 import type { Queue, QueueBatchHandler, QueueHandler, QueueJob, QueueWorkerResult } from "./queue.js";
@@ -15,17 +15,33 @@ import {
   runContinuousWorkerPool,
   type ContinuousWorkerHandleResult,
   workerBatchSize,
+  workerClaimBlockMs,
   workerClaimLimit,
   workerConcurrency,
   workerDrainBatches,
-  workerErrorPayload,
   workerLeaseMs,
   workerRefillStrategy,
   workerSignalAborted
 } from "./worker-internal.js";
-import { applyQueueBatchOutcome, applyQueueException, applyQueueOutcome, type QueueOutcome } from "./queue-worker-outcomes.js";
+import {
+  applyQueueBatchOutcome,
+  queueExceptionOutcome,
+  settleQueueJob,
+  type QueueOutcome
+} from "./queue-worker-outcomes.js";
 import { QueuePendingCompletions } from "./queue-pending-completions.js";
 import { WorkerDrain, type HeldJob, type WorkerDrainOptions, type WorkerDrainResult } from "./worker-drain.js";
+import {
+  HandlerFailure,
+  ServerPauses,
+  Settlement,
+  claimWithinLimit,
+  isUnstorable,
+  lostTheServer,
+  throwUnknown,
+  unstorableError,
+  waitForRoom
+} from "./worker-recovery.js";
 import { runQueueWorkerInWaves } from "./queue-worker-run-loop.js";
 
 interface GuardedQueueJob {
@@ -124,11 +140,15 @@ export class QueueWorker {
    * ```
    */
   async runOnce(handler: QueueHandler): Promise<QueueWorkerResult> {
-    return await this.holding.track(async () => await this.claimAndHandle(handler, false), emptyResult());
+    try {
+      return await this.holding.track(async () => await this.claimAndHandle(handler, false), emptyResult());
+    } catch (error) {
+      throwUnknown(error);
+    }
   }
 
   private async claimAndHandle(handler: QueueHandler, singleSlice: boolean): Promise<QueueWorkerResult> {
-    const result = emptyResult(await this.pendingCompletions.drain(false));
+    const result = { ...emptyResult(), ...await this.pendingCompletions.drain(false) };
     for (let batch = 0; batch < workerDrainBatches(this.options); batch += 1) {
       if (this.holding.draining) break;
       const next = await this.runHandlerClaimOnce(handler, batch === 0, singleSlice);
@@ -137,6 +157,7 @@ export class QueueWorker {
       result.failed += next.failed;
       result.released += next.released;
       result.retried += next.retried;
+      result.lost += next.lost;
       if (next.claimed === 0) break;
     }
     return result;
@@ -153,14 +174,15 @@ export class QueueWorker {
       singleSlice,
       useBlocking
     });
-    const result: QueueWorkerResult = { claimed: jobs.length, completed: 0, failed: 0, released: 0, retried: 0 };
+    const result: QueueWorkerResult = { ...emptyResult(), claimed: jobs.length };
     if (jobs.length === 0) return result;
-    const completions: HeldJob[] = [];
+    const answered: HeldJob[] = [];
     const concurrency = workerConcurrency(this.options);
     const held = this.holding.hold(
       jobs.map((job) => new LeaseRenewalGuard(this.queue.client, job, leaseMs, this.options))
     );
-    const activeGuards = new Set(held.map((holding) => holding.guard));
+    const settlement = new Settlement();
+    let ended: { readonly error: unknown } | undefined;
     let cursor = 0;
 
     const runNext = async (): Promise<void> => {
@@ -168,40 +190,65 @@ export class QueueWorker {
         const job = jobs[cursor];
         const holding = held[cursor];
         cursor += 1;
-        if (job == null || holding == null) continue;
-        if (!this.holding.start(holding)) {
-          activeGuards.delete(holding.guard);
-          continue;
+        if (job == null || holding == null || !this.holding.start(holding)) continue;
+        try {
+          const outcome = await this.handled(job, handler, holding);
+          if (outcome === "taken") continue;
+          if (outcome === "answered") answered.push(holding);
+          else recordOutcomeCount(result, outcome, 1);
+        } catch (error) {
+          if (error instanceof HandlerFailure) {
+            ended = { error };
+            return;
+          }
+          if (lostTheServer(error)) ended ??= { error };
+          else settlement.refused(error);
         }
-        const next = await this.applyJob(job, handler, result, completions, holding);
-        if (next !== "batched") activeGuards.delete(holding.guard);
-        if (next === "settled") await holding.guard.stop();
       }
     };
 
     try {
-      const handlers = await Promise.allSettled(
-        Array.from({ length: Math.min(concurrency, jobs.length) }, () => runNext())
-      );
-      const completionJobs: ClaimedItem[] = [];
-      const completionGuards: LeaseRenewalGuard[] = [];
-      for (const holding of completions) {
-        const guard = holding.guard;
-        activeGuards.delete(guard);
-        if (!this.holding.settle(holding)) continue;
-        completionJobs.push(guard.job);
-        completionGuards.push(guard);
-      }
-      const stopped = await stopQueueBatchGuards(completionJobs, completionGuards);
-      await this.flushCompletions(stopped.jobs, result);
-      const failed = handlers.find((handler): handler is PromiseRejectedResult => handler.status === "rejected");
-      if (failed != null) throw failed.reason;
-      if (stopped.error != null) throw stopped.error;
+      await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, () => runNext()));
+      const done = answered.filter((holding) => this.holding.settle(holding));
+      const completions = await stopQueueBatchGuards(done.map((holding) => holding.guard));
+      await this.flushCompletions(completions, result);
+      settlement.warn(this.options);
+      result.lost += settlement.lost;
+      if (ended != null) throwUnknown(ended.error);
+      settlement.throwRefusal();
       return result;
     } finally {
       for (const holding of held) this.holding.settle(holding);
-      await Promise.all([...activeGuards].map(async (guard) => await guard.stop()));
+      await stopQueueBatchGuards(held.map((holding) => holding.guard));
     }
+  }
+
+  /**
+   * Run the handler of one job, and tell the server how it ended. A plain completion is left to the
+   * caller, who sends it together with others; so is a job that a drain took.
+   */
+  private async handled(
+    job: QueueJob,
+    handler: QueueHandler,
+    held: HeldJob
+  ): Promise<QueueOutcome["kind"] | "answered" | "taken"> {
+    held.guard.throwIfLost();
+    let outcome: QueueOutcome | undefined;
+    try {
+      outcome = queueOutcome(await handler(job), "Queue handlers");
+    } catch (error) {
+      if (!this.holding.settle(held)) return "taken";
+      await held.guard.stop();
+      return await settleQueueJob(
+        this.queue,
+        held.guard.job,
+        queueExceptionOutcome(this.queue, this.options, error)
+      );
+    }
+    if (outcome == null) return this.holding.answer(held) ? "answered" : "taken";
+    if (!this.holding.settle(held)) return "taken";
+    await held.guard.stop();
+    return await settleQueueJob(this.queue, held.guard.job, outcome);
   }
 
   /**
@@ -257,7 +304,7 @@ export class QueueWorker {
       ? undefined
       : finiteNonNegativeInteger(options.claimCredit, 0);
     if (partitionKeys.length === 0 || claimCredit === 0) {
-      return { claimed: 0, completed: await this.pendingCompletions.drain(false), failed: 0, released: 0, retried: 0 };
+      return { ...emptyResult(), ...await this.pendingCompletions.drain(false) };
     }
     return await this.runBatchOnceWithClaim(handler, {
       limit: claimCredit == null
@@ -285,64 +332,69 @@ export class QueueWorker {
    * ```
    */
   async flush(): Promise<number> {
-    return await this.pendingCompletions.drain(true);
+    return (await this.pendingCompletions.drain(true)).completed;
   }
 
   private async runBatchOnceWithClaim(
     handler: QueueBatchHandler,
     claimOptions: BatchClaimOptions = {}
   ): Promise<QueueWorkerResult> {
-    return await this.holding.track(
-      async () => await this.claimAndHandleBatch(handler, claimOptions),
-      emptyResult()
-    );
+    try {
+      return await this.holding.track(
+        async () => await this.claimAndHandleBatch(handler, claimOptions),
+        emptyResult()
+      );
+    } catch (error) {
+      throwUnknown(error);
+    }
   }
 
   private async claimAndHandleBatch(
     handler: QueueBatchHandler,
     claimOptions: BatchClaimOptions
   ): Promise<QueueWorkerResult> {
-    const completed = await this.pendingCompletions.drain(false);
+    const stored = await this.pendingCompletions.drain(false);
     const jobs = await this.claimJobs(claimOptions);
-    const result: QueueWorkerResult = { claimed: jobs.length, completed, failed: 0, released: 0, retried: 0 };
+    const result: QueueWorkerResult = { ...emptyResult(), ...stored, claimed: jobs.length };
     if (jobs.length === 0) return result;
     const leaseMs = workerLeaseMs(this.options);
     const guards = jobs.map((job) => new LeaseRenewalGuard(this.queue.client, job, leaseMs, this.options));
     const held = this.holding.hold(guards);
     if (!held.every((holding) => this.holding.start(holding))) return result;
+    let ours: boolean | undefined;
+    const settleAll = (): boolean => (ours ??= held.every((holding) => this.holding.settle(holding)));
 
     try {
       let outcome: QueueOutcome | undefined;
-      let handlerError: unknown;
-      let handlerFailed = false;
       try {
         outcome = queueOutcome(await handler([...jobs]), "Queue batch handlers");
       } catch (error) {
-        handlerFailed = true;
-        handlerError = error;
-        const policy = normalizeExceptionPolicy(this.options.exceptionPolicy);
-        if (policy !== "raise") {
-          const payload = workerErrorPayload(error, this.options, this.queue.client.codec);
-          outcome = policy === "fail" ? fail({ error: payload }) : retry({ error: payload });
-        }
+        if (!settleAll()) return result;
+        outcome = queueExceptionOutcome(this.queue, this.options, error);
       }
+      if (!settleAll()) return result;
 
-      if (!held.every((holding) => this.holding.settle(holding))) return result;
-      const stopped = await stopQueueBatchGuards(guards.map((guard) => guard.job), guards);
-      if (handlerFailed && normalizeExceptionPolicy(this.options.exceptionPolicy) === "raise") {
-        throw handlerError;
-      }
-      if (outcome == null) {
-        await this.flushCompletions(stopped.jobs, result);
-      } else {
-        await applyQueueBatchOutcome(this.queue, this.options, stopped.jobs, outcome);
-        recordOutcomeCount(result, outcome, stopped.jobs.length);
-      }
-      if (stopped.error != null) throw stopped.error;
+      const done = await stopQueueBatchGuards(guards);
+      if (outcome == null) await this.flushCompletions(done, result);
+      else await this.settleBatch(done, outcome, result);
       return result;
     } finally {
-      await Promise.allSettled(guards.map(async (guard) => await guard.stop()));
+      await stopQueueBatchGuards(guards);
     }
+  }
+
+  /** End the jobs of a batch the way its handler said, or as failed when that cannot be stored. */
+  private async settleBatch(jobs: QueueJob[], outcome: QueueOutcome, result: QueueWorkerResult): Promise<void> {
+    let applied = outcome;
+    let settlement = await applyQueueBatchOutcome(this.queue, this.options, jobs, applied);
+    if (settlement.taken === 0 && settlement.refusal != null && isUnstorable(settlement.refusal.error)) {
+      applied = fail({ error: unstorableError(settlement.refusal.error, this.queue.client) });
+      settlement = await applyQueueBatchOutcome(this.queue, this.options, jobs, applied);
+    }
+    settlement.warn(this.options);
+    recordOutcomeCount(result, applied.kind, settlement.taken);
+    result.lost += settlement.lost;
+    settlement.throwRefusal();
   }
 
   /**
@@ -353,7 +405,6 @@ export class QueueWorker {
    *
    * @param handler - Your function for one job.
    * @throws {@link QueueCompletionError} when the work was done but could not be stored.
-   * @throws {@link LeaseRenewalError} when a lease could not be kept. Start the worker again.
    * @throws Whatever the handler throws, with the exception policy `"raise"`.
    *
    * @example Run, and stop on Ctrl-C
@@ -367,7 +418,11 @@ export class QueueWorker {
    * ```
    */
   async run(handler: QueueHandler): Promise<void> {
-    await this.holding.track(async () => await this.runUntilStopped(handler), undefined);
+    try {
+      await this.holding.track(async () => await this.runUntilStopped(handler), undefined);
+    } catch (error) {
+      throwUnknown(error);
+    }
   }
 
   private async runUntilStopped(handler: QueueHandler): Promise<void> {
@@ -408,9 +463,11 @@ export class QueueWorker {
           };
         },
         idleSleepMs: this.options.idleSleepMs,
+        blockMs: workerClaimBlockMs(options, true),
         maxClaimSize: workerBatchSize(this.options, this.queue.client.flowManyBatchLimit),
         maxIdleSleepMs: this.options.maxIdleSleepMs,
         onFailure: () => completionBatcher.disableRefill(),
+        pauses: new ServerPauses(this.options),
         refillDelayMs: this.options.refillDelayMs,
         signal: options.signal
       });
@@ -435,48 +492,15 @@ export class QueueWorker {
       options.useBlocking !== false,
       options.singleSlice === true,
       () => this.holding.draining || workerSignalAborted(this.options.signal),
-      async (blockMs) => await this.queue.client.claimDue(
-        this.queue.type,
-        queueClaimOptions(this.queue, claimConfig, { ...options, blockMs, useBlocking: blockMs != null })
-      )
-    );
-  }
-
-  private async applyJob(
-    job: QueueJob,
-    handler: QueueHandler,
-    result: QueueWorkerResult,
-    completions: HeldJob[],
-    held: HeldJob
-  ): Promise<"batched" | "settled" | "taken"> {
-    const guard = held.guard;
-    let outcome: QueueOutcome | undefined;
-    guard.assertActive();
-    try {
-      outcome = queueOutcome(await handler(job), "Queue handlers");
-    } catch (error) {
-      if (!this.holding.settle(held)) return "taken";
-      await guard.stop();
-      await applyQueueException(this.queue, this.options, guard.job, error);
-      if (normalizeExceptionPolicy(this.options.exceptionPolicy) === "fail") {
-        result.failed += 1;
-      } else {
-        result.retried += 1;
+      async (blockMs) => {
+        const claim = queueClaimOptions(this.queue, claimConfig, { ...options, blockMs, useBlocking: blockMs != null });
+        return await claimWithinLimit(
+          claim.limit ?? 1,
+          async (limit) => await this.queue.client.claimDue(this.queue.type, { ...claim, limit }),
+          async () => await waitForRoom(blockMs, claimConfig.signal)
+        );
       }
-      return "settled";
-    }
-
-    if (outcome == null) {
-      if (!this.holding.answer(held)) return "taken";
-      completions.push(held);
-      return "batched";
-    }
-    if (!this.holding.settle(held)) return "taken";
-
-    await guard.stop();
-    await applyQueueOutcome(this.queue, guard.job, outcome);
-    recordOutcomeCount(result, outcome, 1);
-    return "settled";
+    );
   }
 
   private async applyContinuousJob(
@@ -485,43 +509,16 @@ export class QueueWorker {
     handler: QueueHandler,
     completionBatcher: QueueCompletionBatcher
   ): Promise<void | ContinuousWorkerHandleResult<QueueJob>> {
-    const guard = held.guard;
-    let guardOwned = true;
-    const stopGuard = async (): Promise<void> => {
-      guardOwned = false;
-      await guard.stop();
-    };
-
     try {
-      let outcome: QueueOutcome | undefined;
-      guard.assertActive();
-      try {
-        outcome = queueOutcome(await handler(job), "Queue handlers");
-      } catch (error) {
-        if (!this.holding.settle(held)) {
-          guardOwned = false;
-          return;
-        }
-        await stopGuard();
-        await applyQueueException(this.queue, this.options, guard.job, error);
-        return;
-      }
-
-      if (!this.holding.settle(held)) {
-        guardOwned = false;
-        return;
-      }
-      if (outcome == null) {
-        guardOwned = false;
-        return await completionBatcher.complete(guard.job, guard);
-      }
-      await stopGuard();
-      await applyQueueOutcome(this.queue, guard.job, outcome);
+      const outcome = await this.handled(job, handler, held);
+      if (outcome !== "answered" || !this.holding.settle(held)) return;
+      return await completionBatcher.complete(held.guard);
+    } catch (error) {
+      const settlement = new Settlement().refused(error).warn(this.options);
+      if (settlement.refusal != null) throw error;
     } finally {
       this.holding.settle(held);
-      if (guardOwned) {
-        await guard.stop();
-      }
+      await held.guard.stop();
     }
   }
 
@@ -542,10 +539,9 @@ export class QueueWorker {
 
   /** Complete what handlers finished before a drain ran out of time. */
   private async completeAnswered(answered: readonly HeldJob[]): Promise<void> {
-    const guards = answered.map((held) => held.guard);
-    const stopped = await stopQueueBatchGuards(guards.map((guard) => guard.job), guards);
+    const jobs = await stopQueueBatchGuards(answered.map((held) => held.guard));
     try {
-      await this.flushCompletions(stopped.jobs, emptyResult());
+      await this.flushCompletions(jobs, emptyResult());
     } finally {
       try {
         await this.activeBatcher?.flush(true);
@@ -553,7 +549,6 @@ export class QueueWorker {
         await this.flush();
       }
     }
-    if (stopped.error != null) throw stopped.error;
   }
 
   private async flushCompletions(jobs: ClaimedItem[], result: QueueWorkerResult): Promise<void> {
@@ -568,13 +563,13 @@ interface BatchClaimOptions {
   readonly partitionKeys?: string[];
 }
 
-function emptyResult(completed = 0): QueueWorkerResult {
-  return { claimed: 0, completed, failed: 0, released: 0, retried: 0 };
+function emptyResult(): QueueWorkerResult {
+  return { claimed: 0, completed: 0, failed: 0, lost: 0, released: 0, retried: 0 };
 }
 
-function recordOutcomeCount(result: QueueWorkerResult, outcome: QueueOutcome, count: number): void {
-  if (outcome.kind === "retry") result.retried += count;
-  else if (outcome.kind === "fail") result.failed += count;
-  else if (outcome.kind === "release") result.released += count;
+function recordOutcomeCount(result: QueueWorkerResult, kind: QueueOutcome["kind"], count: number): void {
+  if (kind === "retry") result.retried += count;
+  else if (kind === "fail") result.failed += count;
+  else if (kind === "release") result.released += count;
   else result.completed += count;
 }

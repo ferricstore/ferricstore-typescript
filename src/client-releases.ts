@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { append, appendBool, nowMs, type CommandArgument } from "./internal.js";
+import { append, appendBool, type CommandArgument } from "./internal.js";
 import type { ReleaseManyOptions, ReleaseOptions } from "./client-options.js";
 import { appendClaimedItems, assertManyPartitionMatches } from "./client-helpers.js";
 import { FerricStoreFlowSupportClient } from "./client-flow-support.js";
@@ -45,10 +45,9 @@ export class FerricStoreReleaseClient extends FerricStoreFlowSupportClient {
       id,
       options.leaseToken,
       "FENCING",
-      options.fencingToken,
-      "NOW",
-      options.nowMs ?? nowMs()
+      options.fencingToken
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", partitionKey);
     append(args, "RUN_AT", options.runAtMs);
     append(args, "REASON", options.reason);
@@ -88,7 +87,7 @@ export class FerricStoreReleaseClient extends FerricStoreFlowSupportClient {
     assertManyPartitionMatches(partitionKey, items, "FLOW.RELEASE_MANY");
     if (items.length > this.flowManyBatchLimit) {
       if (options.independent !== true) throw this.flowManyLimitError("releaseMany");
-      const capturedOptions = { ...options, nowMs: options.nowMs ?? nowMs() };
+      const capturedOptions = { ...options };
       return await this.executeIndependentManyChunks(
         "releaseMany",
         items,
@@ -99,7 +98,7 @@ export class FerricStoreReleaseClient extends FerricStoreFlowSupportClient {
     const args: CommandArgument[] = ["FLOW.RELEASE_MANY", partitionKey ?? "MIXED"];
     append(args, "RUN_AT", options.runAtMs);
     append(args, "REASON", options.reason);
-    append(args, "NOW", options.nowMs ?? nowMs());
+    append(args, "NOW", options.nowMs);
     appendBool(args, "INDEPENDENT", options.independent);
     appendClaimedItems(args, partitionKey, items, "FLOW.RELEASE_MANY");
     return this.recordsOrResponse(await this.commandArgs(args));

@@ -249,7 +249,7 @@ export function registerGovernanceWorkflowIntegrationTests(): void {
         expect(job.payload).toEqual({ step: "queued" });
         return { ok: true };
       });
-      expect(queueResult).toEqual({ claimed: 1, completed: 1, failed: 0, released: 0, retried: 0 });
+      expect(queueResult).toEqual({ claimed: 1, completed: 1, failed: 0, lost: 0, released: 0, retried: 0 });
 
       const queueManyPartition = `ts-sdk:queue-many:${runId}:partition`;
       await queue.enqueueMany([
@@ -268,7 +268,7 @@ export function registerGovernanceWorkflowIntegrationTests(): void {
       }).runBatchOnce((jobs) => {
         expect(jobs).toHaveLength(2);
       });
-      expect(batchResult).toEqual({ claimed: 2, completed: 2, failed: 0, released: 0, retried: 0 });
+      expect(batchResult).toEqual({ claimed: 2, completed: 2, failed: 0, lost: 0, released: 0, retried: 0 });
 
       const queuePartitionA = `ts-sdk:queue-partition:${runId}:a`;
       const queuePartitionB = `ts-sdk:queue-partition:${runId}:b`;
@@ -286,7 +286,7 @@ export function registerGovernanceWorkflowIntegrationTests(): void {
       }).runBatchOnceForPartitionKeys((jobs) => {
         expect(jobs.map((job) => job.partitionKey).sort()).toEqual([queuePartitionA, queuePartitionB].sort());
       }, [queuePartitionA, queuePartitionB], { claimCredit: 2 });
-      expect(partitionBatchResult).toEqual({ claimed: 2, completed: 2, failed: 0, released: 0, retried: 0 });
+      expect(partitionBatchResult).toEqual({ claimed: 2, completed: 2, failed: 0, lost: 0, released: 0, retried: 0 });
 
       // Unpartitioned items in many auto buckets, sent as AUTO batches.
       const autoIds = Array.from({ length: 20 }, (_, index) => `ts-sdk:queue-auto:${runId}:${index}`);

@@ -390,7 +390,7 @@ describe("native protocol codec", () => {
         "FLOW.CLAIM_DUE", "orders", "STATE", "running", "WORKER", "worker-1",
         "LEASE_MS", 30_000, "LIMIT", 1, "RETURN", "JOBS_COMPACT", "BLOCK", 0
       ]
-    ])).toMatchObject({ serverBlockMs: 0 });
+    ])).toMatchObject({ serverBlockMs: 100 });
     expect(pipelineCommand([["GET", "probe"], ["GET", "key"]]).serverBlockMs).toBeUndefined();
   });
 

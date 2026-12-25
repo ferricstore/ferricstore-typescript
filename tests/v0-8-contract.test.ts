@@ -116,7 +116,10 @@ describe("FerricStore 0.8 TypeScript contract", () => {
     const client = new FerricStoreClient(executor);
 
     await client.spawnChildren("parent", [{ id: "child", payload: Buffer.alloc(0), type: "jobs" }], {
-      maxActiveMs: "infinity"
+      failure: "failed",
+      maxActiveMs: "infinity",
+      success: "completed",
+      waitState: "waiting"
     });
 
     const index = executor.calls[0]?.indexOf("MAX_ACTIVE_MS") ?? -1;

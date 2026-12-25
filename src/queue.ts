@@ -101,6 +101,11 @@ export interface QueueWorkerResult {
    * result.
    */
   released: number;
+  /**
+   * How many another worker had taken over when this one was done with them. Their work is done
+   * twice. They are not in the other numbers, but for `claimed`.
+   */
+  lost: number;
 }
 
 /**

@@ -196,8 +196,13 @@ export interface WorkerConfig {
    * choose a `leaseMs` longer than the slowest job.
    */
   leaseRenewal?: boolean;
-  /** How often to renew, in milliseconds. Half of `leaseMs` by default. */
+  /** How often to renew, in milliseconds. A third of `leaseMs` by default. */
   leaseRenewIntervalMs?: number;
+  /**
+   * Called with trouble the worker copes with by itself: it lost the server and asks again, or it no
+   * longer held a Flow when it was done with it. By default Node prints it as a warning.
+   */
+  onWarning?: (message: string, error: unknown) => void;
   /** Take only Flows of this priority: 0, 1 or 2. All by default, higher ones first. */
   priority?: number;
   /**
@@ -237,9 +242,8 @@ export interface WorkerConfig {
   valueMaxBytes?: number;
   /**
    * When nothing is due, let the server hold the claim this long and answer as soon as there is
-   * work, in milliseconds. Better than asking again and again. Not set by default. A workflow's
-   * worker does this only when it has a single state; with several it asks again after
-   * `idleSleepMs`.
+   * work, in milliseconds. Better than asking again and again. `0` waits until there is work. Not
+   * set by default.
    */
   blockMs?: number;
   /**

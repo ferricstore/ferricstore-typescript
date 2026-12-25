@@ -2,21 +2,41 @@ import { isUtf8, type Buffer } from "node:buffer";
 import { FerricStoreError } from "./errors.js";
 import { setOwnValue } from "./protocol-core.js";
 
-/** Decode a wire map key without replacement-character collisions or duplicate loss. */
+/** Set one entry of a map whose keys must differ. */
 export function setProtocolMapEntry<T>(
   target: Record<string, T>,
   encodedKey: Buffer | string,
   value: T
 ): void {
+  const key = protocolMapKey(encodedKey);
+  if (Object.hasOwn(target, key)) {
+    throw new FerricStoreError(`native protocol response contains duplicate map key ${JSON.stringify(key)}`);
+  }
+  setOwnValue(target, key, value);
+}
+
+/**
+ * Set one entry of a map, and keep the first of two equal keys.
+ *
+ * FerricStore up to 0.12.26 sends a governance refusal with its `code` twice. The first one says
+ * why; the second is a general `error`.
+ */
+export function setFirstProtocolMapEntry<T>(
+  target: Record<string, T>,
+  encodedKey: Buffer | string,
+  value: T
+): void {
+  const key = protocolMapKey(encodedKey);
+  if (!Object.hasOwn(target, key)) setOwnValue(target, key, value);
+}
+
+/** Decode a wire map key without replacement-character collisions. */
+function protocolMapKey(encodedKey: Buffer | string): string {
   if (typeof encodedKey === "string" && !encodedKey.isWellFormed()) {
     throw new FerricStoreError("native protocol map key must be valid UTF-8");
   }
   if (typeof encodedKey !== "string" && !isUtf8(encodedKey)) {
     throw new FerricStoreError("native protocol map key must be valid UTF-8");
   }
-  const key = typeof encodedKey === "string" ? encodedKey : encodedKey.toString("utf8");
-  if (Object.hasOwn(target, key)) {
-    throw new FerricStoreError(`native protocol response contains duplicate map key ${JSON.stringify(key)}`);
-  }
-  setOwnValue(target, key, value);
+  return typeof encodedKey === "string" ? encodedKey : encodedKey.toString("utf8");
 }

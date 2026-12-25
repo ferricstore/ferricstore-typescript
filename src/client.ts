@@ -327,7 +327,8 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     if (options.ownerFlowId != null && options.name != null && options.ttlMs != null) {
       throw new TypeError("named Flow values cannot have a TTL");
     }
-    const args: CommandArgument[] = ["FLOW.VALUE.PUT", this.codec.encode(value), "NOW", options.nowMs ?? nowMs()];
+    const args: CommandArgument[] = ["FLOW.VALUE.PUT", this.codec.encode(value)];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", options.partitionKey);
     append(args, "OWNER_FLOW_ID", options.ownerFlowId);
     append(args, "NAME", options.name);
@@ -471,7 +472,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     }
     append(args, "TRANSITION_TO", options.transitionTo);
     append(args, "RUN_AT", options.runAtMs);
-    append(args, "NOW", options.nowMs ?? nowMs());
+    append(args, "NOW", options.nowMs);
     appendNamedValues(args, this.codec, options);
     return await this.commandArgs(args);
   }
@@ -533,10 +534,9 @@ export class FerricStoreClient extends FerricStoreProducerClient {
       "WORKER",
       options.worker,
       "LEASE_MS",
-      options.leaseMs ?? 30_000,
-      "NOW",
-      options.nowMs ?? nowMs()
+      options.leaseMs ?? 30_000
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", partitionKey);
     appendEncoded(args, "PAYLOAD", this.codec, options.payload);
     append(args, "PARENT_FLOW_ID", options.parentFlowId);
@@ -707,9 +707,9 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     }
     args.push(
       "WORKER", options.worker,
-      "LEASE_MS", options.leaseMs ?? 30_000,
-      "NOW", options.nowMs ?? nowMs()
+      "LEASE_MS", options.leaseMs ?? 30_000
     );
+    append(args, "NOW", options.nowMs);
     appendEncoded(args, "PAYLOAD", this.codec, options.payload);
     appendEncoded(args, "RESULT", this.codec, options.result);
     append(args, "RETENTION_TTL_MS", options.retentionTtlMs);
@@ -740,7 +740,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * await client.transitionMany("customer-42", {
    *   fromState: "on-hold",
    *   toState: "ship",
-   *   items: held.map(({ id, fencingToken }) => ({ id, fencingToken, leaseToken: Buffer.from("-") })),
+   *   items: held.map(({ id, fencingToken }) => ({ id, fencingToken })),
    *   independent: true
    * });
    * ```
@@ -751,9 +751,7 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     /** The state they go to. Neither `running` nor an end. */
     toState: string;
     /**
-     * The Flows. A claimed one needs its lease token. For one that waits give `Buffer.from("-")`,
-     * the server's sign for "nobody holds it": when the token is left out, the server refuses the
-     * call.
+     * The Flows. A claimed one needs its lease token; one that waits has none.
      */
     items: FencedItem[];
     /** A new payload for all of them. Unchanged by default. */
@@ -791,6 +789,9 @@ export class FerricStoreClient extends FerricStoreProducerClient {
       return [];
     }
     assertManyPartitionMatches(partitionKey, options.items, "FLOW.TRANSITION_MANY");
+    if (options.fromState === "running" && options.items.some((item) => (item.leaseToken?.byteLength ?? 0) === 0)) {
+      throw new TypeError("transitionMany needs the leaseToken of every claimed Flow");
+    }
     if (options.items.length > this.flowManyBatchLimit) {
       if (options.independent !== true) {
         throw this.flowManyLimitError("transitionMany");

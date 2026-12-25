@@ -171,8 +171,8 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
    *   earlier attempt got at least this far. Then `status` says how far: `reserved` (nobody knows
    *   whether it happened), `confirmed` (it did), `failed` or `compensated`.
    * @throws {@link FerricStoreError} when the same effect was reserved with another digest.
-   *   `error.raw` has the server's `code`, `GOVERNANCE_CONFLICT`. FerricStore 0.12.26 sends the
-   *   reason in a form this version cannot read; the message is then about a "duplicate map key".
+   *   `error.raw` has the server's `code`, `GOVERNANCE_CONFLICT`.
+   * @throws {@link GovernanceError} when a policy does not allow the effect.
    * @throws {@link StaleLeaseError} when you no longer hold the Flow.
    *
    * @example Charge a card once, whatever happens to the worker
@@ -732,6 +732,7 @@ export class FerricStoreManagementClient extends FerricStoreScheduleClient {
     const args: CommandArgument[] = [
       "FLOW.LIMIT.SPEND", scope, "SHARD_ID", options.shardId, "AMOUNT", options.amount
     ];
+    append(args, "TTL_MS", options.ttlMs);
     append(args, "NOW", options.nowMs);
     return adminRecordResponse(await this.commandArgs(args), "FLOW.LIMIT.SPEND");
   }
