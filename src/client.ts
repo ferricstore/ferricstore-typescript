@@ -349,16 +349,13 @@ export class FerricStoreClient extends FerricStoreProducerClient {
    * ```ts
    * const film = await client.get("film-7", { payload: true });
    * if (film?.payloadOmitted && film.payloadRef) {
-   *   const [script] = await client.valueMGet([film.payloadRef], { maxBytes: film.payloadSize });
+   *   const [script] = await client.valueMGet([film.payloadRef]);
    *   console.log(script);
    * }
    * ```
    */
   async valueMGet(refs: string[], options: {
-    /**
-     * Leave out a value larger than this, in bytes. 65,536 by default. Give the size you expect to
-     * read a larger one.
-     */
+    /** Leave out a value larger than this, in bytes. Without it every value comes whole. */
     maxBytes?: number;
   } = {}): Promise<unknown[]> {
     return (await valueMGetEntries(this, refs, options)).map((entry) =>

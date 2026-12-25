@@ -12,10 +12,15 @@ import { append } from "./internal.js";
 
 interface ValueMGetEntry {
   readonly found: boolean;
+  /** Whether `value` says only how large the stored value is. */
+  readonly omitted?: boolean;
   readonly value?: unknown;
 }
 
-/** @internal */
+/** @internal The limit of a read without a limit. No server stores a value of 1 GiB. */
+export const WHOLE_VALUE_BYTES = 1_073_741_824;
+
+/** @internal Reads stored values, whole when `maxBytes` is not given. */
 export async function valueMGetEntries(
   client: ValueReader,
   refs: readonly string[],
@@ -33,7 +38,8 @@ export async function valueMGetEntries(
     }
     args[index + 1] = refs[index];
   }
-  append(args, "MAX_BYTES", options.maxBytes);
+  // ferricstore2 answers only the size of a value over 64 KiB when no limit is sent.
+  append(args, "MAX_BYTES", options.maxBytes ?? WHOLE_VALUE_BYTES);
   const response = await client.commandArgs(args);
   if (!Array.isArray(response)) {
     throw new FerricStoreError("FLOW.VALUE.MGET returned an invalid response", { raw: response });
@@ -61,7 +67,7 @@ export async function valueMGetEntries(
     } else if (typeof item === "string") {
       entries[index] = { found: true, value: client.codec.decode(Buffer.from(item)) };
     } else {
-      entries[index] = { found: true, value: item };
+      entries[index] = { found: true, omitted: true, value: item };
     }
   }
   return entries;

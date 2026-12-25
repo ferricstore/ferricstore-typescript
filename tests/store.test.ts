@@ -363,7 +363,7 @@ describe("typed data stores", () => {
     const client = new FerricStoreClient(executor);
 
     await expect(client.valueMGet(refs)).resolves.toHaveLength(refCount);
-    expect(executor.calls[0]).toHaveLength(1 + refCount);
+    expect(executor.calls[0]).toHaveLength(1 + refCount + 2);
     expect(executor.calls[0]?.[refCount]).toBe("ref:149999");
   });
 

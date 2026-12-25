@@ -7,6 +7,7 @@ import {
   isWaitForChildrenOutcome,
   waitForChildren
 } from "../src/index.js";
+import { WHOLE_VALUE_BYTES } from "../src/client-values.js";
 import { FakeExecutor } from "./fake-executor.js";
 
 function claimedImage(): Map<unknown, unknown> {
@@ -178,7 +179,7 @@ describe("childResults", () => {
     });
     expect(executor.calls).toEqual([
       ["FLOW.GET", "image-1", "PARTITION", "tenant-a"],
-      ["FLOW.VALUE.MGET", "ref-small", "ref-large"]
+      ["FLOW.VALUE.MGET", "ref-small", "ref-large", "MAX_BYTES", WHOLE_VALUE_BYTES]
     ]);
   });
 

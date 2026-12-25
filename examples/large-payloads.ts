@@ -74,7 +74,7 @@ export async function readLargePayload(flow: FerricStoreClient, id: string): Pro
   const record = await flow.get(id, { payload: true });
   if (record == null) return undefined;
   if (record.payloadOmitted !== true) return record.payload as Document;
-  const [payload] = await flow.valueMGet([record.payloadRef ?? ""], { maxBytes: record.payloadSize });
+  const [payload] = await flow.valueMGet([record.payloadRef ?? ""]);
   return payload as Document;
 }
 
