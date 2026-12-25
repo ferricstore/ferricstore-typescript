@@ -50,7 +50,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 - Governance refusals of FerricStore 0.12.26 and older no longer end the connection.
 - Fixed calls that always failed: `scheduleFire` with `fireAtMs`, `transitionMany` for Flows that
   wait and have no `leaseToken`, and `spawnChildren` with `wait: "none"` and without `failure`.
-  `spawnChildren` says what is missing before anything is sent.
+  `spawnChildren` says what is missing before anything is sent. `byParent`, `byRoot` and
+  `byCorrelation` take `attributes` and `terminalOnly`.
 - `JsonCodec` writes the keys of objects in order, so that a Flow made twice with the same payload
   is not refused because its keys came in another order.
 - `npx @ferricstore/ferricstore2` runs the node, from ferricstore2 0.2.14 on:

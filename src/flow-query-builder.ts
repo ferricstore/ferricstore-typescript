@@ -235,17 +235,11 @@ export function buildFlowLineageQuery(
   id: string,
   options: ReadOptions,
 ): BuiltFlowQuery {
-  if (options.terminalOnly === true) {
-    throw new TypeError("terminalOnly cannot be combined with a lineage query");
-  }
-  if (metadataEntries(options.attributes, "attribute").length > 0) {
-    throw new TypeError(
-      "FLOW.QUERY lineage does not support attribute predicates",
-    );
-  }
   const builder = queryBuilder(options);
   builder.equality(selector, "lineage_id", requiredText(id, "lineage id"));
-  if (
+  if (options.terminalOnly === true) {
+    addTerminalState(builder, options.state);
+  } else if (
     options.state != null &&
     options.state !== "" &&
     options.state !== "any"
