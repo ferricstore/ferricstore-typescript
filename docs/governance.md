@@ -12,9 +12,8 @@ another company counts your calls. These five tools are for that work.
 | leave a broken service alone for a while | a [circuit](#circuits) |
 
 They are records in the server that all your workers share. None of them stops a worker by itself:
-your code asks first and then acts on the answer. (The server can limit by itself how many Flows of a state
-run at once, with the `running` limit of a policy. This SDK shows that limit in `policyGet()`, but cannot set it
-yet.)
+your code asks first and then acts on the answer. The one exception is [a limit in the
+policy](#a-limit-the-server-keeps), which holds by itself.
 
 ```ts run
 import { FerricStoreClient, JsonCodec } from "@ferricstore/ferricstore";
@@ -163,10 +162,22 @@ try {
 ```
 
 You can get fewer credits than you asked for: read the answer. `limitSpend` throws when you have none
-left. A worker that disappears loses its credits after `ttlMs`, and others can have them.
+left. A worker that disappears loses its credits after `ttlMs`, and others can have them. Give `ttlMs` to
+`limitSpend` too when the call may take longer than the rest of the lease.
 
 For "so many calls per minute" and not "at the same time", FerricStore servers also have
 [rate limits](key-value.md#rate-limits).
+
+### A limit the server keeps
+
+The server can also limit by itself how many Flows of one state run at once. You then need no credits:
+
+```ts
+await client.installPolicy("migration", { states: { queued: { maxRunning: 2 } } });
+```
+
+A claim that asks for more than there is room for is refused as a whole, with a `GovernanceError`. Workers
+then ask for fewer by themselves, or wait. This needs ferricstore2, or a FerricStore newer than 0.12.26.
 
 ## Circuits
 
@@ -199,13 +210,17 @@ The server does not count failures and does not hold work back. It keeps the swi
 
 ## When a call is refused
 
-You get a `FerricStoreError`, and `error.message` says why. The server's own code, such as
-`GOVERNANCE_CONFLICT`, is in `error.raw`; `error.code` is only `ferricstore_error` in this version.
+You get a `GovernanceError`, and `error.reason` says which rule it was:
 
-**FerricStore 0.12.26** sends these refusals in a form that this version of the SDK cannot read. The
-call is refused all the same, but the message is `native protocol response contains duplicate map key "code"`, and
-`retryAfterMs` and `raw` are missing. With such a server, treat this message as "no": wait a time of your own
-choice when a budget is used up. ferricstore2 is not affected.
+| `error.reason` | It means |
+| --- | --- |
+| `budget_exhausted` | The budget has not that much left. `error.retryAfterMs` says when it starts anew. |
+| `limit_exhausted` | No credits are left, or as many Flows run as the policy allows. |
+| `effect_denied` | A policy does not allow this effect. |
+
+Two refusals are no `GovernanceError`, because no rule is behind them: an effect that was reserved with another
+digest, and a second answer to an approval. They are a `FerricStoreError`, with the server's code
+`GOVERNANCE_CONFLICT` in `error.raw`.
 
 ## Next
 

@@ -10,6 +10,8 @@ export interface NativeNegotiation {
   readonly compactResponseOpcodes: CompactResponseOpcodes;
   readonly compactPubSubPublish: boolean;
   readonly compactStreamXAdd: boolean;
+  /** The server lists events that a connection can ask for. */
+  readonly events: boolean;
   readonly flowQuery: FlowQueryNegotiation;
   readonly maxResponseBytes?: number;
 }
@@ -45,9 +47,14 @@ export function nativeNegotiation(value: unknown): NativeNegotiation {
       strictUnsigned16(field(field(field(capabilities, "pipeline"), "modes"), "pubsub_publish")) === 35,
     compactStreamXAdd:
       strictUnsigned16(field(field(field(capabilities, "pipeline"), "modes"), "stream_xadd_auto")) === 34,
+    events: hasEntries(field(capabilities, "events")),
     flowQuery: parseFlowQueryNegotiation(capabilities, schemas),
     ...(maxResponseBytes == null ? {} : { maxResponseBytes })
   };
+}
+
+function hasEntries(value: unknown): boolean {
+  return Array.isArray(value) && value.length > 0;
 }
 
 const REQUIRED_FLOW_QUERY_CAPABILITIES = new Set([

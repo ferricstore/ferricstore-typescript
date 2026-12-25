@@ -698,9 +698,12 @@ describe("FerricStoreClient Flow and administration", () => {
       values: { child: "child-value" },
       valueRefs: { shared: "ref-shared" }
     }], {
+      failure: "failed",
       groupId: "children",
       nowMs: 100,
-      values: { parent: "parent-value" }
+      success: "completed",
+      values: { parent: "parent-value" },
+      waitState: "waiting"
     });
 
     expect(executor.calls[0]).toEqual([
@@ -712,6 +715,12 @@ describe("FerricStoreClient Flow and administration", () => {
       "all",
       "NOW",
       100,
+      "WAIT_STATE",
+      "waiting",
+      "SUCCESS",
+      "completed",
+      "FAILURE",
+      "failed",
       "VALUE",
       "parent",
       Buffer.from("parent-value"),
@@ -888,9 +897,7 @@ describe("FerricStoreClient Flow and administration", () => {
       "NOW",
       100,
       "PARTITION",
-      "tenant-a",
-      "RUN_AT",
-      100
+      "tenant-a"
     ]);
 
     await client.transition("order-1", {
@@ -913,9 +920,7 @@ describe("FerricStoreClient Flow and administration", () => {
       "NOW",
       110,
       "PARTITION",
-      "tenant-a",
-      "RUN_AT",
-      110
+      "tenant-a"
     ]);
 
     const jobs = await client.claimJobs("order", {

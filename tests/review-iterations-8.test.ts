@@ -121,7 +121,7 @@ describe("review iterations 8", () => {
         id: "child-1",
         payload: "payload",
         type: "order"
-      }))
+      }), { failure: "failed", success: "completed", waitState: "waiting" })
     ];
 
     for (const operation of operations) {

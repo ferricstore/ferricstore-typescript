@@ -822,7 +822,7 @@ describe("continuous drain timeout surfaces QueueCompletionBatcher failures", ()
     await expect(running).rejects.toThrow("connection lost");
   });
 
-  it("surfaces guard-stop lease renewal failure during continuous drain timeout", async () => {
+  it("hands back only what still runs when the lease of another job was lost", async () => {
     const released: string[] = [];
     const renewFailed = gate();
     const jobAFinished = gate();
@@ -873,11 +873,11 @@ describe("continuous drain timeout surfaces QueueCompletionBatcher failures", ()
     });
     await jobAFinished.opened;
 
-    await expect(worker.drain({ timeoutMs: 20 })).rejects.toThrow(/lease renewal failed/u);
+    await expect(worker.drain({ timeoutMs: 20 })).resolves.toEqual({ released: 1, timedOut: true });
     expect(released).toEqual(["b"]);
 
     stuck.open();
-    await expect(running).rejects.toThrow(/lease renewal failed/u);
+    await expect(running).resolves.toBeUndefined();
   });
 });
 

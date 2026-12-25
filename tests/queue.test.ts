@@ -55,8 +55,6 @@ describe("Queue", () => {
       100,
       "PAYLOAD",
       Buffer.from('{"to":"user@example.com"}'),
-      "RUN_AT",
-      100,
       "IDEMPOTENT",
       "true"
     ]);
@@ -80,7 +78,7 @@ describe("Queue", () => {
       return fail({ error: "bad address" });
     });
 
-    expect(result).toEqual({ claimed: 2, completed: 0, failed: 1, released: 0, retried: 1 });
+    expect(result).toEqual({ claimed: 2, completed: 0, failed: 1, lost: 0, released: 0, retried: 1 });
     expect(executor.calls.at(1)?.[0]).toBe("FLOW.RETRY");
     expect(executor.calls.at(2)?.[0]).toBe("FLOW.FAIL");
   });
@@ -94,7 +92,7 @@ describe("Queue", () => {
       () => undefined,
       ["tenant-a"],
       { claimCredit: 0 }
-    )).resolves.toEqual({ claimed: 0, completed: 0, failed: 0, released: 0, retried: 0 });
+    )).resolves.toEqual({ claimed: 0, completed: 0, failed: 0, lost: 0, released: 0, retried: 0 });
     expect(executor.calls).toEqual([]);
   });
 
@@ -154,7 +152,7 @@ describe("Queue", () => {
       throw new Error("raw handler failed");
     });
 
-    expect(result).toEqual({ claimed: 1, completed: 0, failed: 0, released: 0, retried: 1 });
+    expect(result).toEqual({ claimed: 1, completed: 0, failed: 0, lost: 0, released: 0, retried: 1 });
     const retryCall = executor.calls.find((call) => call[0] === "FLOW.RETRY");
     const errorIndex = retryCall?.indexOf("ERROR") ?? -1;
     expect(JSON.parse((retryCall?.[errorIndex + 1] as Buffer).toString("utf8"))).toEqual({
@@ -218,7 +216,7 @@ describe("Queue", () => {
       worker: "worker-1"
     }).runOnce(() => undefined);
 
-    expect(result).toEqual({ claimed: 1_001, completed: 1_001, failed: 0, released: 0, retried: 0 });
+    expect(result).toEqual({ claimed: 1_001, completed: 1_001, failed: 0, lost: 0, released: 0, retried: 0 });
     expect(claimLimits).toEqual([1_000]);
     expect(completionBatchSizes).toEqual([1_000, 1]);
   });
@@ -253,6 +251,7 @@ describe("Queue", () => {
       claimed: 3,
       completed: 3,
       failed: 0,
+      lost: 0,
       released: 0,
       retried: 0
     });
@@ -446,7 +445,7 @@ describe("Queue", () => {
       async executeFusedPipeline(commands: readonly Command[]): Promise<unknown[]> {
         pipelineCalls.push(commands.map((command) => [...command]));
         return [
-          [[Buffer.from("error"), Buffer.from("ERR stale flow lease")]],
+          [[Buffer.from("error"), Buffer.from("ERR flow value is too large")]],
           [flow("email-2", 2)]
         ];
       }
@@ -460,7 +459,7 @@ describe("Queue", () => {
       worker: "worker-1"
     }).run(async (job) => {
       handled.push(job.id);
-    })).rejects.toThrow("stale flow lease");
+    })).rejects.toThrow("flow value is too large");
 
     expect(handled).toEqual(["email-1", "email-2"]);
     expect(pipelineCalls).toHaveLength(1);
@@ -824,7 +823,7 @@ describe("Queue", () => {
     expect(names.indexOf("FLOW.EXTEND_LEASE")).toBeLessThan(names.indexOf("FLOW.COMPLETE_MANY"));
   });
 
-  it("does not apply a handler outcome after lease renewal is lost", async () => {
+  it("leaves the outcome to the server after a failed lease renewal", async () => {
     const calls: CommandArgument[][] = [];
     const executor: CommandExecutor = {
       async executeCommand(...args: CommandArgument[]): Promise<unknown> {
@@ -846,14 +845,14 @@ describe("Queue", () => {
         await new Promise((resolve) => setTimeout(resolve, 25));
         return complete();
       })
-    ).rejects.toThrow("lease renewal failed");
+    ).resolves.toMatchObject({ claimed: 1, completed: 1, lost: 0 });
 
-    expect(calls.some((call) => call[0] === "FLOW.EXTEND_LEASE")).toBe(true);
-    const terminalCommands = new Set(["FLOW.COMPLETE", "FLOW.COMPLETE_MANY", "FLOW.RETRY", "FLOW.FAIL"]);
-    expect(calls.some((call) => typeof call[0] === "string" && terminalCommands.has(call[0]))).toBe(false);
+    // A renewal that failed is asked for again, and the job is stored all the same.
+    expect(calls.filter((call) => call[0] === "FLOW.EXTEND_LEASE").length).toBeGreaterThan(1);
+    expect(calls.filter((call) => call[0] === "FLOW.COMPLETE_MANY")).toHaveLength(1);
   });
 
-  it("completes healthy jobs before surfacing another job's renewal failure", async () => {
+  it("completes all jobs when the renewal of one failed", async () => {
     const calls: CommandArgument[][] = [];
     let renewalCount = 0;
     let markRenewalsStarted: (() => void) | undefined;
@@ -883,12 +882,12 @@ describe("Queue", () => {
       worker: "worker-1"
     }).runOnce(async () => {
       await renewalsStarted;
-    })).rejects.toThrow("lease renewal failed");
+    })).resolves.toMatchObject({ claimed: 2, completed: 2, lost: 0 });
 
     const completion = calls.find((call) => call[0] === "FLOW.COMPLETE_MANY");
     const completionTokens = completion?.map((item) => Buffer.isBuffer(item) ? item.toString("utf8") : item);
+    expect(completionTokens).toContain("email-1");
     expect(completionTokens).toContain("email-2");
-    expect(completionTokens).not.toContain("email-1");
   });
 
   it("waits for an in-flight lease renewal before applying a terminal outcome", async () => {
@@ -1044,7 +1043,7 @@ describe("Queue", () => {
       worker: "worker-1"
     }).runOnce(() => undefined);
 
-    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, released: 0, retried: 0 });
+    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, lost: 0, released: 0, retried: 0 });
     expect(executor.calls[0]).toContain("RETURN");
     expect(executor.calls[0]).toContain("JOBS_COMPACT");
     expect(executor.calls[0]).toContain("NOPAYLOAD");
@@ -1093,7 +1092,7 @@ describe("Queue", () => {
         ["email-2", "tenant-a", Buffer.from("lease-2"), 2]
       ],
       [
-        [Buffer.from("error"), Buffer.from("ERR stale flow lease")],
+        [Buffer.from("error"), Buffer.from("ERR flow value is too large")],
         Buffer.from("ok")
       ]
     ]);
@@ -1104,7 +1103,7 @@ describe("Queue", () => {
       claimPayload: false,
       leaseRenewal: false,
       worker: "worker-1"
-    }).runOnce(() => undefined)).rejects.toThrow("stale flow lease");
+    }).runOnce(() => undefined)).rejects.toThrow("flow value is too large");
   });
 
   it("expands throughput profile to compact claims and async completion defaults", async () => {

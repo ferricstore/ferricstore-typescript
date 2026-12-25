@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Added
+
+- `GovernanceError`, with a `reason` and `retryAfterMs`, for refusals by budgets, limits, circuits,
+  approvals and effects.
+- `installPolicy` takes `maxRunning`, `historyMaxEvents` and `retentionTtlMs` for a state, and
+  `historyMaxEvents` for the type. `Workflow.installPolicy` takes more rules for its `states`.
+- `limitSpend` takes `ttlMs`.
+
 ### Fixed
 
 - A workflow worker no longer calls the function of the wrong state after a crash. A claim for
@@ -14,6 +22,37 @@ The format is based on Keep a Changelog, and this project follows semver once it
   shipped without a charge. It now calls the function of the state the Flow is in, and puts the
   Flow back when it does not do that state, or when that state claims other data. So a state that
   `step()` or `advance()` moves to needs a function.
+- Workers go on after trouble that used to end them. A job that another worker took is counted in
+  the new `lost` of the result, and after a lost connection the worker asks again until the server
+  is back. Such trouble is told as a warning of the process, or to the new option `onWarning`. A
+  worker still ends when the server refuses its password or rights, when it never reached the
+  server, and with `exceptionPolicy: "raise"`.
+- Workers renew a lease each third of its length, not at half of it, and ask again after a renewal
+  that failed. One failed renewal used to stop the worker with `LeaseRenewalError`, which is no
+  longer thrown and is deprecated.
+- Jobs no longer run twice when the server refuses one job of a batch: the others keep their
+  outcomes. Another refusal is thrown after the whole batch had its turn.
+- A handler that returns something the codec cannot store ends its Flow as `failed` with a clear
+  error. The work used to be done again and again.
+- `ctx.flow.transition()`, `complete()`, `retry()`, `fail()` and `spawnChildren()` in a worker's
+  handler no longer stop the worker, and `ctx.flow.stepContinue()` works without `fromState`.
+- `blockMs` holds for workflow workers with several states: they wait for all of them in one claim.
+  It was ignored. A worker whose claim has waited at the server asks again at once; it used to
+  sleep up to five seconds first. `blockMs: 0` waits until there is work, as the comment said.
+- Workers of a type with a running limit ask for fewer Flows when the limit is near, and wait when
+  it is reached. They used to be refused for ever.
+- The server's clock counts for single commands and claims. The SDK no longer sends this machine's
+  time unless you set `nowMs`, so a wrong clock no longer delays new work or shortens leases.
+- Commands that wait at the server (`blockMs`, `blpop`, `xread` with `block`, `fetchOrCompute`) no
+  longer hold up other calls on the same connection. A claim with `blockMs: 0` does not wait, and no
+  longer waits without a time limit for its answer.
+- A client with a password can connect to a cluster of FerricStore 0.12.26 servers.
+- Governance refusals of FerricStore 0.12.26 and older no longer end the connection.
+- Fixed calls that always failed: `scheduleFire` with `fireAtMs`, `transitionMany` for Flows that
+  wait and have no `leaseToken`, and `spawnChildren` with `wait: "none"` and without `failure`.
+  `spawnChildren` says what is missing before anything is sent.
+- `JsonCodec` writes the keys of objects in order, so that a Flow made twice with the same payload
+  is not refused because its keys came in another order.
 - `npx @ferricstore/ferricstore2` runs the node, from ferricstore2 0.2.14 on:
   it failed with "could not determine executable to run", as only the platform
   packages named a command. The main package names it now, and they do not: with
@@ -25,7 +64,7 @@ The format is based on Keep a Changelog, and this project follows semver once it
 - Every public class, method, option, type and error has a comment that says what it is for,
   with an example, in the editor and in the reference. `docs/` has guides for each topic, and
   the README is a short front page that leads to them. `npm run check` fails when a public item
-  has no comment or an example does not compile. No code changed.
+  has no comment or an example does not compile.
 
 ## [0.23.0] - 2026-12-24
 

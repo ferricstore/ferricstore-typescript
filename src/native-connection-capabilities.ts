@@ -20,6 +20,8 @@ export class NativeConnectionCapabilities {
   compactResponseOpcodes: CompactResponseOpcodes = EMPTY_COMPACT_RESPONSE_OPCODES;
   compactPubSubPublish = false;
   compactStreamXAdd = false;
+  /** Whether the server sends events. */
+  events = false;
   flowQuery?: FlowQueryNegotiation;
   requestFrameBytes: number;
   private negotiatedRequestFrameBytes: number;
@@ -36,6 +38,7 @@ export class NativeConnectionCapabilities {
     this.compactResponseOpcodes = negotiation.compactResponseOpcodes;
     this.compactPubSubPublish = negotiation.compactPubSubPublish;
     this.compactStreamXAdd = negotiation.compactStreamXAdd;
+    this.events = negotiation.events;
     this.flowQuery = negotiation.flowQuery;
     if (limits.frameBytes != null) {
       this.negotiatedRequestFrameBytes = Math.min(

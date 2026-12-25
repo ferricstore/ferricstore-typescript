@@ -7,7 +7,6 @@ import {
   appendValueReturn,
   arrayResponse,
   expandManyResponse,
-  nowMs,
   parseKvResponse,
   type CommandArgument
 } from "./internal.js";
@@ -17,11 +16,8 @@ import type {
   HistoryOptions
 } from "./client-options.js";
 import {
-  appendFlowStatePolicy,
   appendNamedCounts,
   appendPayloadRead,
-  appendPolicyMode,
-  appendRetryPolicy,
   isRecordLike
 } from "./client-helpers.js";
 import { FlowBatchError, confirmedFlowBatchItems } from "./client-errors.js";
@@ -37,12 +33,8 @@ import {
   type FlowForkResult
 } from "./flow-fork.js";
 import { executeProducerWriteWithBackpressure } from "./producer-backpressure.js";
-import {
-  assertFlowPolicyGeneration,
-  assertMaxReleases,
-  flowPolicySnapshotFromResp,
-  type FlowPolicySnapshot
-} from "./flow-policy.js";
+import { flowPolicySnapshotFromResp, type FlowPolicySnapshot } from "./flow-policy.js";
+import { installPolicyArgs } from "./flow-policy-args.js";
 
 /**
  * @internal
@@ -100,7 +92,8 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
   } = {}): Promise<FlowRecord | Buffer | unknown> {
     const partitionKey = options.partitionKey;
     const returnRecord = options.returnRecord === true;
-    const args: CommandArgument[] = ["FLOW.REWIND", id, "NOW", options.nowMs ?? nowMs()];
+    const args: CommandArgument[] = ["FLOW.REWIND", id];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", partitionKey);
     append(args, "TO_EVENT", options.toEvent);
     append(args, "EXPECT_STATE", options.expectState);
@@ -300,14 +293,14 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     * @param parentId - The parent's id. You hold it.
     * @param children - The Flows to start, up to 100,000. An id and a type each.
     * @param options - The parent's partition and tokens, and what to wait for. The server requires
-    *   `partitionKey`, `fencingToken`, `success`, `failure` and, unless `wait` is `"none"`,
+    *   `partitionKey`, `fencingToken`, `success` and, unless `wait` is `"none"`, `failure` and
     *   `waitState`.
     * @returns The server's answer, the bytes `OK`. Spawning the same group with the same children
     *   again is answered the same and starts nothing.
     * @throws {@link FlowAlreadyExistsError} when a child's id is taken.
     * @throws {@link StaleLeaseError} when you no longer hold the parent.
-    * @throws {@link FerricStoreError} when the group exists with other children, or a required
-    *   option is missing.
+    * @throws {@link FerricStoreError} when the group exists with other children.
+    * @throws `TypeError` when a required option is missing.
     *
     * @example Encode a film in three sizes, then join the results
     * ```ts
@@ -344,9 +337,14 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     wait?: string;
     /** The state the parent waits in. Choose one that no worker claims. */
     waitState?: string;
-    /** The state the parent goes to when it need not wait any longer. */
+    /**
+     * The state the parent goes to when it need not wait any longer: at once with `wait: "none"`.
+     */
     success?: string;
-    /** The state it goes to when a child fails and that counts. */
+    /**
+     * The state it goes to when a child fails and that counts. With `wait: "none"` it is `success`
+     * by default.
+     */
     failure?: string;
     /**
      * Only if the parent is in this state: `running` when a worker holds it. Not checked by
@@ -379,6 +377,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     valueRefs?: Record<string, string>;
   } = {}): Promise<unknown> {
     if (children.length === 0) throw new TypeError("spawnChildren children must be non-empty");
+    const { failure, success } = spawnTargets(options);
     let extendedItems = false;
     let mixed = false;
     for (let index = 0; index < children.length; index += 1) {
@@ -395,16 +394,15 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
       "GROUP",
       options.groupId ?? "default",
       "WAIT",
-      options.wait ?? "all",
-      "NOW",
-      options.nowMs ?? nowMs()
+      options.wait ?? "all"
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", options.partitionKey);
     append(args, "LEASE_TOKEN", options.leaseToken);
     append(args, "FENCING", options.fencingToken);
     append(args, "WAIT_STATE", options.waitState);
-    append(args, "SUCCESS", options.success);
-    append(args, "FAILURE", options.failure);
+    append(args, "SUCCESS", success);
+    append(args, "FAILURE", failure);
     append(args, "FROM_STATE", options.fromState);
     append(args, "ON_CHILD_FAILED", options.onChildFailed);
     append(args, "ON_PARENT_CLOSED", options.onParentClosed);
@@ -458,36 +456,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
    * ```
    */
   async installPolicy(type: string, options: FlowPolicyOptions = {}): Promise<FlowPolicySnapshot> {
-    const args: CommandArgument[] = ["FLOW.POLICY.SET", type];
-    const expectedGeneration = Object.hasOwn(options, "expectedGeneration")
-      ? options.expectedGeneration
-      : undefined;
-    const replace = Object.hasOwn(options, "replace") ? options.replace : undefined;
-    if (expectedGeneration != null) assertFlowPolicyGeneration(expectedGeneration);
-    if (replace != null && typeof replace !== "boolean") {
-      throw new TypeError("replace must be a boolean");
-    }
-    append(args, "EXPECTED_GENERATION", expectedGeneration);
-    appendBool(args, "REPLACE", replace);
-    if (options.indexedAttributes != null) {
-      args.push("INDEXED_ATTRIBUTES", JSON.stringify(options.indexedAttributes));
-    }
-    append(args, "INDEXED_STATE_META", options.indexedStateMeta);
-    append(args, "MAX_ACTIVE_MS", options.maxActiveMs);
-    if (options.maxReleases != null) assertMaxReleases(options.maxReleases);
-    append(args, "MAX_RELEASES", options.maxReleases);
-    if (options.state == null) append(args, "RETENTION_TTL_MS", options.retentionTtlMs);
-    append(args, "STATE", options.state);
-    appendPolicyMode(args, options.state, options.mode);
-    if (options.retry != null) {
-      appendRetryPolicy(args, options.retry);
-    }
-    if (options.state != null) append(args, "RETENTION_TTL_MS", options.retentionTtlMs);
-    for (const [state, policy] of Object.entries(options.states ?? {})) {
-      args.push("STATE", state);
-      appendFlowStatePolicy(args, policy);
-    }
-    return flowPolicySnapshotFromResp(await this.commandArgs(args));
+    return flowPolicySnapshotFromResp(await this.commandArgs(installPolicyArgs(type, options)));
   }
 
   /**
@@ -659,4 +628,21 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
       }
     }
   }
+}
+
+/** The states a parent goes to after its children. */
+function spawnTargets(options: {
+  readonly failure?: string;
+  readonly success?: string;
+  readonly wait?: string;
+  readonly waitState?: string;
+}): { readonly failure: string; readonly success: string } {
+  const { failure, success, wait = "all", waitState } = options;
+  if (success == null) throw new TypeError("spawnChildren needs success: the state the parent goes to");
+  if (wait === "none") return { failure: failure ?? success, success };
+  if (failure == null) throw new TypeError("spawnChildren needs failure: the state for when the children fail");
+  if (waitState == null) {
+    throw new TypeError(`spawnChildren with wait "${wait}" needs waitState: the state the parent waits in`);
+  }
+  return { failure, success };
 }

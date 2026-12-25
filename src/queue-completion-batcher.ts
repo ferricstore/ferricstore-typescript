@@ -1,5 +1,7 @@
-import { completeJobsResultError, type ClaimDueOptions } from "./client.js";
+import type { ClaimDueOptions } from "./client.js";
+import { completeJobsResults } from "./client-response-helpers.js";
 import type { Queue, QueueJob } from "./queue.js";
+import { stopQueueBatchGuards } from "./queue-worker-utilities.js";
 import type { WorkerConfig } from "./types.js";
 import {
   snapshotPreferredPartitions,
@@ -14,10 +16,10 @@ import {
   workerLeaseMs,
   workerSignalAborted
 } from "./worker-internal.js";
+import { Settlement, isLostFlow, limitIsFull, lostTheServer } from "./worker-recovery.js";
 
 interface ContinuousQueueCompletion {
   guard: LeaseRenewalGuard;
-  job: QueueJob;
   reject: (error: unknown) => void;
   resolve: (result?: ContinuousWorkerHandleResult<QueueJob>) => void;
 }
@@ -81,12 +83,11 @@ export class QueueCompletionBatcher {
   }
 
   async complete(
-    job: QueueJob,
     guard: LeaseRenewalGuard
   ): Promise<void | ContinuousWorkerHandleResult<QueueJob>> {
     if (this.closed) throw new Error("Queue completion batcher is closed");
     const completion = new Promise<void | ContinuousWorkerHandleResult<QueueJob>>((resolve, reject) => {
-      this.pending.push({ guard, job, reject, resolve });
+      this.pending.push({ guard, reject, resolve });
     });
     this.pump(false);
     this.schedulePartialFlush();
@@ -99,6 +100,8 @@ export class QueueCompletionBatcher {
 
   async flush(throwOnError = false): Promise<void> {
     this.disableRefill();
+    // The worker has gone on after that.
+    if (this.firstError != null && lostTheServer(this.firstError.error)) this.firstError = undefined;
     while (this.pending.length > 0 || this.inFlight.size > 0) {
       if (this.scheduled != null) {
         clearImmediate(this.scheduled);
@@ -145,97 +148,96 @@ export class QueueCompletionBatcher {
     }
   }
 
-  private async flushBatch(entries: ContinuousQueueCompletion[]): Promise<void> {
-    const stopped = await Promise.allSettled(entries.map(async (entry) => await entry.guard.stop()));
-    const ready: ContinuousQueueCompletion[] = [];
-    for (let index = 0; index < entries.length; index += 1) {
-      const entry = entries[index];
-      const result = stopped[index];
-      if (entry == null || result == null) continue;
-      if (result.status === "rejected") {
-        this.recordError(result.reason);
-        entry.reject(result.reason);
-      } else ready.push(entry);
-    }
-    if (ready.length === 0) return;
-
-    let claimed: QueueJob[] = [];
-    let operationError: unknown;
-    let hasOperationError = false;
-    let replacementClaim: ClaimDueOptions | undefined;
-    let preferenceError: unknown;
-    let hasPreferenceError = false;
-    if (this.refillEnabled && !this.closed && !workerSignalAborted(this.options.signal)) {
-      try {
-        replacementClaim = queueClaimOptions(this.queue, this.options, {
-          limit: ready.length,
-          useBlocking: false
-        });
-        if (replacementClaim.preferPartitions != null) {
-          replacementClaim = {
-            ...replacementClaim,
-            preferPartitions: snapshotPreferredPartitions(replacementClaim.preferPartitions)
-          };
-        }
-        validatePreferWindow(replacementClaim.preferPartitions, replacementClaim.preferWindowMs);
-      } catch (error) {
-        this.disableRefill();
-        preferenceError = error;
-        hasPreferenceError = true;
-      }
-    }
-
+  private async flushBatch(entries: readonly ContinuousQueueCompletion[]): Promise<void> {
+    const jobs = await stopQueueBatchGuards(entries.map((entry) => entry.guard));
+    const refill = this.replacementClaim(jobs.length);
+    let answer: BatchAnswer;
     try {
-      if (replacementClaim != null) {
-        const result = await this.queue.client.completeJobsAndClaimJobs(
-          ready.map((entry) => entry.job),
-          this.queue.type,
-          replacementClaim,
-          { independent: this.options.completeIndependent ?? true }
-        );
-        claimed = result.claimed;
-        const error = result.completionError ?? result.claimError;
-        if (error != null) {
-          operationError = error;
-          hasOperationError = true;
-        }
-      } else {
-        const response = await this.queue.client.completeJobs(ready.map((entry) => entry.job), {
-          independent: this.options.completeIndependent ?? true,
-          returnOkOnSuccess: true
-        });
-        const error = completeJobsResultError(response, ready.length);
-        if (error != null) {
-          operationError = error;
-          hasOperationError = true;
-        }
-      }
+      answer = refill.claim == null
+        ? { claimed: [], results: await this.completed(jobs) }
+        : await this.completedAndClaimed(jobs, refill.claim);
     } catch (error) {
-      this.disableRefill();
+      if (!lostTheServer(error)) this.disableRefill();
       this.recordError(error);
-      for (const entry of ready) entry.reject(error);
+      for (const entry of entries) entry.reject(error);
       return;
     }
 
-    if (!hasOperationError && hasPreferenceError) {
-      operationError = preferenceError;
-      hasOperationError = true;
+    const settlement = new Settlement().count(answer.results).warn(this.options);
+    const trouble = settlement.refusal ?? answer.claimFailure ?? refill.failure;
+    if (trouble != null) {
+      if (!lostTheServer(trouble.error)) this.disableRefill();
+      this.recordError(trouble.error);
     }
-    if (hasOperationError) {
+    entries.forEach((entry, index) => {
+      if (index > 0) entry.resolve();
+      else entry.resolve({
+        ...(answer.claimed.length === 0 ? {} : { items: answer.claimed }),
+        ...(trouble == null ? {} : { error: trouble.error })
+      });
+    });
+  }
+
+  /** What became of each job. Another worker may have some of them. */
+  private async completed(jobs: QueueJob[]): Promise<readonly unknown[]> {
+    try {
+      return completeJobsResults(await this.queue.client.completeJobs(jobs, {
+        independent: this.options.completeIndependent ?? true,
+        returnOkOnSuccess: true
+      }), jobs.length);
+    } catch (error) {
+      if (!isLostFlow(error)) throw error;
+      return jobs.map(() => error);
+    }
+  }
+
+  private async completedAndClaimed(jobs: QueueJob[], claim: ClaimDueOptions): Promise<BatchAnswer> {
+    const { claimed, claimError, completion, completionError } = await this.queue.client.completeJobsAndClaimJobs(
+      jobs,
+      this.queue.type,
+      claim,
+      { independent: this.options.completeIndependent ?? true }
+    );
+    return {
+      claimed,
+      // The next claim of the worker asks for as many as may run.
+      ...(claimError == null || limitIsFull(claimError) ? {} : { claimFailure: { error: claimError } }),
+      results: completionResults(completion, completionError, jobs.length)
+    };
+  }
+
+  /** The claim that goes with a completion, or nothing when the worker takes no more this way. */
+  private replacementClaim(limit: number): {
+    readonly claim?: ClaimDueOptions;
+    readonly failure?: { readonly error: unknown };
+  } {
+    if (!this.refillEnabled || this.closed || workerSignalAborted(this.options.signal)) return {};
+    try {
+      const claim = queueClaimOptions(this.queue, this.options, { limit, useBlocking: false });
+      const preferPartitions = claim.preferPartitions == null
+        ? undefined
+        : snapshotPreferredPartitions(claim.preferPartitions);
+      validatePreferWindow(preferPartitions, claim.preferWindowMs);
+      return { claim: preferPartitions == null ? claim : { ...claim, preferPartitions } };
+    } catch (error) {
       this.disableRefill();
-      this.recordError(operationError);
+      return { failure: { error } };
     }
-    for (let index = 0; index < ready.length; index += 1) {
-      const entry = ready[index];
-      if (entry == null) continue;
-      if (index === 0 && (claimed.length > 0 || hasOperationError)) {
-        entry.resolve({
-          ...(claimed.length === 0 ? {} : { items: claimed }),
-          ...(hasOperationError ? { error: operationError } : {})
-        });
-      } else if (hasOperationError) entry.resolve({ error: operationError });
-      else entry.resolve();
-    }
+  }
+}
+
+interface BatchAnswer {
+  readonly claimFailure?: { readonly error: unknown };
+  readonly claimed: readonly QueueJob[];
+  readonly results: readonly unknown[];
+}
+
+function completionResults(completion: unknown, error: Error | undefined, count: number): readonly unknown[] {
+  if (error == null) return Array.from({ length: count }, () => true);
+  try {
+    return completeJobsResults(completion, count);
+  } catch {
+    return isLostFlow(error) ? Array.from({ length: count }, () => error) : [error];
   }
 }
 

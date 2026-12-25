@@ -110,10 +110,13 @@ is what happens when the first one had arrived:
 
 ## Leases
 
-A lease must be longer than the longest time your program can be silent. Workers renew it at
-half its length while your function runs, so 30 seconds are enough for most work of any
+A lease must be longer than the longest time your program can be silent. Workers renew it each
+third of its length while your function runs, so 30 seconds are enough for most work of any
 length. Give more time when your function keeps the processor busy for many seconds, because
 then the renewal cannot run either: `leaseMs: 120_000`, or move the work to a worker thread.
+
+A renewal that fails, because a node restarts for example, is repeated. When another worker has the
+Flow, your function goes on, but its result does not count: the worker tells it as a warning.
 
 ## What to watch
 
@@ -130,7 +133,8 @@ console.log(count, abandoned.length);
 | --- | --- |
 | `queued`, over time | It grows when there are too few workers |
 | `failed` | Work that needs a person. [Look at failures](retries.md#look-at-failures) |
-| Errors that end `run()` | The worker has stopped: restart it |
+| Errors that end `run()` | The worker has stopped: [see why](retries.md#errors-of-the-worker-itself) |
+| Warnings of a worker (`onWarning`), `lost` in the result of `runOnce()` | Now and then is normal. Often: longer leases |
 | `released` and `timedOut` after a drain | `timedOut` often: give more time, or cut the work into smaller steps |
 | `StaleLeaseError` in your logs | Now and then is normal. Often: longer leases |
 

@@ -3,7 +3,6 @@ import {
   append,
   appendBool,
   appendValueReturn,
-  nowMs,
   okResponse,
   type CommandArgument
 } from "./internal.js";
@@ -256,10 +255,9 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
       "LEASE_MS",
       captured.leaseMs ?? 30_000,
       "LIMIT",
-      captured.limit ?? 1,
-      "NOW",
-      captured.nowMs ?? nowMs()
+      captured.limit ?? 1
     ];
+    append(args, "NOW", captured.nowMs);
     this.appendPartitionOptions(args, captured);
     append(args, "PRIORITY", captured.priority);
     if (jobOnly) {
@@ -355,10 +353,9 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
       "FENCING",
       options.fencingToken,
       "LEASE_MS",
-      options.leaseMs,
-      "NOW",
-      options.nowMs ?? nowMs()
+      options.leaseMs
     ];
+    append(args, "NOW", options.nowMs);
     append(args, "PARTITION", partitionKey);
     const wantsOkResponse = options.returnOkOnSuccess === true;
     const ownsOkResponseProbe = wantsOkResponse && this.extendLeaseOkResponseSupport == null;

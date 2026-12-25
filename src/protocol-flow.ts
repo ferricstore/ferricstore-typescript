@@ -43,7 +43,7 @@ import {
 } from "./flow-block-validation.js";
 
 export function flowCreatePayload(args: readonly CommandArgument[]): wire.ProtocolCommand | undefined {
-  if (args.length < 7) return undefined;
+  if (args.length < 5) return undefined;
   const id = args[0];
   const options = parseFlowOptions(args, 1, args.length, {
     allowed: new Set([
@@ -66,7 +66,7 @@ export function flowCreatePayload(args: readonly CommandArgument[]): wire.Protoc
       "VALUE_REF"
     ]),
     payloadValue: true,
-    required: new Set(["TYPE", "STATE", "NOW"])
+    required: new Set(["TYPE", "STATE"])
   });
   if (options == null) return undefined;
   return { opcode: wire.OPCODES.flowCreate, payload: { id, ...options } };
@@ -227,7 +227,7 @@ export function flowClaimDuePayload(
     : undefined;
   const compactClaimMode = core.compactClaimResponseMode(options.return);
   const serverBlockMs = typeof options.block_ms === "number" && options.block_ms >= 0
-    ? options.block_ms
+    ? core.flowBlockMs(options.block_ms)
     : undefined;
   const metadata = {
     ...(compactClaimMode == null ? {} : { compactClaimMode }),
@@ -267,7 +267,7 @@ export function flowTransitionPayload(args: readonly CommandArgument[]): wire.Pr
       "ATTRIBUTE_MERGE", "ATTRIBUTE_DELETE"
     ]),
     payloadValue: true,
-    required: new Set(["LEASE_TOKEN", "FENCING", "NOW"])
+    required: new Set(["LEASE_TOKEN", "FENCING"])
   });
   if (options == null) return undefined;
   return {
@@ -285,7 +285,7 @@ export function flowLeaseMutationPayload(
   const options = parseFlowOptions(args, 2, args.length, {
     allowed,
     payloadValue: true,
-    required: new Set(["FENCING", "NOW"])
+    required: new Set(["FENCING"])
   });
   if (options == null) return undefined;
   return { opcode, payload: { id: args[0], lease_token: args[1], ...options } };

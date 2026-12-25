@@ -54,7 +54,7 @@ function serverBlockMetadata(args: readonly CommandArgument[]): { readonly serve
   } else if (command === "WAITAOF" && args.length === 4) {
     serverBlockMs = blockDurationMs(args[3], 1);
   } else if (command === "FLOW.CLAIM_DUE" || command === "FLOW.SCHEDULE.FIRE_DUE") {
-    serverBlockMs = optionBlockDurationMs(args, ["BLOCK", "BLOCK_MS"]);
+    serverBlockMs = flowBlockMs(optionBlockDurationMs(args, ["BLOCK", "BLOCK_MS"]));
   } else if (command === "FETCH_OR_COMPUTE" && args.length >= 3) {
     // A remote-owner wait cannot outlive the compute lease.
     serverBlockMs = blockDurationMs(args[2], 1);
@@ -76,6 +76,11 @@ export function isConnectionBlockingCommand(args: readonly CommandArgument[]): b
   return command != null
     && connectionBlockingCommands.has(command)
     && commandHasServerBlock(normalized);
+}
+
+/** The wait of a Flow command: 0 means no wait there, where a list command waits without end. */
+export function flowBlockMs(blockMs: number | undefined): number | undefined {
+  return blockMs === 0 ? undefined : blockMs;
 }
 
 function optionBlockDurationMs(

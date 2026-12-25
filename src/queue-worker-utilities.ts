@@ -1,74 +1,19 @@
-import { FerricStoreError } from "./errors.js";
-import { completeJobsResultError } from "./client.js";
 import { complete, isOutcome, type CompleteOutcome, type Outcome } from "./outcomes.js";
 import type { QueueOutcome } from "./queue-worker-outcomes.js";
 import { normalizeExceptionPolicy, type WorkerConfig } from "./types.js";
-import { unwrapPipelineResponse } from "./protocol.js";
-import { LeaseRenewalGuard } from "./worker-internal.js";
+import type { LeaseRenewalGuard } from "./worker-internal.js";
 import { snapshotWorkerConfig } from "./worker-config.js";
 import type { QueueJob } from "./queue.js";
 
-export async function stopQueueBatchGuards(
-  jobs: readonly QueueJob[],
-  guards: readonly LeaseRenewalGuard[]
-): Promise<{ readonly error?: Error; readonly jobs: QueueJob[] }> {
-  const stopped = await Promise.allSettled(guards.map(async (guard) => await guard.stop()));
-  const ready: QueueJob[] = [];
-  let firstFailure: { readonly error: Error } | undefined;
-  for (let index = 0; index < stopped.length; index += 1) {
-    const result = stopped[index];
-    const job = jobs[index];
-    if (result == null || job == null) continue;
-    if (result.status === "rejected") {
-      firstFailure ??= {
-        error: result.reason instanceof Error
-          ? result.reason
-          : new Error("Queue lease guard failed", { cause: result.reason })
-      };
-    } else {
-      ready.push(job);
-    }
-  }
-  return firstFailure == null ? { jobs: ready } : { error: firstFailure.error, jobs: ready };
+/** Stop the renewal of jobs that are done, and answer them with the tokens they have now. */
+export async function stopQueueBatchGuards(guards: readonly LeaseRenewalGuard[]): Promise<QueueJob[]> {
+  await Promise.all(guards.map(async (guard) => await guard.stop()));
+  return guards.map((guard) => guard.job);
 }
 
 export function commonQueuePartition(jobs: readonly QueueJob[]): string | undefined {
   const first = jobs[0]?.partitionKey;
   return first != null && jobs.every((job) => job.partitionKey === first) ? first : undefined;
-}
-
-export function assertQueueManyMutationSuccess(response: unknown, expectedCount: number, command: string): void {
-  if (response instanceof Error) throw response;
-  if (queueOkLike(response)) return;
-  let results: unknown[];
-  try {
-    results = unwrapPipelineResponse(response, { throwOnItemError: false }, expectedCount);
-  } catch (error) {
-    throw new FerricStoreError(`${command} returned an unexpected response`, {
-      cause: error,
-      raw: response
-    });
-  }
-  for (const result of results) {
-    if (result instanceof Error) throw result;
-    if (!queueOkLike(result)) {
-      throw new FerricStoreError(`${command} returned an unexpected per-item result`, {
-        raw: result
-      });
-    }
-  }
-}
-
-function queueOkLike(value: unknown): boolean {
-  if (value === true || value === 1) return true;
-  if (typeof value === "string") return value.toUpperCase() === "OK";
-  return (Buffer.isBuffer(value) || value instanceof Uint8Array) &&
-    Buffer.from(value).toString("utf8").toUpperCase() === "OK";
-}
-
-export function assertQueueCompletionSuccess(response: unknown, expectedCount: number): void {
-  const error = completeJobsResultError(response, expectedCount);
-  if (error != null) throw error;
 }
 
 /** What a queue handler answered, or nothing for a plain completion, which batches with others. */

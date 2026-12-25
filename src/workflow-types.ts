@@ -1,19 +1,11 @@
 import type { FlowStateMode } from "./client.js";
 import type { Outcome } from "./outcomes.js";
 import type {
-  ClaimedItem,
   ExceptionPolicy,
-  FlowRecord,
   RetryPolicy,
   ValueConfig
 } from "./types.js";
 import type { WorkflowContext } from "./workflow-context.js";
-
-export interface ContinuousWorkflowJob {
-  job: FlowRecord | ClaimedItem;
-  leaseMs: number;
-  registration: StateRegistration;
-}
 
 /**
  * Your function for one state of a workflow.
@@ -118,10 +110,15 @@ export interface WorkflowWorkerResult {
   claimed: number;
   /** How many were moved on or finished. Those put back for a worker of another state do not count. */
   applied: number;
-  /** How many claims were sent. There is one for each state. */
+  /** How many claims were sent. There is one for each state, or one for all with `blockMs`. */
   claimCalls: number;
   /** How many of them brought nothing. */
   emptyClaims: number;
+  /**
+   * How many another worker had taken over when this one was done with them. Their work is done
+   * twice.
+   */
+  lost: number;
 }
 
 /**

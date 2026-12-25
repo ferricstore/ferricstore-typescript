@@ -6,7 +6,8 @@ import {
 import { setLongTimeout, sleep, type LongTimer } from "./internal.js";
 import { snapshotWorkerConfig } from "./worker-config.js";
 import { MAX_FLOW_BLOCK_MS, validateFlowBlockMs } from "./flow-block-validation.js";
-export { LeaseRenewalError, LeaseRenewalGuard } from "./worker-lease-guard.js";
+import type { ServerPauses } from "./worker-recovery.js";
+export { LeaseRenewalGuard } from "./worker-lease-guard.js";
 
 const DEFAULT_FLOW_MANY_BATCH_LIMIT = 1_000;
 
@@ -102,8 +103,9 @@ export function workerClaimBlockMs(options: WorkerConfig, useBlocking: boolean):
   }
   validateFlowBlockMs(options.blockMs);
   const blockMs = options.blockMs;
-  if (options.signal == null) return blockMs;
+  if (options.signal == null && blockMs !== 0) return blockMs;
   const abortPollMs = Math.min(positiveInteger(options.abortPollMs, 1_000), MAX_FLOW_BLOCK_MS);
+  // To the server 0 means no wait, to a worker it means to wait without end, one slice after the other.
   return blockMs === 0 ? abortPollMs : Math.min(blockMs, abortPollMs);
 }
 
@@ -162,7 +164,14 @@ export function nextWorkerIdleSleepMs(currentIdleSleepMs: number, maxIdleSleepMs
   return Math.min(maxIdleSleepMs, Math.max(1, currentIdleSleepMs * 2));
 }
 
+/** Whether an empty claim has waited at the server, so that the next one may follow at once. */
+export function waitedAtServer(startedAt: number, blockMs: number | undefined): boolean {
+  return blockMs != null && blockMs > 0 && performance.now() - startedAt >= blockMs * 0.9;
+}
+
 interface ContinuousWorkerPoolOptions<T> {
+  /** How long a claim waits at the server when nothing is due. */
+  blockMs?: number;
   claim: (limit: number, useBlocking: boolean) => Promise<readonly T[]>;
   concurrency: number;
   handle: (item: T) => Promise<void | ContinuousWorkerHandleResult<T>>;
@@ -170,6 +179,8 @@ interface ContinuousWorkerPoolOptions<T> {
   maxClaimSize: number;
   maxIdleSleepMs?: number;
   onFailure?: () => void;
+  /** How long to wait after trouble with the server. Without it any trouble ends the pool. */
+  pauses?: ServerPauses;
   refillPartialClaims?: boolean;
   refillDelayMs?: number;
   signal?: AbortSignal;
@@ -197,6 +208,7 @@ export async function runContinuousWorkerPool<T>(options: ContinuousWorkerPoolOp
   let failure: { error: unknown } | undefined;
   let currentIdleSleepMs = initialIdleSleepMs;
   let coalesceBeforeClaim = false;
+  let pausedUntil = 0;
 
   const recordFailure = (error: unknown): void => {
     if (failure == null) {
@@ -209,6 +221,15 @@ export async function runContinuousWorkerPool<T>(options: ContinuousWorkerPoolOp
     }
     notifier.notify();
   };
+  const recordTrouble = (error: unknown): void => {
+    const pauseMs = options.pauses?.after(error);
+    if (pauseMs == null) {
+      recordFailure(error);
+      return;
+    }
+    pausedUntil = Math.max(pausedUntil, performance.now() + pauseMs);
+    notifier.notify();
+  };
   const start = (item: T): void => {
     const task = Promise.resolve()
       .then(async () => {
@@ -216,11 +237,11 @@ export async function runContinuousWorkerPool<T>(options: ContinuousWorkerPoolOp
         if (result != null) {
           enqueue(result.items ?? []);
           if (Object.hasOwn(result, "error")) {
-            recordFailure(result.error);
+            recordTrouble(result.error);
           }
         }
       })
-      .catch(recordFailure)
+      .catch(recordTrouble)
       .finally(() => {
         active.delete(task);
         notifier.notify();
@@ -252,6 +273,11 @@ export async function runContinuousWorkerPool<T>(options: ContinuousWorkerPoolOp
         coalesceBeforeClaim = true;
         continue;
       }
+      const pauseMs = pausedUntil - performance.now();
+      if (pauseMs > 0) {
+        await notifier.wait(Math.ceil(pauseMs));
+        continue;
+      }
 
       if (coalesceBeforeClaim && active.size > 0) {
         await waitForRefillWindow(refillDelayMs, options.signal);
@@ -262,12 +288,15 @@ export async function runContinuousWorkerPool<T>(options: ContinuousWorkerPoolOp
       }
 
       const limit = Math.min(maxClaimSize, concurrency - active.size);
+      const useBlocking = active.size === 0;
+      const claimedAt = performance.now();
       let items: readonly T[];
       try {
-        items = await options.claim(limit, active.size === 0);
+        items = await options.claim(limit, useBlocking);
+        options.pauses?.reached();
       } catch (error) {
-        recordFailure(error);
-        break;
+        recordTrouble(error);
+        continue;
       }
 
       // A server may over-return. Retain every leased job, but never exceed handler concurrency.
@@ -283,6 +312,10 @@ export async function runContinuousWorkerPool<T>(options: ContinuousWorkerPoolOp
         items.length >= limit ||
         (items.length > 0 && options.refillPartialClaims === true)
       ) {
+        continue;
+      }
+      if (items.length === 0 && useBlocking && waitedAtServer(claimedAt, options.blockMs)) {
+        currentIdleSleepMs = initialIdleSleepMs;
         continue;
       }
 

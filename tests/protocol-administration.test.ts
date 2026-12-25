@@ -145,6 +145,12 @@ describe("native administration protocol codec", () => {
       }
     });
     expect(buildProtocolCommand([
+      "FLOW.SCHEDULE.FIRE", "schedule-1", "FIRE_AT_MS", 900, "NOW", 1_000
+    ])).toMatchObject({
+      opcode: COMMAND_OPCODES["FLOW.SCHEDULE.FIRE"],
+      payload: { fire_at_ms: 900, id: "schedule-1", now_ms: 1_000 }
+    });
+    expect(buildProtocolCommand([
       "FLOW.SCHEDULE.FIRE_DUE", "WORKER", "scheduler-1", "BLOCK", 50, "LIMIT", 10
     ])).toMatchObject({
       opcode: COMMAND_OPCODES["FLOW.SCHEDULE.FIRE_DUE"],

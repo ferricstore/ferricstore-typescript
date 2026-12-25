@@ -12,14 +12,16 @@ import {
 
 describe("worker lease admission", () => {
   it.each(["runOnce", "continuous"] as const)(
-    "does not admit a queued Queue job after lease renewal fails (%s)",
+    "does not admit a queued Queue job that another worker took over (%s)",
     async (mode) => {
       const firstStarted = deferred();
       const releaseFirst = deferred();
-      const queuedRenewalFailed = deferred();
+      const queuedLeaseRefused = deferred();
       const jobs = [queueFlow("email-1", 1), queueFlow("email-2", 2)];
       const terminalIds: unknown[] = [];
       let claimed = false;
+      let refusals = 0;
+      const stop = new AbortController();
       let secondHandled = false;
       const executor: CommandExecutor = {
         async executeCommand(...args: CommandArgument[]): Promise<unknown> {
@@ -30,8 +32,9 @@ describe("worker lease admission", () => {
           }
           if (args[0] === "FLOW.EXTEND_LEASE") {
             if (args[1] === "email-2") {
-              queuedRenewalFailed.resolve();
-              throw new Error("queued renewal rejected");
+              refusals += 1;
+              if (refusals === 2) queuedLeaseRefused.resolve();
+              throw new Error("ERR stale flow lease");
             }
             return Buffer.from("OK");
           }
@@ -47,24 +50,24 @@ describe("worker lease admission", () => {
         concurrency: 1,
         leaseMs: 100,
         leaseRenewIntervalMs: 1,
+        onWarning: () => undefined,
         refillStrategy: mode === "continuous" ? "continuous" : "wave",
+        signal: stop.signal,
         worker: "worker-1"
       });
       const running = (mode === "continuous"
         ? worker.run(handler)
         : worker.runOnce(handler)
-      ).then(
-        () => undefined,
-        (error: unknown) => error
       );
 
       await firstStarted.promise;
-      await queuedRenewalFailed.promise;
+      await queuedLeaseRefused.promise;
       await nextTurn();
+      stop.abort();
       releaseFirst.resolve();
 
-      const error = await running;
-      expect(error).toMatchObject({ message: "FerricStore lease renewal failed" });
+      const result = await running;
+      if (mode === "runOnce") expect(result).toMatchObject({ claimed: 2, lost: 1, retried: 1 });
       expect(secondHandled).toBe(false);
       expect(terminalIds).not.toContain("email-2");
 
@@ -80,13 +83,14 @@ describe("worker lease admission", () => {
     }
   );
 
-  it("does not admit a queued Workflow job after lease renewal fails", async () => {
+  it("does not admit a queued Workflow job that another worker took over", async () => {
     const firstStarted = deferred();
     const releaseFirst = deferred();
-    const queuedRenewalFailed = deferred();
+    const queuedLeaseRefused = deferred();
     const jobs = [workflowFlow("order-1", 1), workflowFlow("order-2", 2)];
     const terminalIds: unknown[] = [];
     let claimed = false;
+    let refusals = 0;
     let secondHandled = false;
     const executor: CommandExecutor = {
       async executeCommand(...args: CommandArgument[]): Promise<unknown> {
@@ -97,8 +101,9 @@ describe("worker lease admission", () => {
         }
         if (args[0] === "FLOW.EXTEND_LEASE") {
           if (args[1] === "order-2") {
-            queuedRenewalFailed.resolve();
-            throw new Error("queued renewal rejected");
+            refusals += 1;
+            if (refusals === 2) queuedLeaseRefused.resolve();
+            throw new Error("ERR stale flow lease");
           }
           return Buffer.from("OK");
         }
@@ -123,20 +128,17 @@ describe("worker lease admission", () => {
       concurrency: 1,
       leaseMs: 100,
       leaseRenewIntervalMs: 1,
+      onWarning: () => undefined,
       states: ["charged"],
       worker: "worker-1"
-    }).runOnce().then(
-      () => undefined,
-      (error: unknown) => error
-    );
+    }).runOnce();
 
     await firstStarted.promise;
-    await queuedRenewalFailed.promise;
+    await queuedLeaseRefused.promise;
     await nextTurn();
     releaseFirst.resolve();
 
-    const error = await running;
-    expect(error).toMatchObject({ message: "FerricStore lease renewal failed" });
+    await expect(running).resolves.toMatchObject({ applied: 1, claimed: 2, lost: 1 });
     expect(secondHandled).toBe(false);
     expect(terminalIds).not.toContain("order-2");
   });

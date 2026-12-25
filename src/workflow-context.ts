@@ -4,7 +4,7 @@ import {
   type FerricStoreClient,
   type StepOptions
 } from "./client.js";
-import { advanceClaim, durableMutationMayHaveCommitted, runDurableStep } from "./client-durable-step.js";
+import { advanceClaim, answerWasLost, durableMutationMayHaveCommitted, runDurableStep } from "./client-durable-step.js";
 import { setOwnValue } from "./internal.js";
 import {
   alreadyApplied,
@@ -53,6 +53,7 @@ export class WorkflowContext {
    */
   readonly flow: WorkflowFlowCommands;
   private appliedMutation = false;
+  private ended = false;
   private currentStateName: string;
   private leaseJob: ClaimedItem;
   private mutationFailure?: unknown;
@@ -310,6 +311,66 @@ export class WorkflowContext {
   /**
    * @internal
    *
+   * Whether the handler has ended this run by itself, with `ctx.flow`. Nothing is left to settle.
+   */
+  get hasEnded(): boolean {
+    return this.ended;
+  }
+
+  /**
+   * @internal
+   *
+   * Sends a change after which this run no longer holds the Flow.
+   *
+   * @param change - Sends it.
+   * @returns What the server answered.
+   */
+  async endRun<T>(change: () => Promise<T>): Promise<T> {
+    await this.beforeCommit();
+    try {
+      const response = await change();
+      this.ended = true;
+      this.mutationPhase = "idle";
+      return response;
+    } catch (error) {
+      // A plain refusal is an answer: the Flow is as it was.
+      this.commitFailed(error, answerWasLost(error));
+      throw error;
+    }
+  }
+
+  /**
+   * @internal
+   *
+   * Sends a change that gives this run new tokens, and goes on with those.
+   *
+   * @param toState - The state the Flow goes to.
+   * @param change - Sends it.
+   * @returns What the server answered.
+   */
+  async renewClaim<T extends FlowRecord | ClaimedItem>(toState: string, change: () => Promise<T>): Promise<T> {
+    await this.beforeCommit();
+    try {
+      const response = await change();
+      this.committed({
+        fencingToken: response.fencingToken,
+        id: response.id,
+        leaseToken: Buffer.from(response.leaseToken),
+        partitionKey: this.leaseJob.partitionKey,
+        runState: response.runState ?? toState,
+        state: response.state,
+        type: this.leaseJob.type
+      });
+      return response;
+    } catch (error) {
+      this.commitFailed(error);
+      throw error;
+    }
+  }
+
+  /**
+   * @internal
+   *
    * Checks that a returned outcome belongs to this run.
    *
    * @param outcome - What the handler returned.
@@ -479,11 +540,11 @@ export class WorkflowContext {
     this.mutationPhase = "committing";
   }
 
-  private commitFailed(error: unknown): void {
-    if (!durableMutationMayHaveCommitted(error)) {
+  private commitFailed(error: unknown, mayHaveCommitted = durableMutationMayHaveCommitted(error)): void {
+    if (!mayHaveCommitted) {
       this.mutationFailure = undefined;
       this.mutationPhase = "idle";
-      this.mutationCoordinator?.resume(this.leaseJob);
+      if (!this.ended) this.mutationCoordinator?.resume(this.leaseJob);
       return;
     }
     this.mutationFailure = error;

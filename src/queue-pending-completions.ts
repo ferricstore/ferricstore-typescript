@@ -1,14 +1,18 @@
 import type { Queue } from "./queue.js";
 import { QueueCompletionError } from "./queue-completion-error.js";
-import { assertQueueCompletionSuccess } from "./queue-worker-utilities.js";
+import { completeQueueJobs } from "./queue-batch-settlement.js";
 import type { ClaimedItem, WorkerConfig } from "./types.js";
+import type { Settlement } from "./worker-recovery.js";
 
 interface PendingCompletion {
-  done: boolean;
-  error?: unknown;
-  failed: boolean;
-  promise: Promise<number>;
-  value: number;
+  promise: Promise<void>;
+  settlement?: Settlement;
+}
+
+/** What became of finished jobs. */
+export interface StoredCompletions {
+  readonly completed: number;
+  readonly lost: number;
 }
 
 export class QueuePendingCompletions {
@@ -25,47 +29,22 @@ export class QueuePendingCompletions {
   }
 
   enqueue(jobs: ClaimedItem[]): void {
-    const pending: PendingCompletion = {
-      done: false,
-      failed: false,
-      promise: Promise.resolve(0),
-      value: 0
-    };
-    pending.promise = this.queue.client.completeJobs(jobs, {
-      independent: this.options.completeIndependent ?? true,
-      returnOkOnSuccess: true
-    }).then(
-      (response) => {
-        try {
-          assertQueueCompletionSuccess(response, jobs.length);
-          pending.done = true;
-          pending.value = jobs.length;
-          return jobs.length;
-        } catch (error) {
-          pending.done = true;
-          pending.error = error;
-          pending.failed = true;
-          return 0;
-        }
-      },
-      (error: unknown) => {
-        pending.done = true;
-        pending.error = error;
-        pending.failed = true;
-        return 0;
-      }
-    ).finally(() => this.notifySettled());
+    const pending: PendingCompletion = { promise: Promise.resolve() };
+    pending.promise = completeQueueJobs(this.queue, this.options, jobs).then((settlement) => {
+      pending.settlement = settlement;
+      this.notifySettled();
+    });
     this.pending.push(pending);
   }
 
-  async drain(block: boolean): Promise<number> {
+  async drain(block: boolean): Promise<StoredCompletions> {
     if (block && this.pending.length > 0) {
       await Promise.all(this.pending.map((pending) => pending.promise));
     }
     return this.collectSettled();
   }
 
-  async drainOne(): Promise<number> {
+  async drainOne(): Promise<StoredCompletions> {
     const initialSize = this.pending.length;
     const completed = this.collectSettled();
     if (this.pending.length < initialSize || this.pending.length === 0) return completed;
@@ -73,22 +52,26 @@ export class QueuePendingCompletions {
     return this.collectSettled();
   }
 
-  private collectSettled(): number {
+  private collectSettled(): StoredCompletions {
     let completed = 0;
-    let firstFailure: { readonly error: unknown } | undefined;
+    let lost = 0;
+    let refusal: { readonly error: unknown } | undefined;
     let remaining = 0;
     for (const pending of this.pending) {
-      if (!pending.done) {
+      const { settlement } = pending;
+      if (settlement == null) {
         this.pending[remaining] = pending;
         remaining += 1;
         continue;
       }
-      if (pending.failed) firstFailure ??= { error: pending.error };
-      else completed += pending.value;
+      settlement.warn(this.options);
+      completed += settlement.taken;
+      lost += settlement.lost;
+      refusal ??= settlement.refusal;
     }
     this.pending.length = remaining;
-    if (firstFailure != null) throw new QueueCompletionError(firstFailure.error, completed);
-    return completed;
+    if (refusal != null) throw new QueueCompletionError(refusal.error, completed);
+    return { completed, lost };
   }
 
   private notifySettled(): void {

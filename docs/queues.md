@@ -113,7 +113,7 @@ divided between them.
 
 By default a worker that found nothing asks again after 250 ms, then waits longer
 each time, up to 5 seconds. With `blockMs` the server holds the question and answers
-as soon as a job is due. Use it in services:
+as soon as a job is due, in all states of a workflow's worker. Use it in services:
 
 ```ts
 const worker = queue.worker({ concurrency: 20, blockMs: 5_000 });

@@ -403,6 +403,77 @@ export class LockHeldError extends FerricStoreError {
 }
 
 /**
+ * Which rule refused a call. In {@link GovernanceError.reason}.
+ *
+ * - `budget_exhausted`: the budget has not that much left. `error.retryAfterMs` says when it starts
+ *   anew.
+ * - `limit_exhausted`: no credits are left, or as many Flows run as the policy allows.
+ * - `effect_denied`: a policy does not allow this effect.
+ * - `approval_required`: somebody has to approve first.
+ * - `circuit_open`: the circuit is open.
+ * - `governance_unavailable`: the server could not look at the rules now.
+ *
+ * @example Wait only for what comes back by itself
+ * ```ts
+ * const worthWaiting = (reason: GovernanceReason | undefined) =>
+ *   reason === "budget_exhausted" || reason === "limit_exhausted";
+ * ```
+ */
+export type GovernanceReason =
+  | "approval_required"
+  | "budget_exhausted"
+  | "circuit_open"
+  | "effect_denied"
+  | "governance_unavailable"
+  | "limit_exhausted";
+
+const GOVERNANCE_REASONS: ReadonlyMap<string, GovernanceReason> = new Map([
+  ["GOVERNANCE_APPROVAL_REQUIRED", "approval_required"],
+  ["GOVERNANCE_BUDGET_EXHAUSTED", "budget_exhausted"],
+  ["GOVERNANCE_CIRCUIT_OPEN", "circuit_open"],
+  ["GOVERNANCE_EFFECT_DENIED", "effect_denied"],
+  ["GOVERNANCE_LIMIT_EXCEEDED", "limit_exhausted"],
+  ["GOVERNANCE_UNAVAILABLE", "governance_unavailable"]
+]);
+
+/**
+ * A rule of yours said no: a budget is used up, a limit is full, an effect is not allowed.
+ *
+ * Nothing was done. Ask again when there is room, or do something else.
+ *
+ * @example Wait until the budget starts anew
+ * ```ts
+ * try {
+ *   await client.budgetReserve("sms:acme", 60, { limit: 100, windowMs: 60_000 });
+ * } catch (error) {
+ *   if (!(error instanceof GovernanceError)) throw error;
+ *   console.log(error.reason, "again in", error.retryAfterMs, "ms");
+ * }
+ * ```
+ */
+export class GovernanceError extends FerricStoreError {
+  /** Always `governance_refused`. */
+  override readonly code = "governance_refused";
+  /** Which rule it was. `undefined` when the server did not say. */
+  readonly reason: GovernanceReason | undefined;
+
+  /**
+   * The SDK makes it.
+   *
+   * @param message - What went wrong.
+   * @param options - What the server sent, and what it says about another try.
+   */
+  constructor(message: string, options: ConstructorParameters<typeof FerricStoreError>[1] = {}) {
+    super(message, options);
+    this.reason = governanceReason(options.raw);
+  }
+}
+
+function governanceReason(raw: unknown): GovernanceReason | undefined {
+  return GOVERNANCE_REASONS.get(structuredStringField(raw, "code") ?? "");
+}
+
+/**
  * You tried to extend or give back a lock that you do not hold any more.
  *
  * Its time ran out during your work, and someone else may have taken it. Stop the work that the
@@ -569,6 +640,9 @@ export function classifyServerError(
       retryAfterMs: retry.retryAfterMs
     });
   }
+  if (governanceReason(raw) != null) {
+    return new GovernanceError(message, { cause, raw, ...definedRetryMetadata(retry) });
+  }
   if (code === "flow_already_exists" || (lower.includes("flow") && lower.includes("already exists"))) {
     return new FlowAlreadyExistsError(message, { cause, raw });
   }
@@ -602,7 +676,7 @@ export function classifyServerError(
   if (code === "lock_held" || lower.includes("lock is held") || lower.includes("held by another owner")) {
     return new LockHeldError(message, { cause, raw });
   }
-  if (code === "lock_not_owned" || lower.includes("not the lock owner") || lower.includes("caller is not the lock owner")) {
+  if (code === "lock_not_owned" || lower.includes("not the lock owner") || lower.includes("lock does not exist")) {
     return new LockNotOwnedError(message, { cause, raw });
   }
   if (code === "invalid_command" || lower.includes("wrong number of arguments") || lower.includes("syntax error")) {
@@ -673,7 +747,7 @@ function overloadMessage(message: string): boolean {
   return /\boverloaded\b/u.test(message) || /(?:^|\s)busy(?:\s|:|$)/u.test(message);
 }
 
-function structuredIntegerField(raw: unknown, name: string): number | undefined {
+export function structuredIntegerField(raw: unknown, name: string): number | undefined {
   const value = structuredField(raw, name);
   if (typeof value === "number") {
     return Number.isSafeInteger(value) && value >= 0 ? value : undefined;

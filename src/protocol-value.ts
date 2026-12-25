@@ -5,7 +5,7 @@ import {
   requestFrameTooLarge
 } from "./protocol-core.js";
 import * as wire from "./protocol-constants.js";
-import { setProtocolMapEntry } from "./protocol-map-key.js";
+import { setFirstProtocolMapEntry } from "./protocol-map-key.js";
 
 export function encodeValue(value: unknown): Buffer {
   return encodeValueWithLimit(value, Number.MAX_SAFE_INTEGER);
@@ -278,7 +278,7 @@ function decodeValueAt(
       const key = readBinary(data, offset);
       offset = key.offset;
       const item = decodeValueAt(data, offset, limits, budget, depth + 1);
-      setProtocolMapEntry(value, key.value, item.value);
+      setFirstProtocolMapEntry(value, key.value, item.value);
       offset = item.offset;
     }
     return { value, offset };

@@ -238,8 +238,8 @@ export interface NativeAdapterOptions {
   maxQueuedWriteBytes?: number;
   /**
    * Native management events requested during STARTUP: `GOAWAY`, `TOPOLOGY_CHANGED`,
-   * `BACKPRESSURE_CHANGED`, `AUTH_INVALIDATED` or `FLOW_WAKE`. FerricStore 0.12.26 refuses events
-   * on a connection that signs in with a password.
+   * `BACKPRESSURE_CHANGED`, `AUTH_INVALIDATED` or `FLOW_WAKE`. With a password they are asked for
+   * after signing in.
    */
   events?: readonly string[];
   /** Called with every event the server sends. Return quickly. */
@@ -330,8 +330,7 @@ export interface NativeClientOptions extends TopologyNativeAdapterOptions {
   /**
    * `true` makes {@link FerricStoreClient.fromUrl} follow a cluster: it learns the other nodes and
    * sends each command to the node that holds its key. `false` by default;
-   * {@link FerricStoreClient.fromUrls} always does it. FerricStore 0.12.26 refuses such a client
-   * when it signs in with a password.
+   * {@link FerricStoreClient.fromUrls} always does it.
    */
   haRouting?: boolean;
   /** More nodes to try when the first URL cannot be reached. Giving any switches cluster routing on. */

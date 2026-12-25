@@ -36,6 +36,7 @@ interface NativeAdapterBootstrapHandle<T> {
   readonly close: () => Promise<void>;
   readonly startHeartbeat: () => void;
   readonly startup: (clientName?: string, events?: readonly string[]) => Promise<boolean>;
+  readonly subscribe: (events: readonly string[]) => Promise<void>;
 }
 
 export async function bootstrapNativeAdapter<T>(
@@ -68,15 +69,19 @@ export async function bootstrapNativeAdapter<T>(
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
     if (signal?.aborted) throw nativeBootstrapAbortError(signal.reason);
-    const authRequired = await handle.startup(nativeOptions.clientName, nativeOptions.events);
     const password = nativeOptions.password ?? parsed.password;
-    if (authRequired && (password == null || password === "")) {
+    const signsIn = password != null && password !== "";
+    const events = nativeOptions.events ?? [];
+    // A server that wants a password refuses events before it has seen one.
+    const authRequired = await handle.startup(nativeOptions.clientName, signsIn ? undefined : events);
+    if (authRequired && !signsIn) {
       throw new FerricStoreError(
         "FerricStore server requires authentication but no password was provided"
       );
     }
-    if (password != null && password !== "") {
+    if (signsIn) {
       await handle.auth(nativeOptions.username ?? parsed.username ?? "default", password);
+      if (events.length > 0) await handle.subscribe(events);
     }
     if (signal?.aborted) throw nativeBootstrapAbortError(signal.reason);
     handle.startHeartbeat();

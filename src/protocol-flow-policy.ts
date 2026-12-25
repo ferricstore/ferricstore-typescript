@@ -3,6 +3,7 @@ import type { CommandArgument } from "./internal.js";
 import { hasOwnCommandArgument } from "./protocol-array-validation.js";
 import * as core from "./protocol-core.js";
 import * as wire from "./protocol-constants.js";
+import { isPlainObject } from "./protocol-flow-options.js";
 
 const BACKOFF_FIELDS: Readonly<Record<string, string>> = {
   BASE_MS: "base_ms",
@@ -79,6 +80,11 @@ export function flowPolicySetPayload(
     if (token === "INDEXED_STATE_META") {
       if (target !== payload || !isBinaryArgument(value)) return undefined;
       core.setOwnValue(payload, "indexed_state_meta", value);
+      continue;
+    }
+    if (token === "GOVERNANCE") {
+      if (target === payload || !isPlainObject(value)) return undefined;
+      core.setOwnValue(target, "governance", value);
       continue;
     }
     if (token === "INDEXED_ATTRIBUTES") {

@@ -181,7 +181,7 @@ describe("second ten-pass review regressions", () => {
       jobs.length = 0;
     });
 
-    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, released: 0, retried: 0 });
+    expect(result).toEqual({ claimed: 2, completed: 2, failed: 0, lost: 0, released: 0, retried: 0 });
     expect(executor.calls.map((call) => call[0])).toEqual([
       "FLOW.CLAIM_DUE",
       "FLOW.COMPLETE_MANY"

@@ -8,9 +8,9 @@ import type { WorkflowContext } from "./workflow-context.js";
  * Calls for the Flow a handler works on, with its id, partition and tokens filled in. Use them as
  * `ctx.flow`.
  *
- * To move the Flow on or to finish it, return an outcome from the handler instead: the worker still
- * acts on what the handler returns, and after `ctx.flow.transition()`, `retry()` or `fail()` it no
- * longer holds the Flow, so it stops with a {@link StaleLeaseError}.
+ * To move the Flow on or to finish it, return an outcome from the handler instead. After
+ * `ctx.flow.transition()`, `complete()`, `retry()` or `fail()` the worker no longer holds the Flow,
+ * and does nothing with what the handler returns.
  *
  * @example Look up this Flow's children
  * ```ts
@@ -115,8 +115,8 @@ export class WorkflowFlowCommands {
   /**
    * Moves this Flow to another state at once. In a handler return {@link transition} instead.
    *
-   * After this call the worker no longer holds the Flow and stops with a {@link StaleLeaseError}.
-   * It is meant for a context that you made yourself.
+   * After this call the worker no longer holds the Flow, and does nothing with what the handler
+   * returns.
    *
    * @param toState - The next state.
    * @param options - What to store, and when the Flow is due there.
@@ -133,23 +133,22 @@ export class WorkflowFlowCommands {
     /** The state it must be in. `running` by default, which is right for a claimed Flow. */
     fromState?: string;
   } = {}): Promise<FlowRecord | Buffer | unknown> {
-    return await this.ctx.client.transition(this.ctx.id, {
+    return await this.ctx.endRun(async () => await this.ctx.client.transition(this.ctx.id, {
       ...options,
       fencingToken: this.ctx.fencingToken,
       fromState: options.fromState ?? this.ctx.state,
       leaseToken: this.ctx.leaseToken,
       partitionKey: options.partitionKey ?? this.ctx.partitionKey,
       toState
-    });
+    }));
   }
 
   /**
    * Goes to the next step and keeps the Flow. The low-level form.
    *
-   * @deprecated Use `ctx.advance(toState)`. This one needs `fromState`: without it the call fails
-   * with a {@link FlowWrongStateError}.
+   * @deprecated Use `ctx.advance(toState)`.
    * @param toState - The next step.
-   * @param options - The step it is at now, and what to store.
+   * @param options - What to store.
    * @returns The Flow with its new tokens, or the short job with `returnJob: true`.
    *
    * @example The replacement
@@ -161,24 +160,21 @@ export class WorkflowFlowCommands {
   async stepContinue(
     toState: string,
     options: Partial<Omit<StepContinueOptions, "toState" | "fromState" | "leaseToken" | "fencingToken">> & {
-      /**
-       * The step it is at now: `ctx.stateName`. Always give it; the default, `running`, is refused
-       * by the server.
-       */
+      /** The step it is at now. `ctx.stateName` by default. */
       fromState?: string;
     } = {}
   ): Promise<FlowRecord | ClaimedItem> {
     // The context method intentionally preserves the deprecated low-level surface.
     // eslint-disable-next-line @typescript-eslint/no-deprecated
-    return await this.ctx.client.stepContinue(this.ctx.id, {
+    return await this.ctx.renewClaim(toState, async () => await this.ctx.client.stepContinue(this.ctx.id, {
       ...options,
       fencingToken: this.ctx.fencingToken,
-      fromState: options.fromState ?? this.ctx.state,
+      fromState: options.fromState ?? this.ctx.stateName,
       leaseToken: this.ctx.leaseToken,
       partitionKey: options.partitionKey ?? this.ctx.partitionKey,
       type: options.type ?? this.ctx.type,
       toState
-    });
+    }));
   }
 
   /**
@@ -195,18 +191,19 @@ export class WorkflowFlowCommands {
    * ```
    */
   async complete(options: Partial<Omit<Parameters<FerricStoreClient["complete"]>[1], "leaseToken" | "fencingToken">> = {}): Promise<FlowRecord | Buffer | unknown> {
-    return await this.ctx.client.complete(this.ctx.id, {
+    return await this.ctx.endRun(async () => await this.ctx.client.complete(this.ctx.id, {
       ...options,
       fencingToken: this.ctx.fencingToken,
       leaseToken: this.ctx.leaseToken,
       partitionKey: options.partitionKey ?? this.ctx.partitionKey
-    });
+    }));
   }
 
   /**
    * Says at once that this attempt failed. In a handler return {@link retry}, or throw, instead.
    *
-   * After this call the worker no longer holds the Flow and stops with a {@link StaleLeaseError}.
+   * After this call the worker no longer holds the Flow, and does nothing with what the handler
+   * returns.
    *
    * @param options - What went wrong, and when to try again.
    * @returns The bytes `OK`, or the whole Flow with `returnRecord: true`.
@@ -219,18 +216,19 @@ export class WorkflowFlowCommands {
    * ```
    */
   async retry(options: Partial<Omit<Parameters<FerricStoreClient["retry"]>[1], "leaseToken" | "fencingToken">> = {}): Promise<FlowRecord | Buffer | unknown> {
-    return await this.ctx.client.retry(this.ctx.id, {
+    return await this.ctx.endRun(async () => await this.ctx.client.retry(this.ctx.id, {
       ...options,
       fencingToken: this.ctx.fencingToken,
       leaseToken: this.ctx.leaseToken,
       partitionKey: options.partitionKey ?? this.ctx.partitionKey
-    });
+    }));
   }
 
   /**
    * Ends this Flow at once without success. In a handler return {@link fail} instead.
    *
-   * After this call the worker no longer holds the Flow and stops with a {@link StaleLeaseError}.
+   * After this call the worker no longer holds the Flow, and does nothing with what the handler
+   * returns.
    *
    * @param options - What went wrong.
    * @returns The bytes `OK`, or the whole Flow with `returnRecord: true`.
@@ -243,12 +241,12 @@ export class WorkflowFlowCommands {
    * ```
    */
   async fail(options: Partial<Omit<Parameters<FerricStoreClient["fail"]>[1], "leaseToken" | "fencingToken">> = {}): Promise<FlowRecord | Buffer | unknown> {
-    return await this.ctx.client.fail(this.ctx.id, {
+    return await this.ctx.endRun(async () => await this.ctx.client.fail(this.ctx.id, {
       ...options,
       fencingToken: this.ctx.fencingToken,
       leaseToken: this.ctx.leaseToken,
       partitionKey: options.partitionKey ?? this.ctx.partitionKey
-    });
+    }));
   }
 
   /**
@@ -356,10 +354,10 @@ export class WorkflowFlowCommands {
   }
 
   /**
-   * Starts smaller Flows for this one at once. In a handler return {@link waitForChildren} when
-   * this Flow should wait for them.
+   * Starts smaller Flows for this one at once. In a handler return {@link waitForChildren} instead.
    *
-   * With `wait: "none"` the handler can go on after it.
+   * After this call the worker no longer holds the Flow, and does nothing with what the handler
+   * returns: the Flow is in `waitState`, or already in `success` with `wait: "none"`.
    *
    * @param children - The Flows to start.
    * @param options - The group's name, and what happens to it when this Flow ends.
@@ -372,20 +370,18 @@ export class WorkflowFlowCommands {
    *   await ctx.flow.spawnChildren([{ id: `${ctx.id}:thumbnail`, type: "thumbnail" }], {
    *     wait: "none",
    *     success: "publish",
-   *     failure: "publish",
    *     onParentClosed: "abandon_children"
    *   });
-   *   return transition("publish");
    * });
    * ```
    */
   async spawnChildren(children: ChildSpec[], options: Parameters<FerricStoreClient["spawnChildren"]>[2] = {}): Promise<unknown> {
-    return await this.ctx.client.spawnChildren(this.ctx.id, children, {
+    return await this.ctx.endRun(async () => await this.ctx.client.spawnChildren(this.ctx.id, children, {
       ...options,
       fencingToken: options.fencingToken ?? this.ctx.fencingToken,
       leaseToken: options.leaseToken ?? this.ctx.leaseToken,
       partitionKey: options.partitionKey ?? this.ctx.partitionKey
-    });
+    }));
   }
 
   /**

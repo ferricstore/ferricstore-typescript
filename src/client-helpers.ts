@@ -8,9 +8,6 @@ import type {
   AttributeQueryOptions,
   ClaimDueOptions,
   FlowAdminRecord,
-  FlowStateMode,
-  FlowStatePolicy,
-  FlowStatePolicyLike,
   ManagementPairs,
   RequestContext
 } from "./client-options.js";
@@ -22,7 +19,6 @@ import {
   type ClaimedItem,
   type CreateItem,
   type FencedItem,
-  type RetryPolicy,
   type StateMeta
 } from "./types.js";
 export * from "./client-response-helpers.js";
@@ -156,23 +152,6 @@ export function managementPairArgs(pairs: ManagementPairs): CommandArgument[] {
     }
   }
   return args;
-}
-
-export function appendFlowStatePolicy(args: CommandArgument[], policy: FlowStatePolicyLike): void {
-  if (isFlowStatePolicy(policy)) {
-    appendPolicyMode(args, "state", policy.mode);
-    if (policy.retry != null) {
-      appendRetryPolicy(args, policy.retry);
-    }
-    return;
-  }
-  appendRetryPolicy(args, policy);
-}
-
-export function isFlowStatePolicy(policy: FlowStatePolicyLike): policy is FlowStatePolicy {
-  return typeof policy === "object" && policy != null && (
-    Object.hasOwn(policy, "mode") || Object.hasOwn(policy, "retry")
-  );
 }
 
 export function ruleArgs(rules: string | readonly string[]): readonly string[] {
@@ -321,7 +300,8 @@ export function appendFencedItems(
       args.push(item.id, item.fencingToken);
     }
     if (includeLease) {
-      args.push(item.leaseToken == null ? Buffer.alloc(0) : Buffer.from(item.leaseToken));
+      // "-" says that nobody holds the Flow.
+      args.push(item.leaseToken == null || item.leaseToken.byteLength === 0 ? "-" : Buffer.from(item.leaseToken));
     }
   }
 }
@@ -339,34 +319,6 @@ export function assertManyPartitionMatches(
     if (partitionKey != null && item.partitionKey != null && item.partitionKey !== partitionKey) {
       throw new Error(`${command} item partitionKey does not match batch partitionKey`);
     }
-  }
-}
-
-export function appendRetryPolicy(args: CommandArgument[], policy: RetryPolicy): void {
-  append(args, "MAX_RETRIES", policy.maxRetries);
-  append(args, "BACKOFF", policy.backoff);
-  append(args, "BASE_MS", policy.baseMs);
-  append(args, "MAX_MS", policy.maxMs);
-  append(args, "JITTER_PCT", policy.jitterPct);
-  append(args, "EXHAUSTED_TO", policy.exhaustedTo);
-}
-
-export function appendPolicyMode(args: CommandArgument[], state: string | undefined, mode: FlowStateMode | undefined): void {
-  if (mode == null) {
-    return;
-  }
-  if (state == null) {
-    throw new Error("policy mode requires state");
-  }
-  switch (mode) {
-    case "fifo":
-      args.push("MODE", "FIFO");
-      return;
-    case "parallel":
-      args.push("MODE", "PARALLEL");
-      return;
-    default:
-      throw new Error("policy mode must be 'fifo' or 'parallel'");
   }
 }
 

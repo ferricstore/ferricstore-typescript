@@ -374,9 +374,7 @@ export interface ScheduleFireDueOptions {
  */
 export interface ScheduleFireOptions {
   /**
-   * Make the Flow as if it were this time, in milliseconds since 1970. Now by default. Leave it out
-   * for now: FerricStore 0.12.26 and ferricstore2 0.2.13 refuse a call with it, in the form this
-   * SDK sends.
+   * Make the Flow as if it were this time, in milliseconds since 1970. Now by default.
    */
   fireAtMs?: number;
   /**
@@ -726,6 +724,11 @@ export interface LimitAmountOptions {
   shardId: number;
   /** How many credits to use. */
   amount: number;
+  /**
+   * Keep all credits of this lease for at least this long from now, in milliseconds. Left out, their
+   * time stays as it is; it never gets shorter.
+   */
+  ttlMs?: number;
   /**
    * A time to use in place of the current one. For tests; ferricstore2 ignores it unless the node
    * runs with `--client-clock true`.

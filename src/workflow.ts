@@ -17,6 +17,7 @@ import {
 import { setOwnValue, type CommandArgument } from "./internal.js";
 import { createWorkflowStateRegistration } from "./workflow-registration.js";
 import { snapshotFlowClientOptions } from "./flow-client-options.js";
+import { mergeStatePolicies } from "./flow-policy-args.js";
 export { WorkflowContext } from "./workflow-context.js";
 export { WorkflowFlowCommands } from "./workflow-flow-commands.js";
 import { WorkflowWorker } from "./workflow-worker.js";
@@ -484,7 +485,8 @@ export class Workflow {
    * {@link FerricStoreClient.installPolicy} it replaces the type's whole policy, so that rules you
    * have deleted from the code are gone too; give `replace: false` to keep other rules.
    *
-   * @param options - Rules for the whole type, such as `retentionTtlMs`.
+   * @param options - Rules for the whole type, such as `retentionTtlMs`, and more rules for its
+   *   states, such as `maxRunning`. They are added to those of the registered states.
    * @returns The whole policy after the change.
    * @throws {@link StalePolicyGenerationError} when `expectedGeneration` is given and somebody
    *   changed the policy since.
@@ -496,7 +498,7 @@ export class Workflow {
    * await orders.installPolicy({ retentionTtlMs: 30 * 86_400_000 });
    * ```
    */
-  async installPolicy(options: Omit<FlowPolicyOptions, "mode" | "state" | "states"> = {}) {
+  async installPolicy(options: Omit<FlowPolicyOptions, "maxRunning" | "mode" | "state"> = {}) {
     const states: Record<string, FlowStatePolicyLike> = {};
     for (const registration of this.states.values()) {
       if (registration.mode != null || registration.retryPolicy != null) {
@@ -509,7 +511,7 @@ export class Workflow {
     return await this.client.installPolicy(this.type, {
       ...options,
       replace: Object.hasOwn(options, "replace") ? options.replace ?? true : true,
-      states
+      states: mergeStatePolicies(states, options.states)
     });
   }
 

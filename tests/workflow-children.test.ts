@@ -46,7 +46,7 @@ describe("waitForChildren", () => {
     ));
 
     await expect(image.worker({ batchSize: 1, states: ["received"] }).runOnce())
-      .resolves.toEqual({ applied: 1, claimCalls: 1, claimed: 1, emptyClaims: 0 });
+      .resolves.toEqual({ applied: 1, claimCalls: 1, claimed: 1, emptyClaims: 0, lost: 0 });
 
     expect(executor.calls).toHaveLength(2);
     expect(executor.calls[1]).toEqual([
@@ -56,8 +56,6 @@ describe("waitForChildren", () => {
       "resizes",
       "WAIT",
       "all",
-      "NOW",
-      expect.any(Number),
       "PARTITION",
       "tenant-a",
       "LEASE_TOKEN",

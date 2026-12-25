@@ -103,10 +103,8 @@ console.log((await client.route("cart:user-42")).endpoint.host);
 - `topologyConcurrency` is how many servers one call may talk to at once, 16 by default.
 - All addresses must use the same scheme.
 
-**With a password, this does not work yet**: FerricStore 0.12.26 refuses a cluster client that
-signs in, and `fromUrls` fails with "no FerricStore topology endpoint reachable". Until that is
-fixed, connect such a program to one address with `fromUrl`, or put the servers behind a private
-network without passwords.
+It works with a password too: the client signs in to every server first, and asks for news about
+the cluster after that.
 
 ## When the connection is lost
 

@@ -94,7 +94,7 @@ describe("Workflow", () => {
 
     const result = await workflow.worker({ batchSize: 1 }).runOnce();
 
-    expect(result).toEqual({ applied: 1, claimCalls: 1, claimed: 1, emptyClaims: 0 });
+    expect(result).toEqual({ applied: 1, claimCalls: 1, claimed: 1, emptyClaims: 0, lost: 0 });
     expect(executor.calls[1]).toEqual([
       "FLOW.TRANSITION",
       "order-1",
@@ -104,12 +104,8 @@ describe("Workflow", () => {
       Buffer.from("lease"),
       "FENCING",
       11,
-      "NOW",
-      expect.any(Number),
       "PARTITION",
       "tenant-a",
-      "RUN_AT",
-      expect.any(Number),
       "VALUE",
       "receipt",
       Buffer.from('{"ok":true}'),
@@ -494,7 +490,7 @@ describe("Workflow", () => {
     expect(claimedStates).toEqual(["a", "b"]);
   });
 
-  it("does not multiply runOnce blocking latency across workflow states", async () => {
+  it("waits once at the server for all states of a workflow", async () => {
     const executor = new FakeExecutor([[], []]);
     const workflow = new WorkflowClient(new FerricStoreClient(executor)).workflow({ type: "order" });
     workflow.state("a", () => complete());
@@ -506,8 +502,8 @@ describe("Workflow", () => {
       worker: "worker-1"
     }).runOnce();
 
-    expect(executor.calls).toHaveLength(2);
-    expect(executor.calls.every((call) => !call.includes("BLOCK"))).toBe(true);
+    expect(executor.calls).toHaveLength(1);
+    expect(executor.calls[0]).toEqual(expect.arrayContaining(["STATE", "a", "STATE", "b", "BLOCK", 250]));
 
     const singleState = new FakeExecutor([[]]);
     const singleWorkflow = new WorkflowClient(new FerricStoreClient(singleState)).workflow({ type: "order" });
@@ -635,7 +631,7 @@ describe("Workflow", () => {
     const controller = new AbortController();
     const maxBlockMs = 4_294_967_295;
 
-    expect(workerClaimBlockMs({ blockMs: 0 }, true)).toBe(0);
+    expect(workerClaimBlockMs({ blockMs: 0 }, true)).toBe(1_000);
     expect(workerClaimBlockMs({ blockMs: 1.9 }, false)).toBeUndefined();
     expect(workerClaimBlockMs({ blockMs: 250 }, true)).toBe(250);
     expect(workerClaimBlockMs({ blockMs: 250, abortPollMs: 25, signal: controller.signal }, true)).toBe(25);
@@ -699,7 +695,7 @@ describe("Workflow", () => {
     expect(nextWorkerIdleSleepMs(0, 0)).toBe(0);
   });
 
-  it("installs FIFO state policy and rejects priority transitions into FIFO states", async () => {
+  it("installs FIFO state policy and fails a Flow that its handler moves into a FIFO state with a priority", async () => {
     const lease = Buffer.from("lease");
     const executor = new FakeExecutor([
       fakeFlowPolicySnapshot("order"),
@@ -736,10 +732,10 @@ describe("Workflow", () => {
       "FIFO"
     ]);
 
-    await expect(
-      workflow.worker({ batchSize: 1, states: ["created"], worker: "worker-1" }).runOnce()
-    ).rejects.toThrow("priority is not supported for fifo state");
-    expect(executor.calls).toHaveLength(2);
+    await workflow.worker({ batchSize: 1, states: ["created"], worker: "worker-1" }).runOnce();
+    expect(executor.calls).toHaveLength(3);
+    expect(executor.calls[2]?.slice(0, 2)).toEqual(["FLOW.FAIL", "order-4"]);
+    expect(executor.calls[2]?.map(String).join(" ")).toContain("priority is not supported for fifo state");
   });
 
   it("installs policies for prototype-shaped workflow state names", async () => {

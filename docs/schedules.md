@@ -110,7 +110,7 @@ they are defined. Without it, a second creation is refused with a `FlowAlreadyEx
 ## In tests
 
 `scheduleFire(id)` makes the Flow now. `scheduleFireDue()` fires everything that is due, without waiting for the
-server's next look. Leave out `fireAtMs`: current servers refuse it in the form this SDK sends.
+server's next look. `scheduleFire(id, { fireAtMs })` makes the Flow as if it were that time.
 
 ## Next
 
