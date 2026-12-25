@@ -116,7 +116,7 @@ export interface WorkflowOptions {
 export interface WorkflowWorkerResult {
   /** How many Flows were taken. */
   claimed: number;
-  /** How many were moved on or finished. */
+  /** How many were moved on or finished. Those put back for a worker of another state do not count. */
   applied: number;
   /** How many claims were sent. There is one for each state. */
   claimCalls: number;

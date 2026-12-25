@@ -88,6 +88,11 @@ const onGpuMachines = films.worker({ states: ["encode"], concurrency: 2 });
 const elsewhere = films.worker({ states: ["publish"], concurrency: 50 });
 ```
 
+When a worker dies, its Flow comes to the next worker of the workflow that asks for work,
+also to one that asked for another state. That worker calls the function of the state the
+Flow is **in**. When it does not do that state, it puts the Flow back, and a worker that
+does it takes over: a film that was left in `encode` never goes to `publish` like that.
+
 A program that only starts Flows registers no functions at all: `orders.start(id, ...)`
 is enough.
 
@@ -153,7 +158,8 @@ new WorkflowClient(client).workflow({ type: "order" })
   .state("pack", async () => complete());
 ```
 
-If the worker dies now, the Flow goes on at `pack` and not at `queued`.
+If the worker dies now, the Flow goes on at `pack` and not at `queued`. So every state that
+`advance` or `step` moves to needs a function.
 
 `stepContinue()` remains available only as a deprecated low-level migration API. Use
 `advance`, or `step` when there is a result to keep.

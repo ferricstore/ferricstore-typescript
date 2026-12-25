@@ -20,6 +20,7 @@ import {
 } from "./worker-internal.js";
 import type { Workflow } from "./workflow.js";
 import { executeWorkflowJob } from "./workflow-job-execution.js";
+import { routeWorkflowJob } from "./workflow-job-routing.js";
 import type { ContinuousWorkflowJob, StateRegistration, WorkflowWorkerResult } from "./workflow-types.js";
 import { resolveWorkflowStates, type ResolvedWorkflowState } from "./workflow-utilities.js";
 
@@ -137,7 +138,8 @@ export class WorkflowWorker {
     let claimCalls = 0;
     let emptyClaims = 0;
 
-    for (const { registration, stateName } of states) {
+    for (const asked of states) {
+      const { registration, stateName } = asked;
       const leaseMs = workerLeaseMs(this.options, registration.leaseMs);
       const concurrency = workerConcurrency(this.options);
       for (let batch = 0; batch < workerDrainBatches(this.options); batch += 1) {
@@ -174,8 +176,9 @@ export class WorkflowWorker {
             if (job == null || guard == null || holding == null || !this.holding.start(holding)) continue;
             let ours = true;
             try {
-              ours = await this.applyJob(job, registration, holding);
-              if (ours) applied += 1;
+              const route = routeWorkflowJob(job, asked, states, this.options);
+              ours = await this.applyJob(job, route.registration, holding);
+              if (ours && !route.goesBack) applied += 1;
             } catch (error) {
               recordFailure(error);
             } finally {
@@ -288,9 +291,9 @@ export class WorkflowWorker {
             );
             return jobs.flatMap((job, index) => {
               const holding = held[index];
-              return holding == null
-                ? []
-                : [{ held: holding, job, leaseMs, registration: selected.registration }];
+              if (holding == null) return [];
+              const { registration } = routeWorkflowJob(job, selected, registrations, this.options);
+              return [{ held: holding, job, leaseMs, registration }];
             });
           }
         }
