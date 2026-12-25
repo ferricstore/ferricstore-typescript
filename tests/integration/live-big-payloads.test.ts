@@ -74,8 +74,30 @@ describe("payloads above the inline limit against a live server", () => {
       expect(record).toMatchObject({ payloadOmitted: true });
       expect(record?.payload).toBeUndefined();
       expect(record?.payloadSize).toBeGreaterThan(200_000);
-      const [read] = await flow.valueMGet([record?.payloadRef ?? ""], { maxBytes: record?.payloadSize });
+      const [read] = await flow.valueMGet([record?.payloadRef ?? ""]);
       expect(read).toEqual(payload);
+    } finally {
+      await flow.close();
+    }
+  });
+
+  it("a step that was done before gives its whole result", async () => {
+    const flow = await integrationClient({ codec: new JsonCodec() });
+    try {
+      const type = `big-step-${suffix()}`;
+      const report = big("report");
+      await new QueueClient(flow).queue(type).enqueue(`${type}-1`, { payload: "a topic" });
+      const [job] = await flow.claimDue(type, { state: "queued", worker: "big-step-worker" });
+      if (job == null) throw new Error("expected a claim");
+
+      const written = await flow.step(job, { name: "write", run: () => report, toState: "written" });
+      const again = await flow.step(written.job, {
+        name: "write",
+        run: () => { throw new Error("the step ran again"); },
+        toState: "written"
+      });
+
+      expect(again.result).toEqual(report);
     } finally {
       await flow.close();
     }
