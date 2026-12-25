@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-26
+
 ### Added
 
 - `GovernanceError`, with a `reason` and `retryAfterMs`, for refusals by budgets, limits, circuits,

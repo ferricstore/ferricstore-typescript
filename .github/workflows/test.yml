@@ -95,7 +95,7 @@ jobs:
         env:
           FERRICSTORE_BINARY: node_modules/@ferricstore/ferricstore2-linux-x64/bin/ferricstore2
         run: |
-          npm install --no-save --ignore-scripts @ferricstore/ferricstore2@0.2.13
+          npm install --no-save --ignore-scripts @ferricstore/ferricstore2@0.2.14
           npx vitest run tests/integration/documentation-examples.test.ts
       - name: Build SDK for throughput smoke
         if: ${{ matrix.server == 'release-0.12.19' }}

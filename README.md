@@ -117,7 +117,7 @@ Whole programs to read and run:
   memory of agents.
 - **ferricstore2** has the jobs and workflows. It also runs inside your program.
 
-TypeScript SDK `0.23.0` requires FerricStore server `0.11.4` or newer. [Versions](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/production.md#versions)
+TypeScript SDK `0.24.0` requires FerricStore server `0.11.4` or newer. [Versions](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/production.md#versions)
 says which features need more.
 
 ## Contributing
