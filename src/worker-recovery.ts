@@ -107,9 +107,10 @@ export class ServerPauses {
   /** The pause in milliseconds, or nothing when the worker cannot go on. */
   after(error: unknown): number | undefined {
     if (!this.wasReached || !lostTheServer(error)) return undefined;
-    // Several handlers notice the same outage at about the same time.
+    // Several handlers notice the same outage at about the same time. A timer may fire a little
+    // before its time, and then this is the next try.
     const left = this.until - performance.now();
-    if (left > 0) return left;
+    if (left >= 1) return left;
     const pauseMs = Math.max(this.nextMs, error instanceof FerricStoreError ? error.retryAfterMs ?? 0 : 0);
     this.nextMs = Math.min(this.nextMs * 2, LONGEST_PAUSE_MS);
     this.until = performance.now() + pauseMs;
