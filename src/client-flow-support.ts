@@ -330,7 +330,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     groupId?: string;
     /**
      * The parent's partition. Required by the server, also when it chose the partition: take it
-     * from the claimed job. The children go there too, unless they name their own.
+     * from the claimed job. The children go there too.
      */
     partitionKey?: string;
     /** The parent's lease token, when a worker holds it. */

@@ -50,7 +50,9 @@ paid 1999, packing order-7
 | `idempotencyKey` | The event's own id. A second signal with it changes nothing |
 | `values` | What the signal brings along, as named values |
 
-Webhooks are delivered more than once. With the `idempotencyKey` that does no harm.
+Webhooks are delivered more than once. With the `idempotencyKey` that does no harm. One difference
+between the servers: when the first signal moved the Flow, ferricstore2 answers the second like the
+first, and FerricStore refuses it with `state mismatch`. Read that as "done before".
 
 A signal needs no lease and no tokens, so any program can send one.
 

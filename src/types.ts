@@ -72,7 +72,10 @@ export interface ChildSpec {
   type: string;
   /** The child's input, encoded by the codec. */
   payload?: unknown;
-  /** The group it belongs to. The parent's partition by default. */
+  /**
+   * Its partition. The parent's by default; another one is usually refused with `CROSSSLOT`, because
+   * the server keeps a family in one place.
+   */
   partitionKey?: string;
   /** Named values for this child only, each encoded by the codec. */
   values?: Record<string, unknown>;
