@@ -8,6 +8,12 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ### Fixed
 
+- A workflow worker no longer calls the function of the wrong state after a crash. A claim for
+  one state also brings Flows whose lease ran out in another one, and the worker called the
+  function of the state it had asked for: an order whose worker died in `charge` could be
+  shipped without a charge. It now calls the function of the state the Flow is in, and puts the
+  Flow back when it does not do that state, or when that state claims other data. So a state that
+  `step()` or `advance()` moves to needs a function.
 - `npx @ferricstore/ferricstore2` runs the node, from ferricstore2 0.2.14 on:
   it failed with "could not determine executable to run", as only the platform
   packages named a command. The main package names it now, and they do not: with

@@ -431,9 +431,13 @@ export interface StartAndClaimOptions {
  * ```
  */
 export interface ClaimDueOptions {
-  /** Only Flows in this state. Every state by default. Not together with `states`. */
+  /**
+   * Only Flows that wait in this state. Every state by default. Not together with `states`. Flows
+   * whose lease ran out come from any state all the same: look at `runState` before you work on
+   * one, or set `reclaimExpired: false`.
+   */
   state?: string;
-  /** Only Flows in one of these states. States times partitions may come to 64. */
+  /** Only Flows that wait in one of these states. States times partitions may come to 64. */
   states?: string[];
   /** Your name, up to 256 bytes. Shown as the holder of the lease, and in the history. */
   worker: string;
