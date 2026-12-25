@@ -465,8 +465,16 @@ export class GovernanceError extends FerricStoreError {
    */
   constructor(message: string, options: ConstructorParameters<typeof FerricStoreError>[1] = {}) {
     super(message, options);
-    this.reason = governanceReason(options.raw);
+    this.reason = governanceReason(options.raw) ?? (saysLimitIsFull(message) ? "limit_exhausted" : undefined);
   }
+}
+
+/**
+ * How a claim refused by a limit begins where the server has no room for the code, as in the answer
+ * to a completion and a claim in one request.
+ */
+function saysLimitIsFull(message: string): boolean {
+  return message.startsWith("Governance credits exhausted for ");
 }
 
 function governanceReason(raw: unknown): GovernanceReason | undefined {
@@ -640,7 +648,7 @@ export function classifyServerError(
       retryAfterMs: retry.retryAfterMs
     });
   }
-  if (governanceReason(raw) != null) {
+  if (governanceReason(raw) != null || saysLimitIsFull(message)) {
     return new GovernanceError(message, { cause, raw, ...definedRetryMetadata(retry) });
   }
   if (code === "flow_already_exists" || (lower.includes("flow") && lower.includes("already exists"))) {

@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
-import { FerricStoreError } from "../src/errors.js";
+import { FerricStoreError, GovernanceError } from "../src/errors.js";
 import { executeNativeFusedPipeline } from "../src/native-pipeline-execution.js";
 import {
   COMPACT_FLOW_COMPLETE_AND_CLAIM,
@@ -11,6 +11,7 @@ import {
   tryCompleteAndClaimCommand,
   type ProtocolCommand
 } from "../src/protocol.js";
+import { limitIsFull } from "../src/worker-recovery.js";
 
 function bin(text: string): Buffer {
   const bytes = Buffer.from(text, "utf8");
@@ -157,6 +158,25 @@ describe("FLOW.COMPLETE_AND_CLAIM compact protocol", () => {
     expect(okComplete.toString("utf8")).toBe("OK");
     expect(claimErr).toBeInstanceOf(FerricStoreError);
     expect(claimErr.message).toContain("BUSY");
+  });
+
+  it("knows a claim that a running limit refused by its message alone", () => {
+    const body = Buffer.concat([
+      u16(0),
+      Buffer.from([COMPACT_FLOW_COMPLETE_AND_CLAIM, 0]),
+      u32(1),
+      Buffer.from([1]),
+      u16(1),
+      bin("Governance credits exhausted for flow-running:mail/queued")
+    ]);
+    const [, claim] = decodeResponse(responseFrame(body), OPCODES.flowCompleteAndClaim, {
+      compactClaimMode: "base",
+      compactResponseOpcodes: COMPLETE_AND_CLAIM_CODECS
+    }) as [Buffer, GovernanceError];
+
+    expect(claim).toBeInstanceOf(GovernanceError);
+    expect(claim.reason).toBe("limit_exhausted");
+    expect(limitIsFull(claim)).toBe(true);
   });
 
   it("uses 0x025C in executeNativeFusedPipeline only when server advertises it", async () => {
