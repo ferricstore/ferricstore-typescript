@@ -89,7 +89,7 @@ export class Modules {
       if (!matches) continue;
       const middle = module.slice(alias.before.length, module.length - alias.after.length);
       for (const target of alias.targets) {
-        const file = this.at(alias.isWhole ? target : target.replace("*", () => middle));
+        const file = this.at(alias.isWhole ? target : target.replaceAll("*", () => middle));
         if (file != null) return file;
       }
     }

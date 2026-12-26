@@ -490,7 +490,7 @@ describe("FLOW003: no way to an end", () => {
   });
 
   it("may have a way out in a wrapper of another package", () => {
-    const code = loop("", 'return transition("poll");').replace('"poll", async (ctx) =>', '"poll", async (ctx) =>');
+    const code = loop("", 'return transition("poll");');
     const wrapped = code.replace(/state\("wait", (async \(ctx\) => \{.*\})\);/u, 'state("wait", limited($1));');
     expect(checkCode(`import { limited } from "limits"; ${wrapped}`).found).toEqual([]);
   });

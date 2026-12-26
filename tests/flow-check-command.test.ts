@@ -84,6 +84,29 @@ describe("the command", () => {
     return { code, out: out.replaceAll(`${folder}/`, ""), complaints: complaints.replaceAll(`${folder}/`, "") };
   }
 
+  describe("finds the code behind the name of a folder", () => {
+    const app = (from: string): string => `${START}import { NEXT } from "${from}";
+const orders = flows.workflow({ type: "order", initialState: "charge" });
+orders.state("charge", async () => transition(NEXT));
+`;
+    const states = 'export const NEXT = "shipp";\n';
+    it.each([
+      ["paths", "@/states", "src/states.ts", { "tsconfig.json": '{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } } }' }],
+      ["paths of another file", "@/states", "src/states.ts", {
+        "tsconfig.json": '{ "extends": "./base.json" } // ours', "base.json": '{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } } }'
+      }],
+      ["baseUrl", "states", "src/states.ts", { "tsconfig.json": '{ "compilerOptions": { "baseUrl": "src" } }' }],
+      ["imports", "#states", "src/states.ts", { "package.json": '{ "imports": { "#states": { "default": "./src/states.js" } } }' }],
+      ["imports with the name twice", "#own/states", "src/states/states.ts", {
+        "package.json": '{ "imports": { "#own/*": "./src/*/*.js" } }'
+      }]
+    ])("in %s", (_how, from, file, config) => {
+      const { code, out } = run({ ...config, "app.ts": app(from), [file]: states }, "/");
+      expect(out).toContain('"charge" goes to "shipp"');
+      expect(code).toBe(1);
+    });
+  });
+
   it("shows the workflow and how to correct it", () => {
     const code = `${START}
 const orders = flows.workflow({ type: "order", initialState: "charge" });
