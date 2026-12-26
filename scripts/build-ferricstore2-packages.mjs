@@ -118,9 +118,14 @@ if (typeof process.execve === "function") {
     fail("Could not run ferricstore2 (" + binary + "): " + (error instanceof Error ? error.message : String(error)));
   }
 }
-const child = spawn(binary, process.argv.slice(2), { stdio: "inherit" });
+let child;
+let pendingSignal = null;
 const handlers = ["SIGTERM", "SIGINT", "SIGHUP"].map((signal) => {
   const handler = () => {
+    if (!child) {
+      pendingSignal = signal;
+      return;
+    }
     if (child.exitCode == null && child.signalCode == null) {
       try {
         child.kill(signal);
@@ -135,6 +140,14 @@ const handlers = ["SIGTERM", "SIGINT", "SIGHUP"].map((signal) => {
 const cleanup = () => {
   for (const [signal, handler] of handlers) process.off(signal, handler);
 };
+child = spawn(binary, process.argv.slice(2), { stdio: "inherit" });
+if (pendingSignal && child.exitCode == null && child.signalCode == null) {
+  try {
+    child.kill(pendingSignal);
+  } catch {
+    // The child may have already exited.
+  }
+}
 child.on("error", (error) => {
   cleanup();
   fail("Could not run ferricstore2 (" + binary + "): " + error.message);

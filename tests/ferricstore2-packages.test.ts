@@ -96,19 +96,43 @@ describe("ferricstore2 npm packages", () => {
   });
 
   it("forwards SIGTERM to the child instead of orphaning it when process.execve is unavailable", async () => {
-    const command = installed("trap 'echo stopped; exit 0' TERM; echo ready; while :; do sleep 0.05; done");
+    const command = installed("trap 'echo stopped; exit 0' TERM; echo $$; echo ready; while :; do sleep 0.05; done");
     const preload = join(mkdtempSync(join(tmpdir(), "ferricstore2-no-execve-term-")), "disable-execve.cjs");
     writeFileSync(preload, "process.execve = undefined;\n");
     const running = spawn(process.execPath, ["--require", preload, command], {
       stdio: ["ignore", "pipe", "inherit"]
     });
+    let firstChildPid = 0;
     let told = "";
-    running.stdout.setEncoding("utf8").on("data", (text: string) => {
-      told += text;
-      if (told === "ready\n") running.kill("SIGTERM");
-    });
-    const status = await new Promise((resolve) => running.on("close", resolve));
-    expect({ status, told }).toEqual({ status: 0, told: "ready\nstopped\n" });
+    let sentTerm = false;
+    try {
+      running.stdout.setEncoding("utf8").on("data", (text: string) => {
+        told += text;
+        const lines = told.split("\n");
+        if (firstChildPid === 0 && lines.length > 1) {
+          const parsed = Number.parseInt(lines[0] ?? "", 10);
+          if (parsed > 0) firstChildPid = parsed;
+        }
+        if (!sentTerm && lines.includes("ready")) {
+          sentTerm = true;
+          running.kill("SIGTERM");
+        }
+      });
+      const status = await new Promise((resolve) => running.on("close", resolve));
+      expect({ status, lines: told.trim().split("\n").slice(1) }).toEqual({
+        status: 0,
+        lines: ["ready", "stopped"]
+      });
+    } finally {
+      if (running.exitCode == null && running.signalCode == null) running.kill("SIGKILL");
+      if (firstChildPid > 0) {
+        try {
+          process.kill(firstChildPid, "SIGKILL");
+        } catch {
+          // Already exited.
+        }
+      }
+    }
 
     // Also verify an untrapped SIGTERM kills the child (not orphaned) and exits by signal.
     const untrapped = installed("echo $$; while :; do sleep 0.05; done");
@@ -116,19 +140,30 @@ describe("ferricstore2 npm packages", () => {
       stdio: ["ignore", "pipe", "inherit"]
     });
     let childPid = 0;
-    proc.stdout.setEncoding("utf8").on("data", (text: string) => {
-      const parsed = Number.parseInt(text.trim(), 10);
-      if (parsed > 0 && childPid === 0) {
-        childPid = parsed;
-        proc.kill("SIGTERM");
+    try {
+      proc.stdout.setEncoding("utf8").on("data", (text: string) => {
+        const parsed = Number.parseInt(text.trim(), 10);
+        if (parsed > 0 && childPid === 0) {
+          childPid = parsed;
+          proc.kill("SIGTERM");
+        }
+      });
+      const closed = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => {
+        proc.on("close", (code, signal) => resolve({ code, signal }));
+      });
+      expect(closed).toEqual({ code: null, signal: "SIGTERM" });
+      expect(childPid).toBeGreaterThan(0);
+      expect(() => process.kill(childPid, 0)).toThrow();
+    } finally {
+      if (proc.exitCode == null && proc.signalCode == null) proc.kill("SIGKILL");
+      if (childPid > 0) {
+        try {
+          process.kill(childPid, "SIGKILL");
+        } catch {
+          // Already exited.
+        }
       }
-    });
-    const closed = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => {
-      proc.on("close", (code, signal) => resolve({ code, signal }));
-    });
-    expect(closed).toEqual({ code: null, signal: "SIGTERM" });
-    expect(childPid).toBeGreaterThan(0);
-    expect(() => process.kill(childPid, 0)).toThrow();
+    }
   });
 
   it("reports execve failures cleanly instead of an uncaught stack trace", () => {
