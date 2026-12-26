@@ -18,15 +18,18 @@ The format is based on Keep a Changelog, and this project follows semver once it
   closure starts. Queued (not-yet-started) jobs are now dropped after a single definitive lost-lease
   refusal while active handlers still allow two consecutive refusals.
 - `NativeAdapter` now holds a blocking command's waiting lane until the server's response actually
-  arrives (or the connection closes), avoiding premature reuse after a client timeout, and caps
-  `protocolLanes + maxWaitingLanes` within the server's advertised `max_lanes_per_connection`.
+  arrives (or the connection closes), avoiding premature reuse after a client timeout, and reserves
+  room for waiting lanes while capping `protocolLanes + maxWaitingLanes` within the server's
+  advertised `max_lanes_per_connection`.
 - `client.claimJobs()` no longer fabricates `job.runState = requestedState` when expired Flows from
   other states may be reclaimed (`reclaimExpired !== false`); it now requests `JOBS_COMPACT_STATE`
   by default unless `state` is set with `reclaimExpired: false`, and never stamps a synthetic
   `runState` when `reclaimExpired !== false`.
 - `isUnstorable()` no longer misclassifies `fetch()` `TypeError`s, `AbortError`s, or arbitrary
-  executor errors as unstorable outcomes that permanently fail healthy Flows, and `isNetworkError()`
-  now walks `.cause` chains and recognizes `AbortError` and `TimeoutError`.
+  executor errors as unstorable outcomes that permanently fail healthy Flows, walks `.cause` for
+  wrapped pre-send native/HTTP encoding and frame-size failures so workers fail bad outcomes cleanly
+  instead of crashing, and `isNetworkError()` now walks `.cause` chains and recognizes `AbortError`
+  and `TimeoutError`.
 - `QueueCompletionBatcher.flush(true)` no longer drops a later non-transient completion error after
   an earlier transient server loss.
 - Duplicate native protocol map-key tolerance (first-wins for FerricStore 0.12.26 governance
@@ -34,8 +37,9 @@ The format is based on Keep a Changelog, and this project follows semver once it
   `decodeValue()` strictly reject duplicate map keys again.
 - `hydrateOmittedPayloads()` now ignores `FLOW.VALUE.MGET` entries with `omitted: true` instead of
   assigning the omission metadata object onto `record.payload`.
-- `npx @ferricstore/ferricstore2` now falls back to `spawnSync` when `process.execve` is unavailable
-  (such as on Node 20 LTS and Node 22 < 22.15) and reports executable/launch failures cleanly.
+- `npx @ferricstore/ferricstore2` now falls back to `spawn` with `SIGTERM`/`SIGINT`/`SIGHUP`
+  forwarding when `process.execve` is unavailable (such as on Node 20 LTS and Node 22 < 22.15) and
+  reports executable/launch failures cleanly.
 - `claimWithinLimit` now respects the `free` field on `GovernanceError` (`free === 0` skips doomed
   smaller claims; `0 < free < limit` claims `free` directly), and `GovernanceError` also recognizes
   `"Governance limit exceeded"` and `"ERR Governance credits exhausted for "` messages as

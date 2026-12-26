@@ -1,7 +1,7 @@
 import type { Command, CommandArgument } from "./internal.js";
 import type { CommandExecutor } from "./adapter-types.js";
 import type { ExecutePipelineOptions } from "./pipeline-execution.js";
-import { classifyServerError, FerricStoreError, HTTPTransportError } from "./errors.js";
+import { classifyServerError, FerricStoreError, HTTPTransportError, InvalidCommandError } from "./errors.js";
 import { assertHTTPCommandSupported } from "./http-command-policy.js";
 import { decodeHTTPEnvelope, encodeHTTPCommands } from "./http-envelope.js";
 import { buildProtocolCommand } from "./protocol.js";
@@ -13,6 +13,7 @@ import {
 } from "./http-options.js";
 import { HTTPTransport } from "./http-transport.js";
 import { combinedServerBlockMs, serverResponseTimeoutMs } from "./server-response-timeout.js";
+import { markUnstorableError } from "./unstorable-error.js";
 
 interface HTTPResult {
   readonly error?: unknown;
@@ -143,11 +144,15 @@ export class HTTPAdapter implements CommandExecutor {
   private async executeBatch(commands: readonly (readonly CommandArgument[])[]): Promise<HTTPResult[]> {
     let body: Buffer;
     let serverBlockMs: number | undefined;
+    if (commands.length > this.#config.maxBatchItems) {
+      throw unsentHTTPError(new HTTPTransportError("HTTP command batch exceeds maxBatchItems"));
+    }
     try {
-      if (commands.length > this.#config.maxBatchItems) {
-        throw new HTTPTransportError("HTTP command batch exceeds maxBatchItems");
-      }
       for (const command of commands) assertHTTPCommandSupported(command[0]);
+    } catch (error) {
+      throw unsentHTTPError(error);
+    }
+    try {
       const prepared = commands.map((command) => prepareHTTPCommand(command, this.#config.maxRequestBytes));
       body = encodeHTTPCommands(prepared.map((command) => command.encoded), this.#config.maxRequestBytes);
       if (body.byteLength > this.#config.maxRequestBytes) {
@@ -155,7 +160,9 @@ export class HTTPAdapter implements CommandExecutor {
       }
       serverBlockMs = combinedServerBlockMs(prepared.map((command) => command.serverBlockMs));
     } catch (error) {
-      throw unsentHTTPError(error);
+      const wrapped = unsentHTTPError(error);
+      if (!(error instanceof InvalidCommandError)) markUnstorableError(wrapped);
+      throw wrapped;
     }
     const response = await this.#transport.post(
       body,

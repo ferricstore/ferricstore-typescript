@@ -87,7 +87,7 @@ exports.binaryPath = function binaryPath() {
 `);
   writeFileSync(join(meta, "bin.js"), `#!/usr/bin/env node
 "use strict";
-const { spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
 const { accessSync, constants } = require("node:fs");
 const { binaryPath } = require("./index.js");
 
@@ -118,14 +118,35 @@ if (typeof process.execve === "function") {
     fail("Could not run ferricstore2 (" + binary + "): " + (error instanceof Error ? error.message : String(error)));
   }
 }
-const result = spawnSync(binary, process.argv.slice(2), { stdio: "inherit" });
-if (result.error) {
-  fail("Could not run ferricstore2 (" + binary + "): " + result.error.message);
-}
-if (result.signal) {
-  process.kill(process.pid, result.signal);
-}
-process.exit(result.status ?? 1);
+const child = spawn(binary, process.argv.slice(2), { stdio: "inherit" });
+const handlers = ["SIGTERM", "SIGINT", "SIGHUP"].map((signal) => {
+  const handler = () => {
+    if (child.exitCode == null && child.signalCode == null) {
+      try {
+        child.kill(signal);
+      } catch {
+        // The child may have already exited.
+      }
+    }
+  };
+  process.on(signal, handler);
+  return [signal, handler];
+});
+const cleanup = () => {
+  for (const [signal, handler] of handlers) process.off(signal, handler);
+};
+child.on("error", (error) => {
+  cleanup();
+  fail("Could not run ferricstore2 (" + binary + "): " + error.message);
+});
+child.on("exit", (code, signal) => {
+  cleanup();
+  if (signal) {
+    process.kill(process.pid, signal);
+    return;
+  }
+  process.exit(code ?? 1);
+});
 `);
   chmodSync(join(meta, "bin.js"), 0o755);
   writeFileSync(join(meta, "index.d.ts"), "/** The path of the ferricstore2 binary installed for this platform. */\nexport declare function binaryPath(): string;\n");

@@ -104,12 +104,17 @@ test("does not reuse a waiting lane while a timed-out request is still pending a
 
 test("never exceeds the server's max_lanes_per_connection across automatic and waiting lanes", async () => {
   const observedDataLanes = new Set<number>();
+  const blockingClaimLanes: number[] = [];
   const server = await startCountingServer((request) => {
     if (request.opcode === OPCODES.startup) {
       return v010Startup({ multiplexing: { max_lanes_per_connection: 4 } });
     }
     if (request.opcode >= OPCODES.commandExec) observedDataLanes.add(request.laneId);
-    return request.opcode === OPCODES.flowClaimDue ? [] : "OK";
+    if (request.opcode === OPCODES.flowClaimDue || commandExecName(request) === "FLOW.CLAIM_DUE") {
+      blockingClaimLanes.push(request.laneId);
+      return [];
+    }
+    return "OK";
   }, { fragmentResponses: false });
   const adapter = await NativeAdapter.fromUrl(
     `ferric://127.0.0.1:${(server.address() as AddressInfo).port}`,
@@ -127,8 +132,41 @@ test("never exceeds the server's max_lanes_per_connection across automatic and w
       )
     ]);
     expect(observedDataLanes.size).toBeLessThanOrEqual(4);
+    expect(blockingClaimLanes.sort()).toEqual([FIRST_WAITING_LANE, FIRST_WAITING_LANE + 1]);
   } finally {
     await adapter.close();
+  }
+
+  // With max_lanes_per_connection: 2, 1 lane is reserved for waiting commands and 1 for data.
+  const twoLanes = new Set<number>();
+  const twoBlocking: number[] = [];
+  const smallServer = await startCountingServer((request) => {
+    if (request.opcode === OPCODES.startup) {
+      return v010Startup({ multiplexing: { max_lanes_per_connection: 2 } });
+    }
+    if (request.opcode >= OPCODES.commandExec) twoLanes.add(request.laneId);
+    if (request.opcode === OPCODES.flowClaimDue || commandExecName(request) === "FLOW.CLAIM_DUE") {
+      twoBlocking.push(request.laneId);
+      return [];
+    }
+    return "OK";
+  }, { fragmentResponses: false });
+  const smallAdapter = await NativeAdapter.fromUrl(
+    `ferric://127.0.0.1:${(smallServer.address() as AddressInfo).port}`,
+    { protocolLanes: 8 }
+  );
+  try {
+    await Promise.all([
+      smallAdapter.executeCommand("GET", "k-1"),
+      smallAdapter.executeCommand("GET", "k-2"),
+      smallAdapter.executeCommand(
+        "FLOW.CLAIM_DUE", "email", "STATE", "queued", "WORKER", "w1", "LEASE_MS", 1_000, "LIMIT", 1, "BLOCK", 10
+      )
+    ]);
+    expect(twoLanes.size).toBeLessThanOrEqual(2);
+    expect(twoBlocking).toEqual([FIRST_WAITING_LANE]);
+  } finally {
+    await smallAdapter.close();
   }
 
   const scheduler = new NativeRequestScheduler();

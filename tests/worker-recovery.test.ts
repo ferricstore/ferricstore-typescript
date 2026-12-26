@@ -1,12 +1,16 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import {
   ConnectionClosedError,
   FerricStoreClient,
   FerricStoreError,
   GovernanceError,
+  HTTPAdapter,
   HTTPTransportError,
   InvalidCommandError,
   JsonCodec,
+  NativeAdapter,
   OverloadedError,
   QueueClient,
   ReconnectingExecutor,
@@ -21,8 +25,10 @@ import {
   type Queue,
   type WorkerConfig
 } from "../src/index.js";
-import { RequestFrameTooLargeError } from "../src/protocol-constants.js";
+import { decodeHTTPEnvelope } from "../src/http-envelope.js";
+import { OPCODES, RequestFrameTooLargeError } from "../src/protocol.js";
 import { limitIsFull, lostTheServer } from "../src/worker-recovery.js";
+import { commandExecName, startCountingServer, v010Startup } from "./adapter-test-support.js";
 import { ScriptedExecutor, argumentAfter, claimed, textAfter } from "./scripted-executor.js";
 
 const OK = Buffer.from("OK");
@@ -505,4 +511,158 @@ describe("a workflow worker", () => {
     expect(argumentAfter(claim, "BLOCK")).toBe(1_000);
     expect(argumentAfter(claim, "LEASE_MS")).toBe(60_000);
   });
+});
+
+describe("pre-send transport encoding errors on real adapters", () => {
+  const nativeCases = [
+    ["oversized frame", () => complete({ result: "x".repeat(8_192) })],
+    ["fractional ttlMs", () => complete({ result: "a", ttlMs: 1.5 })],
+    ["function attribute", () => complete({ attributesMerge: { f: (() => 1) as unknown as string }, result: "a" })],
+    ["unsafe integer attribute", () => complete({ attributesMerge: { f: 2 ** 60 }, result: "a" })]
+  ] as const;
+
+  it.each(nativeCases)(
+    "NativeAdapter fails job 1 on wrapped %s and continues to complete job 2",
+    async (_label, badOutcome) => {
+      const due = [claimed("email-1"), claimed("email-2")];
+      const failed: string[] = [];
+      const completed: string[] = [];
+      const server = await startCountingServer((request) => {
+        if (request.opcode === OPCODES.startup) return v010Startup();
+        const name = request.opcode === OPCODES.flowClaimDue
+          ? "FLOW.CLAIM_DUE"
+          : request.opcode === OPCODES.flowComplete
+            ? "FLOW.COMPLETE"
+            : request.opcode === OPCODES.flowFail
+              ? "FLOW.FAIL"
+              : commandExecName(request);
+        if (name === "FLOW.CLAIM_DUE") {
+          const next = due.shift();
+          return next == null ? [] : [Object.fromEntries(next)];
+        }
+        if (name === "FLOW.FAIL") {
+          const payload = request.payload as Record<string, unknown>;
+          failed.push(String(payload.id));
+          return "OK";
+        }
+        if (name === "FLOW.COMPLETE") {
+          const payload = request.payload as Record<string, unknown>;
+          completed.push(String(payload.id));
+          return "OK";
+        }
+        return "OK";
+      }, { fragmentResponses: false });
+      const adapter = await NativeAdapter.fromUrl(
+        `ferric://127.0.0.1:${(server.address() as AddressInfo).port}`,
+        { maxFrameBytes: 4_096 }
+      );
+      const client = new FerricStoreClient(adapter, { codec: new JsonCodec() });
+      const stop = new AbortController();
+      const handled: string[] = [];
+
+      try {
+        await new QueueClient(client).queue("email").worker({
+          batchSize: 1,
+          concurrency: 1,
+          idleSleepMs: 1,
+          leaseRenewal: false,
+          signal: stop.signal
+        }).run((job) => {
+          handled.push(job.id);
+          if (job.id === "email-1") return badOutcome();
+          stop.abort();
+          return complete({ result: "ok" });
+        });
+      } finally {
+        await client.close();
+      }
+
+      expect(handled).toEqual(["email-1", "email-2"]);
+      expect(failed).toEqual(["email-1"]);
+      expect(completed).toEqual(["email-2"]);
+    }
+  );
+
+  const httpCases = [
+    ["oversized maxRequestBytes", () => complete({ result: "x".repeat(2_048) })],
+    ["fractional ttlMs", () => complete({ result: "a", ttlMs: 1.5 })],
+    ["function attribute", () => complete({ attributesMerge: { f: (() => 1) as unknown as string }, result: "a" })]
+  ] as const;
+
+  it.each(httpCases)(
+    "HTTPAdapter fails job 1 on wrapped %s and continues to complete job 2",
+    async (_label, badOutcome) => {
+      const due = ["email-1", "email-2"];
+      const failed: string[] = [];
+      const completed: string[] = [];
+      const server = http.createServer((req, res) => {
+        const chunks: Buffer[] = [];
+        req.on("data", (chunk: Buffer) => chunks.push(chunk));
+        req.on("end", () => {
+          const envelope = decodeHTTPEnvelope(Buffer.concat(chunks));
+          const commands = envelope.commands as (Map<unknown, unknown> | unknown[])[];
+          const results = commands.map((entry) => {
+            const command = entry instanceof Map ? String(entry.get("command")) : String(entry[0]);
+            const payload = entry instanceof Map ? entry.get("payload") : undefined;
+            const fields = payload instanceof Map ? payload : new Map<unknown, unknown>();
+            if (command === "FLOW.CLAIM_DUE") {
+              const id = due.shift();
+              if (id == null) return { status: "ok", value: [] };
+              return {
+                status: "ok",
+                value: [{
+                  fencing_token: 1,
+                  id,
+                  lease_token: { $ferricstore_bytes: Buffer.from(`lease-${id}`).toString("base64") },
+                  partition_key: "p",
+                  run_state: "queued",
+                  state: "running",
+                  type: "email"
+                }]
+              };
+            }
+            if (command === "FLOW.FAIL") {
+              failed.push(String(fields.get("id")));
+              return { status: "ok", value: "OK" };
+            }
+            if (command === "FLOW.COMPLETE") {
+              completed.push(String(fields.get("id")));
+              return { status: "ok", value: "OK" };
+            }
+            return { status: "ok", value: "OK" };
+          });
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ encoding: "ferricstore-json-v1", results }));
+        });
+      });
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const { port } = server.address() as AddressInfo;
+      const adapter = await HTTPAdapter.fromUrl(`http://127.0.0.1:${port}`, { maxRequestBytes: 512 });
+      const client = new FerricStoreClient(adapter, { codec: new JsonCodec() });
+      const stop = new AbortController();
+      const handled: string[] = [];
+
+      try {
+        await new QueueClient(client).queue("email").worker({
+          batchSize: 1,
+          concurrency: 1,
+          idleSleepMs: 1,
+          leaseRenewal: false,
+          signal: stop.signal
+        }).run((job) => {
+          handled.push(job.id);
+          if (job.id === "email-1") return badOutcome();
+          stop.abort();
+          return complete({ result: "ok" });
+        });
+      } finally {
+        await client.close();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+
+      expect(handled).toEqual(["email-1", "email-2"]);
+      expect(failed).toEqual(["email-1"]);
+      expect(completed).toEqual(["email-2"]);
+    }
+  );
 });

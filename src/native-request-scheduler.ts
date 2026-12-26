@@ -8,6 +8,12 @@ export const FIRST_WAITING_LANE = 1 << 20;
 /** A server allows a connection 1,024 lanes; half of them are plenty for commands that wait. */
 const MAX_WAITING_LANES = 512;
 
+/** Maximum automatic data lanes to leave room for waiting lanes within `serverLanes`. */
+export function maxDataLanesForServer(serverLanes: number): number {
+  const waitingShare = serverLanes >= 2 ? Math.min(MAX_WAITING_LANES, Math.floor(serverLanes / 2)) : 0;
+  return Math.max(1, serverLanes - waitingShare);
+}
+
 export class NativeRequestScheduler {
   private dataLane = 0;
   private readonly freeWaitingLanes: number[] = [];

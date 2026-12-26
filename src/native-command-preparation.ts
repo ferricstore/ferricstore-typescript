@@ -1,10 +1,11 @@
-import { requestNotSentError } from "./errors.js";
+import { InvalidCommandError, requestNotSentError } from "./errors.js";
 import type { CommandArgument } from "./internal.js";
 import {
   buildProtocolCommand,
   encodeRequest,
   type ProtocolCommand
 } from "./protocol.js";
+import { markUnstorableError } from "./unstorable-error.js";
 
 /** Prepare a command before registering it as pending on a connection. */
 export function prepareNativeCommand(
@@ -15,7 +16,9 @@ export function prepareNativeCommand(
   try {
     return buildProtocolCommand(args, maxFrameBytes, true, claimPreference);
   } catch (error) {
-    throw requestNotSentError(error);
+    const wrapped = requestNotSentError(error);
+    if (!(error instanceof InvalidCommandError)) markUnstorableError(wrapped);
+    throw wrapped;
   }
 }
 
@@ -28,6 +31,6 @@ export function encodeNativeRequest(
   try {
     return encodeRequest(command, requestId, maxFrameBytes);
   } catch (error) {
-    throw requestNotSentError(error);
+    throw markUnstorableError(requestNotSentError(error));
   }
 }

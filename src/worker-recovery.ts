@@ -289,9 +289,16 @@ export async function settleOrFail(
 /** Whether an error was thrown before anything was sent, by a codec, local check, or payload size limit. */
 export function isUnstorable(error: unknown): boolean {
   if (error instanceof HandlerFailure || isNetworkError(error)) return false;
-  if (error instanceof RequestFrameTooLargeError) return true;
-  if (error instanceof HTTPTransportError) return isOversizedHTTPError(error);
-  return isMarkedUnstorableError(error);
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current instanceof Error && !seen.has(current)) {
+    seen.add(current);
+    if (isMarkedUnstorableError(current)) return true;
+    if (current instanceof RequestFrameTooLargeError) return true;
+    if (current instanceof HTTPTransportError && isOversizedHTTPError(current)) return true;
+    current = current.cause;
+  }
+  return false;
 }
 
 /** What a Flow keeps as its error when what its handler returned cannot be sent. */

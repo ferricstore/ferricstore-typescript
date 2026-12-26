@@ -18,7 +18,7 @@ import { pendingRequest, type PendingRequest } from "./native-pending-request.js
 import { nativeResponseTimeoutMs, timeoutNativePendingRequest } from "./native-pending-timeout.js";
 import { NativeChunkAssembler } from "./native-chunk-assembler.js";
 import { NativeResponseHandler } from "./native-response-handler.js";
-import { NativeRequestScheduler } from "./native-request-scheduler.js";
+import { NativeRequestScheduler, maxDataLanesForServer } from "./native-request-scheduler.js";
 import { NativeWriteQueue } from "./native-write-queue.js";
 import { NativeConnectionCapabilities } from "./native-connection-capabilities.js";
 import { compactResponseOpcodeSupports } from "./native-negotiation.js";
@@ -609,7 +609,10 @@ export class NativeAdapter implements CommandExecutor {
       this.flowControl.updateLaneQueueLimit(capabilities.laneQueue);
     }
     if (capabilities.lanes != null) {
-      this.protocolLanes = Math.max(1, Math.min(this.protocolLanes, capabilities.lanes));
+      this.protocolLanes = Math.max(
+        1,
+        Math.min(this.protocolLanes, maxDataLanesForServer(capabilities.lanes))
+      );
       this.requestScheduler.limitLanes(capabilities.lanes, this.protocolLanes);
     }
     if (capabilities.pipelineCommands != null) {
