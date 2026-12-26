@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-26
+
 ### Fixed
 
 - Workers no longer treat non-retryable HTTP errors (`401`, `403`, `400`, `413`, local unsent
