@@ -4,18 +4,25 @@ import {
   FerricStoreClient,
   FerricStoreError,
   GovernanceError,
+  HTTPTransportError,
   InvalidCommandError,
   JsonCodec,
   OverloadedError,
   QueueClient,
+  ReconnectingExecutor,
+  RequestNotSentError,
   StaleLeaseError,
   WorkflowClient,
+  classifyServerError,
   complete,
   fail,
   transition,
+  type Codec,
   type Queue,
   type WorkerConfig
 } from "../src/index.js";
+import { RequestFrameTooLargeError } from "../src/protocol-constants.js";
+import { limitIsFull, lostTheServer } from "../src/worker-recovery.js";
 import { ScriptedExecutor, argumentAfter, claimed, textAfter } from "./scripted-executor.js";
 
 const OK = Buffer.from("OK");
@@ -65,6 +72,30 @@ describe("the lease of a job", () => {
     expect(result).toMatchObject({ claimed: 1, completed: 0, lost: 1 });
     expect(warnings).toEqual(["the worker no longer held a Flow when it was done with it"]);
   });
+
+  it("drops a queued not-yet-started job after a single definitive lease refusal", async () => {
+    const executor = new ScriptedExecutor({
+      "FLOW.CLAIM_DUE": [[claimed("email-1"), claimed("email-2")]],
+      "FLOW.EXTEND_LEASE": (args) => args[1] === "email-2" ? lost() : OK
+    });
+    const { options, warnings } = quietly();
+    const handled: string[] = [];
+
+    const result = await emails(executor).worker({
+      ...options,
+      batchSize: 2,
+      concurrency: 1,
+      leaseMs: 60
+    }).runOnce(async (job) => {
+      handled.push(job.id);
+      if (job.id === "email-1") await pause(80);
+    });
+
+    expect(handled).toEqual(["email-1"]);
+    expect(executor.of("FLOW.EXTEND_LEASE").filter((call) => call[1] === "email-2")).toHaveLength(1);
+    expect(result).toMatchObject({ claimed: 2, completed: 1, lost: 1 });
+    expect(warnings).toEqual(["the worker no longer held a Flow when it was done with it"]);
+  });
 });
 
 describe("a batch of which the server refuses a part", () => {
@@ -110,6 +141,90 @@ describe("what a handler returns", () => {
     expect(executor.names()).toEqual(["FLOW.CLAIM_DUE", "FLOW.FAIL"]);
     expect(textAfter(executor.calls[1], "ERROR")).toMatch(/what the handler returned cannot be stored: TypeError/u);
   });
+
+  it("fails the job when a custom codec throws a plain Error while encoding", async () => {
+    const customCodec: Codec = {
+      encode(value) {
+        if (value instanceof Date) throw new Error("dates are unsupported");
+        return Buffer.from(JSON.stringify(value ?? null));
+      },
+      decode(bytes) {
+        return bytes == null ? null : (JSON.parse(bytes.toString("utf8")) as unknown);
+      }
+    };
+    const executor = new ScriptedExecutor({ "FLOW.CLAIM_DUE": [[claimed("email-1")]] });
+    const queue = new QueueClient(new FerricStoreClient(executor, { codec: customCodec })).queue("email");
+
+    const result = await queue.worker().runOnce(() => complete({ result: new Date(0) }));
+
+    expect(result).toMatchObject({ claimed: 1, completed: 0, failed: 1 });
+    expect(executor.names()).toEqual(["FLOW.CLAIM_DUE", "FLOW.FAIL"]);
+    expect(textAfter(executor.calls[1], "ERROR")).toContain("dates are unsupported");
+  });
+
+  it.each([
+    ["HTTP 413", new HTTPTransportError("Payload Too Large", { retryable: false, statusCode: 413 })],
+    ["HTTP maxRequestBytes", new HTTPTransportError("HTTP command request exceeds maxRequestBytes", { requestDisposition: "unsent" })],
+    ["native frame too large", new RequestFrameTooLargeError("native protocol request frame exceeded 1024 bytes")]
+  ])("fails the job on oversized payload (%s)", async (_label, error) => {
+    const executor = new ScriptedExecutor({
+      "FLOW.CLAIM_DUE": [[claimed("email-1")]],
+      "FLOW.COMPLETE": [error]
+    });
+
+    const result = await emails(executor).worker().runOnce(() => complete({ result: "huge" }));
+
+    expect(result).toMatchObject({ claimed: 1, completed: 0, failed: 1 });
+    expect(executor.names()).toEqual(["FLOW.CLAIM_DUE", "FLOW.COMPLETE", "FLOW.FAIL"]);
+    expect(textAfter(executor.calls[2], "ERROR")).toContain("what the handler returned cannot be stored");
+  });
+
+  it.each([
+    [
+      "fetch TypeError with ECONNREFUSED cause",
+      new TypeError("fetch failed", {
+        cause: Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED", syscall: "connect" })
+      })
+    ],
+    [
+      "AbortError",
+      new DOMException("The operation was aborted", "AbortError")
+    ],
+    [
+      "custom executor socket error",
+      new Error("socket closed")
+    ]
+  ])("does not permanently fail a healthy Flow on %s during settlement", async (_label, error) => {
+    const executor = new ScriptedExecutor({
+      "FLOW.CLAIM_DUE": [[claimed("email-1")]],
+      "FLOW.COMPLETE": [error]
+    });
+
+    await expect(emails(executor).worker().runOnce(() => complete({ result: "ok" }))).rejects.toBe(error);
+    expect(executor.names()).toEqual(["FLOW.CLAIM_DUE", "FLOW.COMPLETE"]);
+  });
+
+  it("treats fetch TypeError with ECONNREFUSED cause and AbortError as transient server loss", () => {
+    const fetchFailed = new TypeError("fetch failed", {
+      cause: Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED", syscall: "connect" })
+    });
+    const aborted = new DOMException("The operation was aborted", "AbortError");
+    const timedOut = new DOMException("The operation timed out", "TimeoutError");
+
+    expect(lostTheServer(fetchFailed)).toBe(true);
+    expect(lostTheServer(aborted)).toBe(true);
+    expect(lostTheServer(timedOut)).toBe(true);
+    expect(lostTheServer(new HTTPTransportError("Unauthorized", { retryable: false, statusCode: 401 }))).toBe(false);
+    expect(lostTheServer(new HTTPTransportError("Forbidden", { retryable: false, statusCode: 403 }))).toBe(false);
+    expect(lostTheServer(new HTTPTransportError("Bad Request", { retryable: false, statusCode: 400 }))).toBe(false);
+    expect(lostTheServer(new HTTPTransportError("Payload Too Large", { retryable: false, statusCode: 413 }))).toBe(false);
+    expect(lostTheServer(new HTTPTransportError("Service Unavailable", { retryable: true, statusCode: 503 }))).toBe(true);
+    expect(lostTheServer(new HTTPTransportError("Too Many Requests", { statusCode: 429 }))).toBe(true);
+    expect(lostTheServer(new HTTPTransportError("HTTP transport is closed", { requestDisposition: "unsent" }))).toBe(false);
+    expect(lostTheServer(new HTTPTransportError("HTTP transport is closed", { requestDisposition: "possibly_sent", retryable: false }))).toBe(false);
+    expect(lostTheServer(new RequestNotSentError("FerricStore client is closed"))).toBe(false);
+    expect(lostTheServer(new RequestNotSentError("FerricStore client is closed", { cause: aborted }))).toBe(false);
+  });
 });
 
 describe("a worker that runs until it is stopped", () => {
@@ -146,6 +261,40 @@ describe("a worker that runs until it is stopped", () => {
     });
 
     await expect(emails(executor).worker({ idleSleepMs: 1 }).run(() => undefined)).rejects.toThrow("NOPERM");
+  });
+
+  it.each([
+    [401, "Unauthorized"],
+    [403, "Forbidden"]
+  ])("exits instead of looping on non-retryable HTTP %d", async (statusCode, text) => {
+    const error = new HTTPTransportError(text, { retryable: false, statusCode });
+    const executor = new ScriptedExecutor({
+      "FLOW.CLAIM_DUE": [[claimed("email-1")], error]
+    });
+    const { options, warnings } = quietly();
+
+    await expect(
+      emails(executor).worker({ ...options, idleSleepMs: 1 }).run(() => undefined)
+    ).rejects.toBe(error);
+
+    expect(executor.of("FLOW.CLAIM_DUE")).toHaveLength(2);
+    expect(warnings).toEqual([]);
+  });
+
+  it("exits promptly when client.close() is called during worker.run()", async () => {
+    const inner = new ScriptedExecutor({
+      "FLOW.CLAIM_DUE": [[claimed("email-1")], []]
+    });
+    const reconnecting = new ReconnectingExecutor(async () => inner);
+    const client = new FerricStoreClient(reconnecting, { codec: new JsonCodec() });
+    const queue = new QueueClient(client).queue("email");
+    const { options, warnings } = quietly();
+
+    await expect(queue.worker({ ...options, idleSleepMs: 1 }).run(async () => {
+      await client.close();
+    })).rejects.toBeInstanceOf(RequestNotSentError);
+
+    expect(warnings).toEqual([]);
   });
 
   it("goes on when a job was lost", async () => {
@@ -201,6 +350,49 @@ describe("a type with a running limit", () => {
     const executor = new ScriptedExecutor({ "FLOW.CLAIM_DUE": () => full(4) });
 
     await expect(emails(executor).worker().runOnce(() => undefined)).resolves.toMatchObject({ claimed: 0 });
+  });
+
+  it("skips doomed smaller claims when GovernanceError reports free === 0", async () => {
+    const executor = new ScriptedExecutor({
+      "FLOW.CLAIM_DUE": [
+        new GovernanceError("ERR running limit is exhausted", {
+          raw: { code: "GOVERNANCE_LIMIT_EXCEEDED", free: 0, limit: 4 }
+        })
+      ]
+    });
+
+    await expect(emails(executor).worker({ batchSize: 10, concurrency: 10 }).runOnce(() => undefined))
+      .resolves.toMatchObject({ claimed: 0 });
+    expect(executor.of("FLOW.CLAIM_DUE").map((call) => argumentAfter(call, "LIMIT"))).toEqual([10]);
+  });
+
+  it("tries free directly when GovernanceError reports 0 < free < limit", async () => {
+    const executor = new ScriptedExecutor({
+      "FLOW.CLAIM_DUE": [
+        new GovernanceError("ERR running limit is exhausted", {
+          raw: { code: "GOVERNANCE_LIMIT_EXCEEDED", free: 2, limit: 4 }
+        }),
+        [claimed("email-1"), claimed("email-2")]
+      ]
+    });
+
+    const result = await emails(executor).worker({ batchSize: 10, concurrency: 10 }).runOnce(() => undefined);
+
+    expect(executor.of("FLOW.CLAIM_DUE").map((call) => argumentAfter(call, "LIMIT"))).toEqual([10, 2]);
+    expect(result).toMatchObject({ claimed: 2, completed: 2 });
+  });
+
+  it.each([
+    "Governance credits exhausted for flow-running:mail/queued",
+    "ERR Governance credits exhausted for flow-running:mail/queued",
+    "Governance limit exceeded for flow-running:mail/queued",
+    "ERR Governance limit exceeded"
+  ])("classifies %s as limit_exhausted", (message) => {
+    const error = classifyServerError(message);
+
+    expect(error).toBeInstanceOf(GovernanceError);
+    expect((error as GovernanceError).reason).toBe("limit_exhausted");
+    expect(limitIsFull(error)).toBe(true);
   });
 });
 
@@ -262,6 +454,19 @@ describe("a workflow worker", () => {
 
     expect(executor.names()).toEqual(["FLOW.CLAIM_DUE", "FLOW.FAIL"]);
     expect(textAfter(executor.calls[1], "ERROR")).toContain("what the handler returned cannot be stored");
+  });
+
+  it("fails a Flow on HTTP 413 instead of infinite-looping", async () => {
+    const executor = new ScriptedExecutor({
+      "FLOW.CLAIM_DUE": [[order("order-1", "queued")]],
+      "FLOW.COMPLETE": [new HTTPTransportError("Payload Too Large", { retryable: false, statusCode: 413 })]
+    });
+    const workflow = orders(executor);
+    workflow.state("queued", () => complete({ result: "oversized" }));
+
+    await expect(workflow.worker().runOnce()).resolves.toMatchObject({ applied: 1, claimed: 1, lost: 0 });
+    expect(executor.names()).toEqual(["FLOW.CLAIM_DUE", "FLOW.COMPLETE", "FLOW.FAIL"]);
+    expect(textAfter(executor.calls[2], "ERROR")).toContain("what the handler returned cannot be stored");
   });
 
   it("names the state the Flow is in when it goes on with stepContinue", async () => {

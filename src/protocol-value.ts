@@ -5,7 +5,7 @@ import {
   requestFrameTooLarge
 } from "./protocol-core.js";
 import * as wire from "./protocol-constants.js";
-import { setFirstProtocolMapEntry } from "./protocol-map-key.js";
+import { setFirstProtocolMapEntry, setProtocolMapEntry } from "./protocol-map-key.js";
 
 export function encodeValue(value: unknown): Buffer {
   return encodeValueWithLimit(value, Number.MAX_SAFE_INTEGER);
@@ -211,7 +211,8 @@ export function decodeValue(
   offset = 0,
   options: wire.DecodeValueOptions = {}
 ): { readonly value: unknown; readonly offset: number } {
-  const limits = {
+  const limits: wire.DecodeValueLimits = {
+    allowDuplicateMapKeys: options.allowDuplicateMapKeys === true,
     maxDepth: normalizeDecodeLimit(options.maxDepth, wire.DEFAULT_MAX_VALUE_DEPTH),
     maxItems: normalizeDecodeLimit(options.maxItems, wire.DEFAULT_MAX_VALUE_ITEMS)
   };
@@ -278,7 +279,11 @@ function decodeValueAt(
       const key = readBinary(data, offset);
       offset = key.offset;
       const item = decodeValueAt(data, offset, limits, budget, depth + 1);
-      setFirstProtocolMapEntry(value, key.value, item.value);
+      if (limits.allowDuplicateMapKeys) {
+        setFirstProtocolMapEntry(value, key.value, item.value);
+      } else {
+        setProtocolMapEntry(value, key.value, item.value);
+      }
       offset = item.offset;
     }
     return { value, offset };
@@ -304,6 +309,7 @@ export function decodeValueWithBudget(
   budget: wire.DecodeValueBudget
 ): { readonly value: unknown; readonly offset: number } {
   return decodeValueAt(data, offset, {
+    allowDuplicateMapKeys: false,
     maxDepth: wire.DEFAULT_MAX_VALUE_DEPTH,
     maxItems: wire.DEFAULT_MAX_VALUE_ITEMS
   }, budget, 0);

@@ -6,6 +6,41 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Fixed
+
+- Workers no longer treat non-retryable HTTP errors (`401`, `403`, `400`, `413`, local unsent
+  limits) or `RequestNotSentError` (such as after `client.close()`) as transient server outages.
+  Oversized HTTP payloads (`413` or `maxRequestBytes`) now fail the Flow cleanly like
+  `RequestFrameTooLargeError` instead of looping.
+- `LeaseRenewalGuard` now updates its active lease duration and reschedules its renewal interval
+  whenever `ctx.step`, `ctx.advance`, or `ctx.flow.stepContinue` changes `leaseMs` (explicitly or
+  by transitioning to a state with a configured `leaseMs`), including before `ctx.step`'s `run()`
+  closure starts. Queued (not-yet-started) jobs are now dropped after a single definitive lost-lease
+  refusal while active handlers still allow two consecutive refusals.
+- `NativeAdapter` now holds a blocking command's waiting lane until the server's response actually
+  arrives (or the connection closes), avoiding premature reuse after a client timeout, and caps
+  `protocolLanes + maxWaitingLanes` within the server's advertised `max_lanes_per_connection`.
+- `client.claimJobs()` no longer fabricates `job.runState = requestedState` when expired Flows from
+  other states may be reclaimed (`reclaimExpired !== false`); it now requests `JOBS_COMPACT_STATE`
+  by default unless `state` is set with `reclaimExpired: false`, and never stamps a synthetic
+  `runState` when `reclaimExpired !== false`.
+- `isUnstorable()` no longer misclassifies `fetch()` `TypeError`s, `AbortError`s, or arbitrary
+  executor errors as unstorable outcomes that permanently fail healthy Flows, and `isNetworkError()`
+  now walks `.cause` chains and recognizes `AbortError` and `TimeoutError`.
+- `QueueCompletionBatcher.flush(true)` no longer drops a later non-transient completion error after
+  an earlier transient server loss.
+- Duplicate native protocol map-key tolerance (first-wins for FerricStore 0.12.26 governance
+  refusals) is now scoped to non-OK error frames while normal `STATUS_OK` responses and
+  `decodeValue()` strictly reject duplicate map keys again.
+- `hydrateOmittedPayloads()` now ignores `FLOW.VALUE.MGET` entries with `omitted: true` instead of
+  assigning the omission metadata object onto `record.payload`.
+- `npx @ferricstore/ferricstore2` now falls back to `spawnSync` when `process.execve` is unavailable
+  (such as on Node 20 LTS and Node 22 < 22.15) and reports executable/launch failures cleanly.
+- `claimWithinLimit` now respects the `free` field on `GovernanceError` (`free === 0` skips doomed
+  smaller claims; `0 < free < limit` claims `free` directly), and `GovernanceError` also recognizes
+  `"Governance limit exceeded"` and `"ERR Governance credits exhausted for "` messages as
+  `limit_exhausted`.
+
 ## [0.24.0] - 2026-12-26
 
 ### Added

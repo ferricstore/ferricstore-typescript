@@ -79,4 +79,21 @@ describe("a Flow whose worker crashed", () => {
     expect(ran).toEqual([]);
     expect(executor.calls[1]?.slice(0, 4)).toEqual(["FLOW.TRANSITION", "order-1", "running", "print"]);
   });
+
+  it("claimJobs does not stamp a reclaimed crashed Flow with the requested state", async () => {
+    const executor = new FakeExecutor([
+      [[Buffer.from("order-1"), Buffer.from("tenant-a"), Buffer.from("lease-2"), 2, Buffer.from("charge")]],
+      [[Buffer.from("order-2"), Buffer.from("tenant-a"), Buffer.from("lease-3"), 3]]
+    ]);
+    const client = new FerricStoreClient(executor);
+
+    const [reclaimed] = await client.claimJobs("order", { state: "ship", worker: "w1" });
+    expect(executor.calls[0]).toContain("JOBS_COMPACT_STATE");
+    expect(reclaimed?.runState).toBe("charge");
+
+    // Even when includeState is explicitly disabled while reclaimExpired is enabled, never fabricate runState.
+    const [withoutState] = await client.claimJobs("order", { includeState: false, state: "ship", worker: "w1" });
+    expect(executor.calls[1]).toContain("JOBS_COMPACT");
+    expect(withoutState?.runState).toBeUndefined();
+  });
 });

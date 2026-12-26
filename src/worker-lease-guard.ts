@@ -45,10 +45,13 @@ export class LeaseRenewalError extends Error {
  * when the work is done.
  */
 export class LeaseRenewalGuard {
+  private activeLeaseMs: number;
+  private readonly configuredIntervalMs: number | undefined;
+  private handlerStarted = false;
   private inFlight?: Promise<void>;
   private currentJob: ClaimedItem;
-  private readonly intervalMs: number;
-  private lastRefusal?: unknown;
+  private intervalMs: number;
+  private lostError?: Error;
   private refusals = 0;
   private readonly renewalEnabled: boolean;
   private state: "active" | "paused" | "stopped" = "active";
@@ -57,15 +60,19 @@ export class LeaseRenewalGuard {
   constructor(
     private readonly client: FerricStoreClient,
     leasedJob: LeasedJob,
-    readonly leaseMs: number,
+    leaseMs: number,
     options: WorkerConfig,
     claimedLeaseMs = leaseMs
   ) {
+    this.activeLeaseMs = positiveInteger(leaseMs, 30_000);
+    this.configuredIntervalMs = options.leaseRenewIntervalMs == null || !Number.isFinite(options.leaseRenewIntervalMs)
+      ? undefined
+      : Math.max(1, Math.trunc(options.leaseRenewIntervalMs));
     this.currentJob = snapshotLeasedJob(leasedJob);
     this.renewalEnabled = options.leaseRenewal !== false;
     this.intervalMs = positiveInteger(
-      options.leaseRenewIntervalMs,
-      Math.max(1, Math.trunc(Math.min(leaseMs, claimedLeaseMs) / RENEWALS_IN_A_LEASE))
+      this.configuredIntervalMs,
+      Math.max(1, Math.trunc(Math.min(this.activeLeaseMs, claimedLeaseMs) / RENEWALS_IN_A_LEASE))
     );
     this.startRenewal();
   }
@@ -74,9 +81,34 @@ export class LeaseRenewalGuard {
     return this.currentJob;
   }
 
+  get leaseMs(): number {
+    return this.activeLeaseMs;
+  }
+
+  /** Note that the job's handler has started, so concurrent lease rotation is possible. */
+  markStarted(): void {
+    this.handlerStarted = true;
+  }
+
   /** Throw what the server said when it has given the Flow to another worker: its work is not ours. */
   throwIfLost(): void {
-    if (this.refusals >= REFUSALS_OF_A_LOST_LEASE) throw this.lastRefusal;
+    if (this.lostError != null) throw this.lostError;
+  }
+
+  /** Update the active lease duration and reschedule renewal when active. */
+  updateLeaseMs(leaseMs: number): void {
+    const nextLeaseMs = positiveInteger(leaseMs, this.activeLeaseMs);
+    const defaultInterval = Math.max(1, Math.floor(nextLeaseMs / RENEWALS_IN_A_LEASE));
+    const nextIntervalMs = this.configuredIntervalMs == null
+      ? defaultInterval
+      : Math.min(this.configuredIntervalMs, defaultInterval);
+    const changed = nextLeaseMs !== this.activeLeaseMs || nextIntervalMs !== this.intervalMs;
+    this.activeLeaseMs = nextLeaseMs;
+    this.intervalMs = nextIntervalMs;
+    if (changed && this.state === "active") {
+      this.cancelRenewal();
+      this.startRenewal();
+    }
   }
 
   async stop(): Promise<void> {
@@ -98,15 +130,19 @@ export class LeaseRenewalGuard {
    * stopped this guard while the write was in flight, update `job` without
    * restarting renewal and report `"rotated"` if the lease or fence changed.
    */
-  resumeWith(job: ClaimedItem): "active" | "rotated" | "stopped" {
+  resumeWith(job: ClaimedItem, leaseMs?: number): "active" | "rotated" | "stopped" {
     if (this.state === "stopped") {
       if (!leaseRotated(this.currentJob, job)) return "stopped";
       this.currentJob = snapshotLeasedJob(job);
       return "rotated";
     }
     if (this.state !== "paused") throw new Error("lease renewal guard is not paused");
-    if (leaseRotated(this.currentJob, job)) this.refusals = 0;
+    if (leaseRotated(this.currentJob, job)) {
+      this.refusals = 0;
+      this.lostError = undefined;
+    }
     this.currentJob = snapshotLeasedJob(job);
+    if (leaseMs != null) this.updateLeaseMs(leaseMs);
     this.state = "active";
     this.startRenewal();
     return "active";
@@ -119,16 +155,17 @@ export class LeaseRenewalGuard {
   }
 
   private startRenewal(): void {
-    if (!this.renewalEnabled || this.state !== "active" || this.refusals >= REFUSALS_OF_A_LOST_LEASE) return;
+    if (!this.renewalEnabled || this.state !== "active" || this.lostError !== undefined) return;
     this.timer = setLongInterval(() => this.renew(), this.intervalMs);
     this.timer.unref();
   }
 
   private renew(): void {
     if (this.state !== "active" || this.inFlight != null) return;
+    const requiredRefusals = this.handlerStarted ? REFUSALS_OF_A_LOST_LEASE : 1;
     const renewal = this.client.extendLease(this.job.id, {
       fencingToken: this.job.fencingToken,
-      leaseMs: this.leaseMs,
+      leaseMs: this.activeLeaseMs,
       leaseToken: this.job.leaseToken,
       partitionKey: this.job.partitionKey,
       returnOkOnSuccess: true
@@ -137,10 +174,12 @@ export class LeaseRenewalGuard {
         this.refusals = 0;
       },
       (error: unknown) => {
-        if (!isLostFlow(error)) return;
+        if (!isLostFlow(error) || !(error instanceof Error)) return;
         this.refusals += 1;
-        this.lastRefusal = error;
-        if (this.refusals >= REFUSALS_OF_A_LOST_LEASE) this.cancelRenewal();
+        if (this.refusals >= requiredRefusals) {
+          this.lostError = error;
+          this.cancelRenewal();
+        }
       }
     );
     this.inFlight = renewal;

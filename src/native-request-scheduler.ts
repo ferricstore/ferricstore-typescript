@@ -21,8 +21,9 @@ export class NativeRequestScheduler {
   }
 
   /** Keep within the number of lanes the server allows a connection. */
-  limitLanes(serverLanes: number): void {
-    this.maxWaitingLanes = Math.min(MAX_WAITING_LANES, Math.floor(serverLanes / 2));
+  limitLanes(serverLanes: number, protocolLanes = 0): void {
+    const remaining = Math.max(0, serverLanes - Math.max(0, protocolLanes));
+    this.maxWaitingLanes = Math.min(MAX_WAITING_LANES, Math.floor(serverLanes / 2), remaining);
   }
 
   assignLane(command: ProtocolCommand, protocolLanes: number): ProtocolCommand {

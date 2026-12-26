@@ -9,7 +9,7 @@ import {
   retry
 } from "./outcomes.js";
 import type { ClaimedItem, FlowRecord, WorkerConfig } from "./types.js";
-import { LeaseRenewalGuard, workerErrorPayload } from "./worker-internal.js";
+import { LeaseRenewalGuard, workerErrorPayload, workerLeaseMs } from "./worker-internal.js";
 import { HandlerFailure, settleOrFail, warnOfWorker } from "./worker-recovery.js";
 import type { WorkflowContext } from "./workflow-context.js";
 import { applyWaitForChildren, applyWorkflowOutcome } from "./workflow-outcome-application.js";
@@ -30,14 +30,17 @@ export async function executeWorkflowJob(
   settle: () => boolean,
   onStoppedRotation?: (rotated: ClaimedItem) => void
 ): Promise<boolean> {
+  const baseLeaseMs = guard.leaseMs;
   const ctx = new WorkerWorkflowContext(workflow, job, registration.name, guard.job, {
-    leaseMs: guard.leaseMs,
+    leaseMs: baseLeaseMs,
+    leaseMsForState: (stateLeaseMs) => workerLeaseMs(workerOptions, stateLeaseMs ?? baseLeaseMs),
     pause: async () => await guard.pauseForLeaseMutation(),
-    resume: (refreshed) => {
-      if (guard.resumeWith(refreshed) === "rotated") {
+    resume: (refreshed, leaseMs) => {
+      if (guard.resumeWith(refreshed, leaseMs) === "rotated") {
         onStoppedRotation?.(guard.job);
       }
-    }
+    },
+    updateLeaseMs: (leaseMs) => guard.updateLeaseMs(leaseMs)
   });
   let failure: { readonly error: unknown } | undefined;
   let value: unknown;

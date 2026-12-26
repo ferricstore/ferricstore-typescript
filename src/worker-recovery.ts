@@ -16,6 +16,7 @@ import { sleep } from "./internal.js";
 import { RequestFrameTooLargeError } from "./protocol-constants.js";
 import { QueueCompletionError } from "./queue-completion-error.js";
 import type { FencingToken, WorkerConfig } from "./types.js";
+import { isMarkedUnstorableError } from "./unstorable-error.js";
 
 const FIRST_PAUSE_MS = 100;
 const LONGEST_PAUSE_MS = 5_000;
@@ -48,28 +49,58 @@ export function lostTheServer(error: unknown): boolean {
   let cause: unknown = error;
   while (cause instanceof Error && !seen.has(cause)) {
     seen.add(cause);
+    if (cause instanceof RequestNotSentError) return false;
+    if (cause instanceof HTTPTransportError) {
+      if (cause.retryable === true) return true;
+      if (cause.retryable === false) return false;
+      if (cause.statusCode != null) return isTransientHTTPStatus(cause.statusCode);
+      cause = cause.cause;
+      continue;
+    }
     if (
       cause instanceof ConnectionClosedError ||
-      cause instanceof HTTPTransportError ||
       cause instanceof OverloadedError ||
-      cause instanceof RequestNotSentError ||
-      cause instanceof RequestTimeoutError ||
-      isNetworkError(cause)
+      cause instanceof RequestTimeoutError
     ) return true;
-    if (!(cause instanceof FerricStoreError || cause instanceof QueueCompletionError)) return false;
-    if (cause instanceof FerricStoreError && cause.retryable === true) return true;
+    if (cause instanceof FerricStoreError) {
+      if (cause.retryable === true) return true;
+      if (cause.retryable === false) return false;
+      cause = cause.cause;
+      continue;
+    }
+    if (isNetworkError(cause)) return true;
+    if (!(cause instanceof QueueCompletionError)) return false;
     cause = cause.cause;
   }
   return false;
 }
 
-/** An error of the operating system about a connection, such as `ECONNREFUSED`. */
-function isNetworkError(error: Error): boolean {
-  if (error instanceof AggregateError && error.errors.some((each) => each instanceof Error && isNetworkError(each))) {
-    return true;
+function isTransientHTTPStatus(status: number): boolean {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+function isOversizedHTTPError(error: HTTPTransportError): boolean {
+  if (error.statusCode === 413) return true;
+  if (error.cause instanceof RequestFrameTooLargeError) return true;
+  return error.retryable === false && error.message.includes("maxRequestBytes");
+}
+
+/** An error of the operating system or fetch about a connection or abort, such as `ECONNREFUSED`. */
+function isNetworkError(error: unknown, seen = new Set<unknown>()): boolean {
+  let current: unknown = error;
+  while (current instanceof Error && !seen.has(current)) {
+    seen.add(current);
+    if (current.name === "AbortError" || current.name === "TimeoutError") return true;
+    if (current instanceof AggregateError && current.errors.some((each) => isNetworkError(each, seen))) {
+      return true;
+    }
+    const { code, syscall } = current as NodeJS.ErrnoException;
+    if (typeof code === "string" && (typeof syscall === "string" || /^(?:E[A-Z]+|UND_ERR_[A-Z_]+)$/u.test(code))) {
+      return true;
+    }
+    current = current.cause;
   }
-  const { code, syscall } = error as NodeJS.ErrnoException;
-  return typeof code === "string" && (typeof syscall === "string" || /^(?:E[A-Z]+|UND_ERR_[A-Z_]+)$/u.test(code));
+  return false;
 }
 
 /** Tells the program what the worker could cope with by itself. */
@@ -194,7 +225,7 @@ export async function claimWithinLimit<T>(
     try {
       return await claim(size);
     } catch (error) {
-      smallerClaims(error, size);
+      if (smallerClaims(error, size).length === 0) break;
     }
   }
   await full?.();
@@ -221,8 +252,14 @@ export function limitIsFull(error: unknown): boolean {
 
 function smallerClaims(error: unknown, asked: number): readonly number[] {
   if (!limitIsFull(error)) throw error;
-  const limit = structuredIntegerField((error as GovernanceError).raw, "limit");
-  return (limit != null && limit > 1 ? [limit, 1] : [1]).filter((size) => size < asked);
+  const raw = (error as GovernanceError).raw;
+  const free = structuredIntegerField(raw, "free");
+  if (free === 0) return [];
+  const limit = structuredIntegerField(raw, "limit");
+  const candidates = free != null
+    ? [free, 1]
+    : limit != null && limit > 1 ? [limit, 1] : [1];
+  return [...new Set(candidates)].filter((size) => size > 0 && size < asked);
 }
 
 /**
@@ -249,11 +286,12 @@ export async function settleOrFail(
   }
 }
 
-/** Whether an error was thrown before anything was sent, by a codec or by a check of this SDK. */
+/** Whether an error was thrown before anything was sent, by a codec, local check, or payload size limit. */
 export function isUnstorable(error: unknown): boolean {
-  if (error instanceof HandlerFailure) return false;
+  if (error instanceof HandlerFailure || isNetworkError(error)) return false;
   if (error instanceof RequestFrameTooLargeError) return true;
-  return error instanceof Error && !(error instanceof FerricStoreError) && !isNetworkError(error);
+  if (error instanceof HTTPTransportError) return isOversizedHTTPError(error);
+  return isMarkedUnstorableError(error);
 }
 
 /** What a Flow keeps as its error when what its handler returned cannot be sent. */

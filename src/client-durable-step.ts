@@ -22,6 +22,7 @@ export interface DurableStepHooks {
   beforeCommit?: () => Promise<void>;
   commitFailed?: (error: unknown) => void;
   committed?: (job: ClaimedItem) => void;
+  leaseExtended?: (leaseMs: number) => void;
   replayed?: (job: ClaimedItem) => void;
 }
 
@@ -125,6 +126,7 @@ export async function runDurableStep<TResult>(
     partitionKey
   });
   assertValidatedLease(job, validated);
+  notifyWithoutReplacingOutcome(hooks.leaseExtended, leaseMs);
 
   if (validated.valueRefs != null && Object.hasOwn(validated.valueRefs, resultName)) {
     if (validated.runState !== continuation.toState) {

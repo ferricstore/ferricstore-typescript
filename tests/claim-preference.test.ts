@@ -331,14 +331,15 @@ describe("a preference on the native protocol", () => {
               bin("job-1"),
               bin("warm"),
               bin("lease-1"),
-              i64(7)
+              i64(7),
+              bin("queued")
             ]);
             socket.write(
               responseFrameFromBody(request.opcode, request.laneId, request.requestId, body, FLAG_CUSTOM_PAYLOAD)
             );
             return NO_RESPONSE;
           }
-          return [["job-1", "warm", Buffer.from("lease-1"), 7]];
+          return [["job-1", "warm", Buffer.from("lease-1"), 7, "queued"]];
         }
         return "OK";
       }, { fragmentResponses: false });

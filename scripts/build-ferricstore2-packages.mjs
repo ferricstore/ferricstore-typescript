@@ -87,6 +87,8 @@ exports.binaryPath = function binaryPath() {
 `);
   writeFileSync(join(meta, "bin.js"), `#!/usr/bin/env node
 "use strict";
+const { spawnSync } = require("node:child_process");
+const { accessSync, constants } = require("node:fs");
 const { binaryPath } = require("./index.js");
 
 function fail(why) {
@@ -103,11 +105,27 @@ try {
       "${PLATFORM_NAMES}, which npm installs unless told to leave optional packages out."
   );
 }
-if (typeof process.execve !== "function") {
-  fail("This command needs Node.js 22.15 or newer. The binary itself does not: " + binary);
+try {
+  accessSync(binary, constants.X_OK);
+} catch (error) {
+  fail("Could not run ferricstore2 (" + binary + "): " + (error instanceof Error ? error.message : String(error)));
 }
-// In place of this process: signals, standard input and the exit status are the node's.
-process.execve(binary, [binary, ...process.argv.slice(2)], process.env);
+if (typeof process.execve === "function") {
+  // In place of this process: signals, standard input and the exit status are the node's.
+  try {
+    process.execve(binary, [binary, ...process.argv.slice(2)], process.env);
+  } catch (error) {
+    fail("Could not run ferricstore2 (" + binary + "): " + (error instanceof Error ? error.message : String(error)));
+  }
+}
+const result = spawnSync(binary, process.argv.slice(2), { stdio: "inherit" });
+if (result.error) {
+  fail("Could not run ferricstore2 (" + binary + "): " + result.error.message);
+}
+if (result.signal) {
+  process.kill(process.pid, result.signal);
+}
+process.exit(result.status ?? 1);
 `);
   chmodSync(join(meta, "bin.js"), 0o755);
   writeFileSync(join(meta, "index.d.ts"), "/** The path of the ferricstore2 binary installed for this platform. */\nexport declare function binaryPath(): string;\n");

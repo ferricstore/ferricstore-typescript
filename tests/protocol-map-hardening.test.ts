@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
+import { GovernanceError } from "../src/errors.js";
 import { readCompactBinaryMap } from "../src/protocol-compact-collections.js";
 import {
   COMPACT_FLOW_RECORD,
@@ -12,13 +13,33 @@ import {
 } from "../src/protocol.js";
 
 describe("native map decoding", () => {
-  it("keeps the first of two equal generic map keys", () => {
+  it("rejects duplicate generic map keys instead of overwriting values", () => {
     const payload = genericMap([
       [Buffer.from("field"), encodeValue(1)],
       [Buffer.from("field"), encodeValue(2)]
     ]);
 
-    expect(decodeValue(payload).value).toEqual({ field: 1 });
+    expect(() => decodeValue(payload)).toThrow("duplicate map key");
+    expect(() => decodeGenericResponse(0, payload)).toThrow("duplicate map key");
+  });
+
+  it("keeps the first of two equal keys on non-OK error frames", () => {
+    const payload = genericMap([
+      [Buffer.from("code"), encodeValue("GOVERNANCE_BUDGET_EXHAUSTED")],
+      [Buffer.from("message"), encodeValue("Governance budget exhausted")],
+      [Buffer.from("retry_after_ms"), encodeValue(1_500)],
+      [Buffer.from("code"), encodeValue("error")]
+    ]);
+
+    let caught: unknown;
+    try {
+      decodeGenericResponse(1, payload);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(GovernanceError);
+    expect((caught as GovernanceError).reason).toBe("budget_exhausted");
+    expect((caught as GovernanceError).retryAfterMs).toBe(1_500);
   });
 
   it("rejects malformed UTF-8 generic map keys instead of merging replacement keys", () => {
@@ -103,4 +124,19 @@ function decodeCompactFlowRecord(value: Buffer): unknown {
   return decodeResponse(frame, OPCODES.flowGet, {
     compactResponseOpcodes: new Map([["flow_record_v1", new Set([OPCODES.flowGet])]])
   });
+}
+
+function decodeGenericResponse(status: number, value: Buffer): unknown {
+  const statusBytes = Buffer.allocUnsafe(2);
+  statusBytes.writeUInt16BE(status, 0);
+  const body = Buffer.concat([statusBytes, value]);
+  const frame: ResponseFrame = {
+    body,
+    bodyLength: body.byteLength,
+    flags: 0,
+    laneId: 1,
+    opcode: OPCODES.flowGet,
+    requestId: 1n
+  };
+  return decodeResponse(frame, OPCODES.flowGet);
 }

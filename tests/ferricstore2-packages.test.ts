@@ -84,6 +84,37 @@ describe("ferricstore2 npm packages", () => {
     expect(ran).toMatchObject({ status: 7, stdout: "--data-dir|a b|typed", stderr: "" });
   });
 
+  it("falls back to spawnSync when process.execve is unavailable", () => {
+    const command = installed('printf "%s|" "$@"; cat; exit 7');
+    const preload = join(mkdtempSync(join(tmpdir(), "ferricstore2-no-execve-")), "disable-execve.cjs");
+    writeFileSync(preload, "process.execve = undefined;\n");
+    const ran = spawnSync(process.execPath, ["--require", preload, command, "--data-dir", "a b"], {
+      encoding: "utf8",
+      input: "typed"
+    });
+    expect(ran).toMatchObject({ status: 7, stdout: "--data-dir|a b|typed", stderr: "" });
+  });
+
+  it("reports execve failures cleanly instead of an uncaught stack trace", () => {
+    const command = installed("exit 0");
+    const preload = join(mkdtempSync(join(tmpdir(), "ferricstore2-execve-err-")), "throw-execve.cjs");
+    writeFileSync(preload, 'process.execve = () => { throw new Error("EPERM simulated"); };\n');
+    const thrown = spawnSync(process.execPath, ["--require", preload, command], { encoding: "utf8" });
+    expect(thrown.status).toBe(1);
+    expect(thrown.stderr).toContain("Could not run ferricstore2");
+    expect(thrown.stderr).toContain("EPERM simulated");
+    expect(thrown.stderr).not.toContain("node:internal");
+
+    const binary = join(
+      command, "..", "..", `ferricstore2-${process.platform}-${process.arch}`, "bin", "ferricstore2"
+    );
+    chmodSync(binary, 0o644);
+    const ran = spawnSync(command, { encoding: "utf8" });
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("Could not run ferricstore2");
+    expect(ran.stderr).not.toContain("node:internal");
+  });
+
   it("runs the node in its own place, so a signal reaches the node", async () => {
     const command = installed("trap 'echo stopped; exit 0' TERM; echo $$; while :; do sleep 0.05; done");
     const running = spawn(command, { stdio: ["ignore", "pipe", "inherit"] });
