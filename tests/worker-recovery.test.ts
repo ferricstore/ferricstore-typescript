@@ -25,7 +25,6 @@ import {
   type Queue,
   type WorkerConfig
 } from "../src/index.js";
-import { decodeHTTPEnvelope } from "../src/http-envelope.js";
 import { OPCODES, RequestFrameTooLargeError } from "../src/protocol.js";
 import { limitIsFull, lostTheServer } from "../src/worker-recovery.js";
 import { commandExecName, startCountingServer, v010Startup } from "./adapter-test-support.js";
@@ -599,12 +598,27 @@ describe("pre-send transport encoding errors on real adapters", () => {
         const chunks: Buffer[] = [];
         req.on("data", (chunk: Buffer) => chunks.push(chunk));
         req.on("end", () => {
-          const envelope = decodeHTTPEnvelope(Buffer.concat(chunks));
-          const commands = envelope.commands as (Map<unknown, unknown> | unknown[])[];
+          const envelope = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+            commands?: unknown[];
+          };
+          const mapEntries = (value: unknown): Map<string, unknown> => {
+            if (typeof value !== "object" || value == null || Array.isArray(value)) return new Map();
+            const record = value as Record<string, unknown>;
+            const pairs = record.$ferricstore_map;
+            if (Array.isArray(pairs)) {
+              return new Map(
+                pairs
+                  .filter((pair): pair is [unknown, unknown] => Array.isArray(pair) && pair.length === 2)
+                  .map(([key, item]) => [String(key), item])
+              );
+            }
+            return new Map(Object.entries(record));
+          };
+          const commands = envelope.commands ?? [];
           const results = commands.map((entry) => {
-            const command = entry instanceof Map ? String(entry.get("command")) : String(entry[0]);
-            const payload = entry instanceof Map ? entry.get("payload") : undefined;
-            const fields = payload instanceof Map ? payload : new Map<unknown, unknown>();
+            const entryMap = Array.isArray(entry) ? undefined : mapEntries(entry);
+            const command = entryMap != null ? String(entryMap.get("command")) : String((entry as unknown[])[0]);
+            const fields = entryMap != null ? mapEntries(entryMap.get("payload")) : new Map<string, unknown>();
             if (command === "FLOW.CLAIM_DUE") {
               const id = due.shift();
               if (id == null) return { status: "ok", value: [] };
