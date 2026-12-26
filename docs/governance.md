@@ -177,7 +177,7 @@ await client.installPolicy("migration", { states: { queued: { maxRunning: 2 } } 
 ```
 
 A claim that asks for more than there is room for is refused as a whole, with a `GovernanceError`. Workers
-then ask for fewer by themselves, or wait. This needs ferricstore2, or a FerricStore newer than 0.12.26.
+then ask for fewer by themselves, or wait. This needs ferricstore2, or FerricStore 0.12.27 or newer.
 
 ## Circuits
 

@@ -606,7 +606,7 @@ ferricstore2 an object, <code>null</code> for an unknown user. Passwords appear 
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Replaces the server's users with those saved on disk. Changes that were not saved are lost.</p>
 <p>Users may have other rights afterwards, so the server may close open connections. FerricStore
-0.12.26 closes the one that sent this command: the call then fails with
+up to 0.12.26 closes the one that sent this command: the call then fails with
 <a href="ConnectionClosedError.html" class="tsd-kind-class">ConnectionClosedError</a> although the users were loaded. Later calls connect again.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>true</code> when the server answers before it closes the connection.</p>
@@ -1836,7 +1836,7 @@ always 0.</p>
 <div class="tsd-signature tsd-anchor-link" id="clientlist-1"><span class="tsd-kind-call-signature">clientList</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">type</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span><a href="#clientlist-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Describes this connection in the line format of a client list.</p>
-<p>FerricStore 0.12.26 lists only the connection that asks, not those of other programs. For the
+<p>FerricStore 0.12 lists only the connection that asks, not those of other programs. For the
 number of open connections read <code>ferricstore_connected_clients</code> from
 <a href="#ferricstoremetrics" class="tsd-kind-method">ferricstoreMetrics</a>. Needs the FerricStore (Elixir) server.</p>
 </div>
@@ -4751,7 +4751,7 @@ FerricStore (Elixir) server.</p>
 <div class="tsd-comment tsd-typography"><p>The definition's name.</p>
 </div></li>
 <li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/RequestContextOptions.html" class="tsd-signature-type tsd-kind-interface">RequestContextOptions</a> <span class="tsd-signature-symbol">&amp;</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">scope</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol"> = {}</span></span>
-<div class="tsd-comment tsd-typography"><p><code>scope</code> keeps only the partitions of one scope; FerricStore 0.12.26 refuses
+<div class="tsd-comment tsd-typography"><p><code>scope</code> keeps only the partitions of one scope; FerricStore 0.12 refuses
 it. <code>requestContext</code> passes the caller's identity on.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The partition keys, an empty array when nothing was started yet.</p>

@@ -552,7 +552,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Describes this connection in the line format of a client list.
    *
-   * FerricStore 0.12.26 lists only the connection that asks, not those of other programs. For the
+   * FerricStore 0.12 lists only the connection that asks, not those of other programs. For the
    * number of open connections read `ferricstore_connected_clients` from
    * {@link ferricstoreMetrics}. Needs the FerricStore (Elixir) server.
    *
@@ -1003,7 +1003,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Replaces the server's users with those saved on disk. Changes that were not saved are lost.
    *
    * Users may have other rights afterwards, so the server may close open connections. FerricStore
-   * 0.12.26 closes the one that sent this command: the call then fails with
+   * up to 0.12.26 closes the one that sent this command: the call then fails with
    * {@link ConnectionClosedError} although the users were loaded. Later calls connect again.
    *
    * @returns `true` when the server answers before it closes the connection.

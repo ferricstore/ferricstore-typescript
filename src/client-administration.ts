@@ -822,7 +822,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * FerricStore (Elixir) server.
    *
    * @param name - The definition's name.
-   * @param options - `scope` keeps only the partitions of one scope; FerricStore 0.12.26 refuses
+   * @param options - `scope` keeps only the partitions of one scope; FerricStore 0.12 refuses
    *   it. `requestContext` passes the caller's identity on.
    * @returns The partition keys, an empty array when nothing was started yet.
    *
