@@ -177,7 +177,7 @@ disk space only.
 
 ## Versions
 
-This version of the SDK, 0.23.0, needs FerricStore 0.11.4 or newer. Some features need more:
+This version of the SDK, 0.24.0, needs FerricStore 0.11.4 or newer. Some features need more:
 
 | Feature | FerricStore | ferricstore2 |
 | --- | --- | --- |

@@ -8,7 +8,7 @@ describe("public durable workflow documentation", () => {
   it("covers replay, external idempotency, waiting handoff, and migration", () => {
     const workflows = page("docs/workflows.md");
 
-    expect(page("README.md")).toContain("TypeScript SDK `0.23.0` requires FerricStore server");
+    expect(page("README.md")).toContain("TypeScript SDK `0.24.0` requires FerricStore server");
     for (const required of [
       "The step name must remain stable across retries",
       "external systems still need the same stable provider idempotency key",

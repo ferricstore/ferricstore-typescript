@@ -70,8 +70,7 @@ describe("durable step integration", () => {
     }, { exceptionPolicy: "raise" });
 
     try {
-      const now = Date.now();
-      await workflow.start(id, { nowMs: now, partitionKey, runAtMs: now, state: "created" });
+      await workflow.start(id, { partitionKey, state: "created" });
       await expect(workflow.worker({
         leaseMs: 25,
         leaseRenewal: false,
@@ -141,8 +140,7 @@ describe("durable step integration", () => {
     });
 
     try {
-      const now = Date.now();
-      await workflow.start(id, { nowMs: now, partitionKey, runAtMs: now, state: "created" });
+      await workflow.start(id, { partitionKey, state: "created" });
       await expect(workflow.worker({
         leaseRenewal: false,
         partitionKey,
@@ -223,8 +221,7 @@ describe("durable step integration", () => {
     });
 
     try {
-      const now = Date.now();
-      await workflow.start(id, { nowMs: now, partitionKey, runAtMs: now, state: "created" });
+      await workflow.start(id, { partitionKey, state: "created" });
       await expect(workflow.worker({
         leaseMs: 25,
         leaseRenewal: false,
