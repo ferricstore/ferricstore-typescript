@@ -5,6 +5,7 @@ import { appendClaimedItems, assertManyPartitionMatches } from "./client-helpers
 import { FerricStoreFlowSupportClient } from "./client-flow-support.js";
 import { snapshotClaimedItem } from "./flow-many-snapshot.js";
 import type { ClaimedItem, FlowRecord } from "./types.js";
+import { markUnstorableError } from "./unstorable-error.js";
 
 const MAX_REASON_BYTES = 64;
 
@@ -108,9 +109,9 @@ export class FerricStoreReleaseClient extends FerricStoreFlowSupportClient {
 /** @internal The server keeps a reason of 1 to 64 bytes. */
 export function assertReleaseReason(reason: unknown): asserts reason is string | undefined {
   if (reason == null) return;
-  if (typeof reason !== "string") throw new TypeError("release reason must be a string");
+  if (typeof reason !== "string") throw markUnstorableError(new TypeError("release reason must be a string"));
   const bytes = Buffer.byteLength(reason, "utf8");
   if (bytes < 1 || bytes > MAX_REASON_BYTES) {
-    throw new RangeError(`release reason must be 1 to ${MAX_REASON_BYTES} bytes`);
+    throw markUnstorableError(new RangeError(`release reason must be 1 to ${MAX_REASON_BYTES} bytes`));
   }
 }

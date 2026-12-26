@@ -7,6 +7,7 @@ import type {
   TransitionOutcome,
   WaitForChildrenOutcome
 } from "./outcomes.js";
+import { markUnstorableError } from "./unstorable-error.js";
 import { WorkflowContext } from "./workflow-context.js";
 
 export async function applyWorkflowOutcome(
@@ -71,7 +72,7 @@ async function applyTransition(
 ): Promise<void> {
   const target = ctx.workflow.stateRegistration(outcome.toState);
   if (target?.mode === "fifo" && outcome.priority != null) {
-    throw new Error("priority is not supported for fifo state");
+    throw markUnstorableError(new Error("priority is not supported for fifo state"));
   }
   await client.transition(ctx.id, {
     attributesDelete: outcome.attributesDelete,

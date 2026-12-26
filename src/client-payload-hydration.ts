@@ -27,7 +27,7 @@ export async function hydrateOmittedPayloads(
   const entries = await valueMGetEntries(client, refs, maxBytes > 0 ? { maxBytes } : {});
   omitted.forEach((record, index) => {
     const entry = entries[index];
-    if (entry?.found === true) record.payload = entry.value;
+    if (entry?.found === true && entry.omitted !== true) record.payload = entry.value;
   });
 }
 

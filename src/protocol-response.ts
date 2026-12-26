@@ -156,7 +156,7 @@ function decodeResponseValue(
   if (customPayload) {
     throw new FerricStoreError("unsupported or malformed custom protocol response", { raw: body });
   }
-  const decoded = decodeValue(body);
+  const decoded = decodeValue(body, 0, allowCompact ? undefined : { allowDuplicateMapKeys: true });
   if (decoded.offset !== body.byteLength) {
     throw new FerricStoreError("native protocol response has trailing bytes", { raw: body });
   }

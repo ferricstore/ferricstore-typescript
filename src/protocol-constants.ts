@@ -20,11 +20,13 @@ export const DEFAULT_MAX_VALUE_DEPTH = nativeProtocol.defaultMaxValueDepth;
 export const MAX_FRAMES_PER_DECODE = nativeProtocol.maxFramesPerDecode;
 
 export interface DecodeValueOptions {
+  readonly allowDuplicateMapKeys?: boolean;
   readonly maxDepth?: number;
   readonly maxItems?: number;
 }
 
 export interface DecodeValueLimits {
+  readonly allowDuplicateMapKeys: boolean;
   readonly maxDepth: number;
   readonly maxItems: number;
 }

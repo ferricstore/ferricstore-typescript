@@ -224,15 +224,16 @@ export class WorkflowContext {
       throw new TypeError("toState must be a non-empty string");
     }
     const current = this.durableClaim();
+    const advanceOptions = { ...this.withLease(options, toState), toState };
     await this.beforeCommit();
     let refreshed: ClaimedItem;
     try {
-      refreshed = await advanceClaim(this.client, current, { ...this.withLease(options), toState });
+      refreshed = await advanceClaim(this.client, current, advanceOptions);
     } catch (error) {
       this.commitFailed(error);
       throw error;
     }
-    this.committed(refreshed);
+    this.committed(refreshed, advanceOptions.leaseMs);
     return alreadyApplied(refreshed);
   }
 
@@ -267,13 +268,15 @@ export class WorkflowContext {
    */
   async step<TResult>(options: StepOptions<TResult>): Promise<WorkflowStepResult<TResult>> {
     let applied = false;
-    const stepped = await runDurableStep(this.client, this.durableClaim(), this.withLease(options), {
+    const stepOptions = this.withLease(options, options.toState);
+    const stepped = await runDurableStep(this.client, this.durableClaim(), stepOptions, {
       beforeCommit: async () => await this.beforeCommit(),
       commitFailed: (error) => this.commitFailed(error),
       committed: (job) => {
         applied = true;
-        this.committed(job);
+        this.committed(job, stepOptions.leaseMs);
       },
+      leaseExtended: (leaseMs) => this.mutationCoordinator?.updateLeaseMs?.(leaseMs),
       replayed: (job) => this.replayed(job)
     });
     return applied
@@ -284,14 +287,19 @@ export class WorkflowContext {
   /**
    * @internal
    *
-   * Adds the worker's lease to options that name none. A shorter one could run out before the
-   * worker renews it, and another worker would take the Flow.
+   * Adds the target state's or worker's lease to options that name none. A shorter one could run
+   * out before the worker renews it, and another worker would take the Flow.
    *
    * @param options - What the handler gave.
+   * @param toState - The target state, whose configured lease applies when set.
    * @returns The same options, with a lease.
    */
-  withLease<T extends { leaseMs?: number }>(options: T): T {
-    const leaseMs = options.leaseMs ?? this.mutationCoordinator?.leaseMs;
+  withLease<T extends { leaseMs?: number }>(options: T, toState?: string): T {
+    if (options.leaseMs != null) return options;
+    const targetLeaseMs = toState == null ? undefined : this.workflow.stateRegistration(toState)?.leaseMs;
+    const leaseMs = this.mutationCoordinator?.leaseMsForState != null
+      ? this.mutationCoordinator.leaseMsForState(targetLeaseMs)
+      : targetLeaseMs ?? this.mutationCoordinator?.leaseMs;
     return leaseMs == null ? options : { ...options, leaseMs };
   }
 
@@ -362,7 +370,11 @@ export class WorkflowContext {
    * @param change - Sends it.
    * @returns What the server answered.
    */
-  async renewClaim<T extends FlowRecord | ClaimedItem>(toState: string, change: () => Promise<T>): Promise<T> {
+  async renewClaim<T extends FlowRecord | ClaimedItem>(
+    toState: string,
+    change: () => Promise<T>,
+    leaseMs?: number
+  ): Promise<T> {
     await this.beforeCommit();
     try {
       const response = await change();
@@ -374,7 +386,7 @@ export class WorkflowContext {
         runState: response.runState ?? toState,
         state: response.state,
         type: this.leaseJob.type
-      });
+      }, leaseMs);
       return response;
     } catch (error) {
       this.commitFailed(error);
@@ -565,10 +577,10 @@ export class WorkflowContext {
     this.mutationPhase = "uncertain";
   }
 
-  private committed(job: ClaimedItem): void {
+  private committed(job: ClaimedItem, leaseMs?: number): void {
     this.acceptJob(job);
     this.appliedMutation = true;
-    this.mutationCoordinator?.resume(job);
+    this.mutationCoordinator?.resume(job, leaseMs);
   }
 
   private replayed(job: ClaimedItem): void {

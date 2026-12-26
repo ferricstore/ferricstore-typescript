@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
 import { FerricStoreError, GovernanceError, LockNotOwnedError, classifyServerError } from "../src/index.js";
-import { decodeValue, encodeValue } from "../src/protocol.js";
+import { OPCODES, decodeResponse, encodeValue } from "../src/protocol.js";
 
 /** What FerricStore 0.12.26 sends: the code twice, first the reason and then "error". */
 function refusalWithTwoCodes(): Buffer {
@@ -22,10 +22,26 @@ function refusalWithTwoCodes(): Buffer {
 }
 
 describe("refusals of the governance rules", () => {
-  it("keeps the first of two equal keys, which has the reason", () => {
-    const { value } = decodeValue(refusalWithTwoCodes());
+  it("keeps the first of two equal keys on error frames, which has the reason", () => {
+    const body = Buffer.concat([Buffer.from([0, 1]), refusalWithTwoCodes()]);
+    let caught: unknown;
+    try {
+      decodeResponse({
+        body,
+        bodyLength: body.byteLength,
+        flags: 0,
+        laneId: 1,
+        opcode: OPCODES.flowClaimDue,
+        requestId: 1n
+      }, OPCODES.flowClaimDue);
+    } catch (error) {
+      caught = error;
+    }
 
-    expect(String((value as { code: unknown }).code)).toBe("GOVERNANCE_BUDGET_EXHAUSTED");
+    expect(caught).toBeInstanceOf(GovernanceError);
+    expect((caught as GovernanceError).reason).toBe("budget_exhausted");
+    expect((caught as GovernanceError).retryAfterMs).toBe(1_500);
+    expect(String(((caught as GovernanceError).raw as { code: unknown }).code)).toBe("GOVERNANCE_BUDGET_EXHAUSTED");
   });
 
   it.each([

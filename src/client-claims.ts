@@ -210,14 +210,15 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
    */
   async claimJobs(type: string, options: Omit<ClaimDueOptions, "jobOnly">): Promise<ClaimedItem[]> {
     const requestedState = options.state;
-    const includeState = options.includeState ?? requestedState == null;
+    const singleNonReclaimingState = requestedState != null && options.reclaimExpired === false;
+    const includeState = options.includeState ?? !singleNonReclaimingState;
     const jobs = (await this.claimDue(type, {
       ...options,
       includeState,
       jobOnly: true,
       limit: options.limit ?? 100
     })) as ClaimedItem[];
-    if (!includeState && requestedState != null) {
+    if (!includeState && singleNonReclaimingState) {
       for (const job of jobs) {
         if (job[CLAIMED_ITEM_WIRE] != null) job.runState ??= requestedState;
       }

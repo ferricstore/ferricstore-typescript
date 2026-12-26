@@ -164,17 +164,18 @@ export class WorkflowFlowCommands {
       fromState?: string;
     } = {}
   ): Promise<FlowRecord | ClaimedItem> {
+    const stepOptions = this.ctx.withLease(options, toState);
     // The context method intentionally preserves the deprecated low-level surface.
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     return await this.ctx.renewClaim(toState, async () => await this.ctx.client.stepContinue(this.ctx.id, {
-      ...this.ctx.withLease(options),
+      ...stepOptions,
       fencingToken: this.ctx.fencingToken,
       fromState: options.fromState ?? this.ctx.stateName,
       leaseToken: this.ctx.leaseToken,
       partitionKey: options.partitionKey ?? this.ctx.partitionKey,
       type: options.type ?? this.ctx.type,
       toState
-    }));
+    }), stepOptions.leaseMs);
   }
 
   /**

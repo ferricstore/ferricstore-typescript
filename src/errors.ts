@@ -474,7 +474,9 @@ export class GovernanceError extends FerricStoreError {
  * to a completion and a claim in one request.
  */
 function saysLimitIsFull(message: string): boolean {
-  return message.startsWith("Governance credits exhausted for ");
+  const normalized = message.startsWith("ERR ") ? message.slice(4) : message;
+  return normalized.startsWith("Governance credits exhausted for ") ||
+    normalized.startsWith("Governance limit exceeded");
 }
 
 function governanceReason(raw: unknown): GovernanceReason | undefined {

@@ -121,7 +121,9 @@ export class QueueCompletionBatcher {
   }
 
   private recordError(error: unknown): void {
-    this.firstError ??= { error };
+    if (this.firstError == null || (lostTheServer(this.firstError.error) && !lostTheServer(error))) {
+      this.firstError = { error };
+    }
   }
 
   private schedulePartialFlush(): void {
@@ -168,6 +170,8 @@ export class QueueCompletionBatcher {
     if (trouble != null) {
       if (!lostTheServer(trouble.error)) this.disableRefill();
       this.recordError(trouble.error);
+    } else if (this.firstError != null && lostTheServer(this.firstError.error)) {
+      this.firstError = undefined;
     }
     entries.forEach((entry, index) => {
       if (index > 0) entry.resolve();

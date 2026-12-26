@@ -87,6 +87,8 @@ exports.binaryPath = function binaryPath() {
 `);
   writeFileSync(join(meta, "bin.js"), `#!/usr/bin/env node
 "use strict";
+const { spawn } = require("node:child_process");
+const { accessSync, constants } = require("node:fs");
 const { binaryPath } = require("./index.js");
 
 function fail(why) {
@@ -103,11 +105,61 @@ try {
       "${PLATFORM_NAMES}, which npm installs unless told to leave optional packages out."
   );
 }
-if (typeof process.execve !== "function") {
-  fail("This command needs Node.js 22.15 or newer. The binary itself does not: " + binary);
+try {
+  accessSync(binary, constants.X_OK);
+} catch (error) {
+  fail("Could not run ferricstore2 (" + binary + "): " + (error instanceof Error ? error.message : String(error)));
 }
-// In place of this process: signals, standard input and the exit status are the node's.
-process.execve(binary, [binary, ...process.argv.slice(2)], process.env);
+if (typeof process.execve === "function") {
+  // In place of this process: signals, standard input and the exit status are the node's.
+  try {
+    process.execve(binary, [binary, ...process.argv.slice(2)], process.env);
+  } catch (error) {
+    fail("Could not run ferricstore2 (" + binary + "): " + (error instanceof Error ? error.message : String(error)));
+  }
+}
+let child;
+let pendingSignal = null;
+const handlers = ["SIGTERM", "SIGINT", "SIGHUP"].map((signal) => {
+  const handler = () => {
+    if (!child) {
+      pendingSignal = signal;
+      return;
+    }
+    if (child.exitCode == null && child.signalCode == null) {
+      try {
+        child.kill(signal);
+      } catch {
+        // The child may have already exited.
+      }
+    }
+  };
+  process.on(signal, handler);
+  return [signal, handler];
+});
+const cleanup = () => {
+  for (const [signal, handler] of handlers) process.off(signal, handler);
+};
+child = spawn(binary, process.argv.slice(2), { stdio: "inherit" });
+if (pendingSignal && child.exitCode == null && child.signalCode == null) {
+  try {
+    child.kill(pendingSignal);
+  } catch {
+    // The child may have already exited.
+  }
+}
+child.on("error", (error) => {
+  cleanup();
+  fail("Could not run ferricstore2 (" + binary + "): " + error.message);
+});
+child.on("exit", (code, signal) => {
+  cleanup();
+  if (signal) {
+    process.kill(process.pid, signal);
+    return;
+  }
+  process.exit(code ?? 1);
+});
 `);
   chmodSync(join(meta, "bin.js"), 0o755);
   writeFileSync(join(meta, "index.d.ts"), "/** The path of the ferricstore2 binary installed for this platform. */\nexport declare function binaryPath(): string;\n");

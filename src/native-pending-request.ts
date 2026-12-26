@@ -16,12 +16,19 @@ export interface PendingRequest {
   readonly reject: (reason: unknown) => void;
   readonly resolve: (value: unknown) => void;
   timedOut?: boolean;
+  readonly waitingLane?: number;
 }
 
 /** A sent request's entry: its reply settles it and cancels its timer. */
 export function pendingRequest(
   command: ProtocolCommand,
-  sent: { readonly hasFlowControlCredit: boolean; readonly laneId: number; readonly timeoutMs: number | undefined; readonly timer: LongTimer | undefined },
+  sent: {
+    readonly hasFlowControlCredit: boolean;
+    readonly laneId: number;
+    readonly timeoutMs: number | undefined;
+    readonly timer: LongTimer | undefined;
+    readonly waitingLane?: number;
+  },
   resolve: (value: unknown) => void,
   reject: (reason: Error) => void
 ): PendingRequest {
@@ -40,6 +47,7 @@ export function pendingRequest(
     resolve: (value: unknown) => {
       sent.timer?.cancel();
       resolve(value);
-    }
+    },
+    ...(sent.waitingLane == null ? {} : { waitingLane: sent.waitingLane })
   };
 }

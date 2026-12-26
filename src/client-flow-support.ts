@@ -34,6 +34,8 @@ import {
 } from "./flow-fork.js";
 import { executeProducerWriteWithBackpressure } from "./producer-backpressure.js";
 import { flowPolicySnapshotFromResp, type FlowPolicySnapshot } from "./flow-policy.js";
+import { encodeFlowValue } from "./flow-value-snapshot.js";
+import { markUnstorableError } from "./unstorable-error.js";
 import { installPolicyArgs } from "./flow-policy-args.js";
 
 /**
@@ -376,14 +378,14 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
      */
     valueRefs?: Record<string, string>;
   } = {}): Promise<unknown> {
-    if (children.length === 0) throw new TypeError("spawnChildren children must be non-empty");
+    if (children.length === 0) throw markUnstorableError(new TypeError("spawnChildren children must be non-empty"));
     const { failure, success } = spawnTargets(options);
     let extendedItems = false;
     let mixed = false;
     for (let index = 0; index < children.length; index += 1) {
       const child = children[index];
       if (!Object.hasOwn(children, index) || child == null) {
-        throw new TypeError("spawnChildren children must be dense");
+        throw markUnstorableError(new TypeError("spawnChildren children must be dense"));
       }
       if (child.values != null || child.valueRefs != null) extendedItems = true;
       if (child.partitionKey != null) mixed = true;
@@ -411,7 +413,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
     if (extendedItems) {
       args.push("ITEMS_EXT", children.length);
       for (const child of children) {
-        args.push(child.id, child.partitionKey ?? "-", child.type, this.codec.encode(child.payload));
+        args.push(child.id, child.partitionKey ?? "-", child.type, encodeFlowValue(this.codec, child.payload));
         appendNamedCounts(args, this.codec, child.values ?? {}, child.valueRefs ?? {});
       }
     } else {
@@ -422,11 +424,11 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
       for (const child of children) {
         if (mixed) {
           if (child.partitionKey == null) {
-            throw new Error("mixed spawnChildren children require partitionKey");
+            throw markUnstorableError(new Error("mixed spawnChildren children require partitionKey"));
           }
-          args.push(child.id, child.partitionKey, child.type, this.codec.encode(child.payload));
+          args.push(child.id, child.partitionKey, child.type, encodeFlowValue(this.codec, child.payload));
         } else {
-          args.push(child.id, child.type, this.codec.encode(child.payload));
+          args.push(child.id, child.type, encodeFlowValue(this.codec, child.payload));
         }
       }
     }
@@ -638,11 +640,11 @@ function spawnTargets(options: {
   readonly waitState?: string;
 }): { readonly failure: string; readonly success: string } {
   const { failure, success, wait = "all", waitState } = options;
-  if (success == null) throw new TypeError("spawnChildren needs success: the state the parent goes to");
+  if (success == null) throw markUnstorableError(new TypeError("spawnChildren needs success: the state the parent goes to"));
   if (wait === "none") return { failure: failure ?? success, success };
-  if (failure == null) throw new TypeError("spawnChildren needs failure: the state for when the children fail");
+  if (failure == null) throw markUnstorableError(new TypeError("spawnChildren needs failure: the state for when the children fail"));
   if (waitState == null) {
-    throw new TypeError(`spawnChildren with wait "${wait}" needs waitState: the state the parent waits in`);
+    throw markUnstorableError(new TypeError(`spawnChildren with wait "${wait}" needs waitState: the state the parent waits in`));
   }
   return { failure, success };
 }

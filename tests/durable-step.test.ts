@@ -15,7 +15,7 @@ const STEP_VALUE_NAME =
   "__ferricstore_step__:sha256:ea8eb3a35639b63a2fd520c0ec03b3c5508553f55f02f6e52e8ac5d9e37121b7";
 
 describe("durable workflow steps", () => {
-  it("makes a normal single-state claim immediately chainable without a larger response", async () => {
+  it("makes a non-reclaiming single-state claim immediately chainable without a larger response", async () => {
     const firstLease = Buffer.from("lease-1");
     const secondLease = Buffer.from("lease-2");
     const executor = new FakeExecutor([
@@ -26,6 +26,7 @@ describe("durable workflow steps", () => {
 
     const [job] = await client.claimJobs("order", {
       partitionKey: "tenant-a",
+      reclaimExpired: false,
       state: "created",
       worker: "worker-1"
     });

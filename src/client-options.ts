@@ -496,8 +496,9 @@ export interface ClaimDueOptions {
   /** Leave out a named value larger than this, in bytes. */
   valueMaxBytes?: number;
   /**
-   * With `jobOnly`: also bring the state each Flow was claimed from. Needed when you claim several
-   * states and act on which one it is.
+   * With `jobOnly`: also bring the state each Flow was claimed from. `claimJobs` asks for it by
+   * default unless `state` is set with `reclaimExpired: false`, because reclaimed expired Flows can
+   * come from another state.
    */
   includeState?: boolean;
   /**

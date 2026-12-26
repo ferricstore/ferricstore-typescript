@@ -105,7 +105,8 @@ export class HTTPTransport {
     if (this.#closed) return;
     this.#closed = true;
     const error = new HTTPTransportError("HTTP transport is closed", {
-      requestDisposition: "possibly_sent"
+      requestDisposition: "possibly_sent",
+      retryable: false
     });
     for (const controller of this.#requests) controller.abort(error);
     this.#httpAgent.destroy();

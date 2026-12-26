@@ -126,6 +126,7 @@ export class WorkerDrain {
   start(job: HeldJob): boolean {
     if (job.state !== "waiting") return false;
     job.state = "running";
+    job.guard.markStarted();
     return true;
   }
 

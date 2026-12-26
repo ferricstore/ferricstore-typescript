@@ -98,4 +98,21 @@ describe("payloads above the inline limit", () => {
     expect(record.payload).toEqual(payload);
     expect(commands.map((args) => args[0])).toEqual(["FLOW.START_AND_CLAIM"]);
   });
+
+  it("never assigns a FLOW.VALUE.MGET omission sentinel object onto record.payload", async () => {
+    const sentinel = { ref: "ref-big", value_omitted: true, value_size: 70_012 };
+    const executor: CommandExecutor = {
+      async executeCommand(...args): Promise<unknown> {
+        if (args[0] === "FLOW.CLAIM_DUE") return [claimed("big", { ref: "ref-big", size: 70_012 })];
+        if (args[0] === "FLOW.VALUE.MGET") return [sentinel];
+        throw new Error(`unexpected command ${JSON.stringify(args[0])}`);
+      }
+    };
+    const client = new FerricStoreClient(executor, { codec: new JsonCodec() });
+
+    const [record] = await client.claimDue("doc", { payload: true, worker: "w" });
+
+    expect(record).toMatchObject({ payloadOmitted: true, payloadRef: "ref-big", payloadSize: 70_012 });
+    expect(record?.payload).toBeUndefined();
+  });
 });

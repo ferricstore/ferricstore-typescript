@@ -18,7 +18,7 @@ import { pendingRequest, type PendingRequest } from "./native-pending-request.js
 import { nativeResponseTimeoutMs, timeoutNativePendingRequest } from "./native-pending-timeout.js";
 import { NativeChunkAssembler } from "./native-chunk-assembler.js";
 import { NativeResponseHandler } from "./native-response-handler.js";
-import { NativeRequestScheduler } from "./native-request-scheduler.js";
+import { NativeRequestScheduler, maxDataLanesForServer } from "./native-request-scheduler.js";
 import { NativeWriteQueue } from "./native-write-queue.js";
 import { NativeConnectionCapabilities } from "./native-connection-capabilities.js";
 import { compactResponseOpcodeSupports } from "./native-negotiation.js";
@@ -373,34 +373,40 @@ export class NativeAdapter implements CommandExecutor {
     }
     const waitingLane = this.requestScheduler.takeWaitingLane(command);
     if (waitingLane == null) return this.requestOnLane(command);
-    return this.requestOnLane({ ...command, laneId: waitingLane })
-      .finally(() => { this.requestScheduler.giveBackWaitingLane(waitingLane); });
+    return this.requestOnLane({ ...command, laneId: waitingLane }, waitingLane);
   }
 
-  private requestOnLane(command: ProtocolCommand): Promise<unknown> {
+  private requestOnLane(command: ProtocolCommand, waitingLane?: number): Promise<unknown> {
     const assigned = this.requestScheduler.assignLane(command, this.protocolLanes);
     const laneId = assigned.laneId ?? 0;
     const responseTimeoutMs = nativeResponseTimeoutMs(assigned, this.timeoutMs);
     // FerricStore enforces advertised credits on data opcodes. Control opcodes
     // bypass the server counters, which also lets WINDOW_UPDATE reopen zero.
     if (command.opcode < OPCODES.commandExec && command.opcode !== OPCODES.pipeline) {
-      return this.sendAcquiredRequest(assigned, laneId, responseTimeoutMs, false);
+      return this.sendAcquiredRequest(assigned, laneId, responseTimeoutMs, false, false, waitingLane);
     }
     if (this.flowControl.tryAcquire(laneId)) {
-      return this.sendAcquiredRequest(assigned, laneId, responseTimeoutMs);
+      return this.sendAcquiredRequest(assigned, laneId, responseTimeoutMs, true, false, waitingLane);
     }
-    return this.waitForCreditAndSend(assigned, laneId, Date.now(), responseTimeoutMs);
+    return this.waitForCreditAndSend(assigned, laneId, Date.now(), responseTimeoutMs, waitingLane);
   }
 
   private async waitForCreditAndSend(
     command: ProtocolCommand,
     laneId: number,
     startedAtMs: number,
-    responseTimeoutMs: number | undefined
+    responseTimeoutMs: number | undefined,
+    waitingLane?: number
   ): Promise<unknown> {
-    await this.flowControl.wait(laneId, Math.min(this.timeoutMs, responseTimeoutMs ?? this.timeoutMs));
+    try {
+      await this.flowControl.wait(laneId, Math.min(this.timeoutMs, responseTimeoutMs ?? this.timeoutMs));
+    } catch (error) {
+      this.giveBackWaitingLane(waitingLane);
+      throw error;
+    }
     if (this.closed || this.draining) {
       this.flowControl.release(laneId);
+      this.giveBackWaitingLane(waitingLane);
       throw unsentConnectionClosedError();
     }
     const remainingMs = responseTimeoutMs == null
@@ -408,9 +414,10 @@ export class NativeAdapter implements CommandExecutor {
       : responseTimeoutMs - (Date.now() - startedAtMs);
     if (remainingMs != null && remainingMs <= 0) {
       this.flowControl.release(laneId);
+      this.giveBackWaitingLane(waitingLane);
       throw new RequestTimeoutError(responseTimeoutMs ?? this.timeoutMs, "unsent");
     }
-    return await this.sendAcquiredRequest(command, laneId, remainingMs);
+    return await this.sendAcquiredRequest(command, laneId, remainingMs, true, false, waitingLane);
   }
 
   private sendAcquiredRequest(
@@ -418,9 +425,11 @@ export class NativeAdapter implements CommandExecutor {
     laneId: number,
     timeoutMs: number | undefined,
     hasFlowControlCredit = true,
-    admitted = false
+    admitted = false,
+    waitingLane?: number
   ): Promise<unknown> {
     if (!hasFlowControlCredit && this.pendingControlRequests >= this.maxPendingControlRequests) {
+      this.giveBackWaitingLane(waitingLane);
       return Promise.reject(new OverloadedError(
         "FerricStore client control request limit is full",
         { reason: "client_control_requests_full" }
@@ -431,13 +440,25 @@ export class NativeAdapter implements CommandExecutor {
     const room = hasFlowControlCredit && !admitted ? this.writeQueue.room(timeoutMs) : undefined;
     if (room != null) {
       return room.then(
-        (waited) => this.sendAcquiredRequest(command, laneId, timeoutMs == null ? undefined : Math.max(1, timeoutMs - waited), true, true),
-        (error: unknown) => { this.flowControl.release(laneId); throw error; }
+        (waited) => this.sendAcquiredRequest(
+          command,
+          laneId,
+          timeoutMs == null ? undefined : Math.max(1, timeoutMs - waited),
+          true,
+          true,
+          waitingLane
+        ),
+        (error: unknown) => {
+          this.flowControl.release(laneId);
+          this.giveBackWaitingLane(waitingLane);
+          throw error;
+        }
       );
     }
     if (admitted && (this.closed || this.draining)) {
       this.flowControl.release(laneId);
       this.writeQueue.admitted();
+      this.giveBackWaitingLane(waitingLane);
       return Promise.reject(unsentConnectionClosedError());
     }
     let requestId: bigint;
@@ -452,6 +473,7 @@ export class NativeAdapter implements CommandExecutor {
     } catch (error) {
       if (hasFlowControlCredit) this.flowControl.release(laneId);
       if (admitted) this.writeQueue.admitted();
+      this.giveBackWaitingLane(waitingLane);
       return Promise.reject(error instanceof Error ? error : requestNotSentError(error));
     }
 
@@ -462,10 +484,17 @@ export class NativeAdapter implements CommandExecutor {
       timer?.unref();
 
       if (!hasFlowControlCredit) this.pendingControlRequests += 1;
-      this.pending.set(requestId, pendingRequest(command, { hasFlowControlCredit, laneId, timeoutMs, timer }, resolve, reject));
+      this.pending.set(
+        requestId,
+        pendingRequest(command, { hasFlowControlCredit, laneId, timeoutMs, timer, waitingLane }, resolve, reject)
+      );
       this.writeQueue.write(requestId, frame);
       if (admitted) this.writeQueue.admitted();
     });
+  }
+
+  private giveBackWaitingLane(waitingLane: number | undefined): void {
+    if (waitingLane != null) this.requestScheduler.giveBackWaitingLane(waitingLane);
   }
 
   private timeoutPending(requestId: bigint, timeoutMs: number): void {
@@ -508,6 +537,7 @@ export class NativeAdapter implements CommandExecutor {
     for (const [requestId, pending] of this.pending) {
       pending.lateResponseTimer?.cancel();
       if (pending.hasFlowControlCredit) this.flowControl.release(pending.laneId);
+      this.giveBackWaitingLane(pending.waitingLane);
       pending.reject(this.writeQueue.has(requestId) ? unsentError : dispatchedError);
     }
     this.pending.clear();
@@ -558,6 +588,7 @@ export class NativeAdapter implements CommandExecutor {
     this.chunkAssembler.discardRequest(requestId);
     if (pending.hasFlowControlCredit) this.flowControl.release(pending.laneId);
     else this.pendingControlRequests = Math.max(0, this.pendingControlRequests - 1);
+    this.giveBackWaitingLane(pending.waitingLane);
     this.finishDrainIfIdle();
     return pending;
   }
@@ -578,8 +609,11 @@ export class NativeAdapter implements CommandExecutor {
       this.flowControl.updateLaneQueueLimit(capabilities.laneQueue);
     }
     if (capabilities.lanes != null) {
-      this.protocolLanes = Math.min(this.protocolLanes, capabilities.lanes);
-      this.requestScheduler.limitLanes(capabilities.lanes);
+      this.protocolLanes = Math.max(
+        1,
+        Math.min(this.protocolLanes, maxDataLanesForServer(capabilities.lanes))
+      );
+      this.requestScheduler.limitLanes(capabilities.lanes, this.protocolLanes);
     }
     if (capabilities.pipelineCommands != null) {
       this.maxPipelineCommands = capabilities.pipelineCommands;

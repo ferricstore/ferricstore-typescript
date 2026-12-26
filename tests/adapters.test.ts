@@ -664,7 +664,7 @@ test("NativeAdapter caps automatic lanes to the STARTUP multiplexing limit", asy
   const lanes: number[] = [];
   const server = await startCountingServer((request) => {
     if (request.opcode === OPCODES.startup) {
-      return { multiplexing: { max_lanes_per_connection: 2 } };
+      return { multiplexing: { max_lanes_per_connection: 4 } };
     }
     if (request.opcode === OPCODES.get) {
       lanes.push(request.laneId);
@@ -681,6 +681,7 @@ test("NativeAdapter caps automatic lanes to the STARTUP multiplexing limit", asy
     for (let index = 0; index < 4; index += 1) {
       await adapter.executeCommand("GET", `key-${index}`);
     }
+    // 2 of the 4 lanes are reserved for waiting commands; automatic data lanes cycle 1..2.
     expect(lanes).toEqual([1, 2, 1, 2]);
   } finally {
     await adapter.close();

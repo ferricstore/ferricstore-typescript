@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ConnectionClosedError,
   FerricStoreClient,
+  InvalidCommandError,
   QueueClient,
   QueueCompletionError
 } from "../src/index.js";
+import { QueueCompletionBatcher } from "../src/queue-completion-batcher.js";
+import { LeaseRenewalGuard } from "../src/worker-lease-guard.js";
 import type { CommandExecutor } from "../src/adapters.js";
 import type { CommandArgument } from "../src/internal.js";
 
@@ -79,5 +83,46 @@ describe("Queue asynchronous completion errors", () => {
     await expect(worker.runBatchOnce(() => undefined)).resolves.toMatchObject({ completed: 0 });
     await expect(worker.flush()).rejects.toMatchObject({ cause: failure, completed: 1 });
     await expect(worker.flush()).resolves.toBe(0);
+  });
+
+  it("QueueCompletionBatcher.flush(true) surfaces a later non-transient error after an earlier transient error", async () => {
+    const transient = new ConnectionClosedError("possibly_sent");
+    const permanent = new InvalidCommandError("ERR bad completion");
+    let calls = 0;
+    const executor: CommandExecutor = {
+      async executeCommand(...args: CommandArgument[]): Promise<unknown> {
+        if (args[0] === "FLOW.COMPLETE_MANY") {
+          calls += 1;
+          throw calls === 1 ? transient : permanent;
+        }
+        return Buffer.from("OK");
+      }
+    };
+    const client = new FerricStoreClient(executor);
+    const queue = new QueueClient(client).queue("email");
+    const batcher = new QueueCompletionBatcher(queue, {
+      batchSize: 1,
+      fuseCompleteClaim: false,
+      leaseRenewal: false,
+      worker: "worker-1"
+    });
+    const guard1 = new LeaseRenewalGuard(client, {
+      fencingToken: 1,
+      id: "email-1",
+      leaseToken: Buffer.from("lease-1"),
+      partitionKey: "tenant-a",
+      state: "running"
+    }, 30_000, { leaseRenewal: false });
+    const guard2 = new LeaseRenewalGuard(client, {
+      fencingToken: 2,
+      id: "email-2",
+      leaseToken: Buffer.from("lease-2"),
+      partitionKey: "tenant-a",
+      state: "running"
+    }, 30_000, { leaseRenewal: false });
+
+    await expect(batcher.complete(guard1)).rejects.toBe(transient);
+    await expect(batcher.complete(guard2)).rejects.toBe(permanent);
+    await expect(batcher.flush(true)).rejects.toBe(permanent);
   });
 });

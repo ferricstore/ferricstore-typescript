@@ -33,7 +33,7 @@ describe("worker lease admission", () => {
           if (args[0] === "FLOW.EXTEND_LEASE") {
             if (args[1] === "email-2") {
               refusals += 1;
-              if (refusals === 2) queuedLeaseRefused.resolve();
+              queuedLeaseRefused.resolve();
               throw new Error("ERR stale flow lease");
             }
             return Buffer.from("OK");
@@ -68,6 +68,7 @@ describe("worker lease admission", () => {
 
       const result = await running;
       if (mode === "runOnce") expect(result).toMatchObject({ claimed: 2, lost: 1, retried: 1 });
+      expect(refusals).toBe(1);
       expect(secondHandled).toBe(false);
       expect(terminalIds).not.toContain("email-2");
 
@@ -102,7 +103,7 @@ describe("worker lease admission", () => {
         if (args[0] === "FLOW.EXTEND_LEASE") {
           if (args[1] === "order-2") {
             refusals += 1;
-            if (refusals === 2) queuedLeaseRefused.resolve();
+            queuedLeaseRefused.resolve();
             throw new Error("ERR stale flow lease");
           }
           return Buffer.from("OK");
@@ -139,6 +140,7 @@ describe("worker lease admission", () => {
     releaseFirst.resolve();
 
     await expect(running).resolves.toMatchObject({ applied: 1, claimed: 2, lost: 1 });
+    expect(refusals).toBe(1);
     expect(secondHandled).toBe(false);
     expect(terminalIds).not.toContain("order-2");
   });
