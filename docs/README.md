@@ -14,6 +14,7 @@ New here? Read [Quickstart](quickstart.md), then [Concepts](concepts.md).
 | [Concepts](concepts.md) | What Flow, state, partition, lease and fencing token mean |
 | [Queues](queues.md) | One handler does the whole job |
 | [Workflows](workflows.md) | A job goes through several steps, perhaps with waiting in between |
+| [Check a workflow](check.md) | Find a state without a handler, or work that may be done twice, before you run it |
 | [Retries and errors](retries.md) | Something fails: what is tried again, when, and what you should catch |
 | [Payloads and values](payloads.md) | What a Flow carries: input, results, named values, large files |
 | [Children](children.md) | Split a job into parts that run side by side, then join the results |

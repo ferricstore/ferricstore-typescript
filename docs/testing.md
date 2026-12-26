@@ -128,6 +128,7 @@ that must not. [Do a thing once](workflows.md#do-a-thing-once) shows how to prev
 
 ## Next
 
+- [Check a workflow](check.md): what can be found without running it
 - [Production](production.md)
 - [tenant-sync.ts](https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/tenant-sync.ts):
   a workflow with parallel parts whose services are parameters

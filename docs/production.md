@@ -87,6 +87,9 @@ of it. So make the work repeatable:
 - Use [`step()`](workflows.md#do-a-thing-once) to store what a piece of work returned.
 - Where the other system has no such key, use an [effect](governance.md#effects).
 
+[`ferricstore-check`](check.md) points at calls and SQL in your workflows that are not safe to
+repeat. Let your CI run it.
+
 ## When an answer is lost
 
 After a timeout you do not know whether the server did it. Send the same call again. This
