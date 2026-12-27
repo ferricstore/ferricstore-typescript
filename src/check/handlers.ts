@@ -14,7 +14,7 @@ import {
   Point, SOMEWHERE, union, type Outcome, type Values
 } from "./points.js";
 import { Reading, type Context, type Edge } from "./reading.js";
-import { defaultValue, fileOf, type Binding } from "./source.js";
+import { defaultValue, fileOf, scopesIn, type Binding } from "./source.js";
 import {
   argumentOf, bare, childrenOf, isCall, isClass, isCode, isFunction, isMember, isName, isNothing, methodOf, nameOfKey,
   parameterOf, propertyOf, returnedValues, startOf, walk, type Call, type FunctionNode, type Node
@@ -84,6 +84,12 @@ function keyOf({ function: owner, place, path }: Pick<Parameter, "function" | "p
 
 class Reader {
   private readonly active: string[] = [];
+  /** The function that the others are followed from: the handler. */
+  private first: FunctionNode | undefined;
+  /** The active functions that something in them comes back to. */
+  private readonly comesBack = new Set<string>();
+  /** The functions without an end that wait for one of those. */
+  private readonly open: string[] = [];
   private readonly known = new Map<string, Returns>();
   /** Where the Flow was before each `ctx.step`: there it still is when the result was stored before. */
   private readonly before = new Map<Node, readonly string[]>();
@@ -159,7 +165,14 @@ class Reader {
     const known = this.known.get(key);
     if (known != null) return known;
     const active = `${numberOf(node)}#${start.key}`;
-    if (this.active.includes(active) || this.active.length > MAX_DEPTH) return []; // It calls itself: that adds nothing new.
+    if (this.active.includes(active)) {
+      this.comesBack.add(active);
+      return []; // It calls itself: that adds nothing new.
+    }
+    const unread = (place: Node): Returns => [{ point: start, values: [outcomeOf({ kind: "unread", node: place })] }];
+    if (this.active.length === 0) this.first = node;
+    // One place for all that is too deep, so that it is no new way each time.
+    if (this.active.length > MAX_DEPTH) return unread(this.first ?? node);
     this.active.push(active);
     const frame: Frame = { node, root, given, context, way, returns: [], loops: [], tries: [] };
     if (node.body.type === "BlockStatement") {
@@ -169,7 +182,17 @@ class Reader {
       frame.returns.push(...this.ways(node.body, start, frame));
     }
     this.active.pop();
-    const returns = distinct(frame.returns);
+    let returns = distinct(frame.returns);
+    const isAround = this.comesBack.delete(active);
+    if (this.comesBack.size > 0) {
+      // It comes back to a function around it, and only that one can tell. Until then it is known to
+      // have no end, so that it is followed once.
+      if (returns.length === 0) this.open.push(key);
+    } else {
+      for (const each of this.open.splice(0)) this.known.delete(each);
+      // No code runs in a circle for ever: there is another function, which is not in the files.
+      if (returns.length === 0 && isAround) returns = unread(node);
+    }
     this.known.set(key, returns);
     return returns;
   }
@@ -187,15 +210,17 @@ class Reader {
     const context = path == null ? (isInner ? frame.context : undefined) : contextOf(node, path.path, path.place);
     const root = isInner ? frame.root : node;
     const way = call == null ? frame.way : this.guards.way(call, frame.root, frame.way);
-    // It sees the variables around it, but not those of the function that calls it.
-    let start = isInner ? point : new Point(point.states);
+    // It sees the variables around it, but not those of the function that calls it. A function that
+    // calls itself has its own ones each time.
+    const own = scopesIn(node);
+    let start = isInner ? point.exchange(own) : new Point(point.states);
     node.params.forEach((parameter, place) => {
       const name = parameterOf(parameter);
       const outcomes = values[place] ?? [];
       if (isName(name) && outcomes.length > 0) start = start.with(variableOf(name), outcomes);
     });
     return this.follow(node, root, start, given, context, way).map(({ point: end, values: answer }) => ({
-      point: isInner ? end : new Point(end.states, point.values), values: answer
+      point: isInner ? end.exchange(own, point) : new Point(end.states, point.values), values: answer
     }));
   }
 

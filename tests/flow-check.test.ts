@@ -725,3 +725,101 @@ describe("the context in the hands of others", () => {
     expect(result.goes).toMatchObject({ charge: "ship" });
   });
 });
+
+describe("functions that are not followed to an end", () => {
+  const SHOP = `
+    class Logged {
+      constructor(private readonly shop: Logged) {}
+      async pay(ctx) { return this.shop.pay(ctx); }
+      async total(ctx) { return this.shop.total(ctx); }
+    }
+    const shop: Logged = openShop();
+  `;
+
+  it("are no loop when an object hands its work to another one", () => {
+    const paid = checkCode(SHOP + orders("return shop.pay(ctx);"));
+    expect(paid.found).toEqual([]);
+    expect(paid.unread).toEqual(["what this returns"]);
+    const counted = checkCode(SHOP + orders('const total = await shop.total(ctx); return transition("ship");'));
+    expect(counted.found).toEqual([]);
+    expect(counted.unread).toEqual([]);
+    expect(counted.goes).toMatchObject({ charge: "ship" });
+  });
+
+  it("are read quickly when they all call each other", () => {
+    const numbers = Array.from({ length: 24 }, (_none, number) => number);
+    const helpers = numbers.map((from) => `async function step${from}(ctx) {
+      ${numbers.slice(1).map((to) => `if (ctx.payload === ${to}) return step${(from + to) % 24}(ctx);`).join("\n")}
+      return step${(from + 1) % 24}(ctx);
+    }`);
+    const started = performance.now();
+    const result = checkCode(helpers.join("\n") + orders("return step0(ctx);"));
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(result.found).toEqual([]);
+    expect(result.unread).toEqual(["what this returns"]);
+  });
+
+  it("have variables of their own each time that they run", () => {
+    const kinds = Array.from({ length: 12 }, (_none, number) => number);
+    const started = performance.now();
+    const result = checkCode(`import { rebuild } from "elsewhere"; ${orders(`
+      const cache = new Map();
+      const visit = (node) => {
+        const cached = cache.get(node);
+        if (cached != null) return cached;
+        const inner = parts(node);
+        const mapped = rebuild(inner, ctx);
+        cache.set(node, mapped);
+        return mapped;
+      };
+      const parts = (node) => {
+        switch (node.kind) {
+          ${kinds.map((kind) => `case ${kind}: {
+            const left${kind} = visit(node.left);
+            const right${kind} = visit(node.right);
+            return left${kind} === node.left ? node : rebuild(node, left${kind}, right${kind});
+          }`).join("\n")}
+          default: return node;
+        }
+      };
+      visit(ctx.payload);
+      return transition("ship");
+    `)}`);
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(result.found).toEqual([]);
+    expect(result.goes).toMatchObject({ charge: "ship" });
+  });
+
+  it("are followed again with what they gave to a variable", () => {
+    const result = checkCode(orders(`
+      let next = complete();
+      const visit = async (count) => {
+        if (count === 0) return next;
+        next = transition("ship");
+        return visit(count - 1);
+      };
+      return visit(ctx.payload);
+    `));
+    expect(result.goes).toMatchObject({ charge: "ship | completed" });
+  });
+
+  it("are not guessed at when there are very many", () => {
+    const helpers = Array.from({ length: 60 }, (_none, number) => `async function step${number}(ctx) { return step${number + 1}(ctx); }`);
+    const result = checkCode(`${helpers.join("\n")} async function step60() { return transition("ship"); } ${orders("return step0(ctx);")}`);
+    expect(result.found).toEqual([]);
+    expect(result.unread).toEqual(["what this returns"]);
+  });
+
+  it.each([
+    "return first(ctx);", "return second(ctx);", "await second(ctx); return first(ctx);", 'return longer(ctx, "a");'
+  ])("leave nothing unread when they call each other: %s", (code) => {
+    const result = checkCode(`
+      async function first(ctx) { if (ctx.payload == null) return transition("ship"); return second(ctx); }
+      async function second(ctx) { return first(ctx); }
+      async function longer(ctx, text) { if (ctx.payload == null) return transition("ship"); return longer(ctx, text + "x"); }
+      ${orders(code)}
+    `);
+    expect(result.unread).toEqual([]);
+    expect(result.goes).toMatchObject({ charge: "ship" });
+  });
+});

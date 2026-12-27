@@ -546,12 +546,6 @@ describe("all of them", () => {
     expect(result.goes).toEqual({ charge: "ship", ship: "completed" });
   });
 
-  it("does not guess about a handler that goes through very many functions", () => {
-    const helpers = Array.from({ length: 60 }, (_none, number) => `async function step${number}(ctx) { return step${number + 1}(ctx); }`);
-    const result = checkCode(charge("if (ctx.payload) return step0(ctx);", `${helpers.join("\n")} async function step60() { return complete(); }`));
-    expect(result.found).toEqual([]);
-  });
-
   it.each([
     ["const hNEXT = { ...hBEFORE };", 'await fetch("https://bank", { method: "POST", headers: h399 });'],
     ["const hNEXT = String(hBEFORE);", "await bank.pay({ idempotencyKey: h399 });"],

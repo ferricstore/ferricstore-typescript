@@ -538,6 +538,18 @@ function* scopesOf(file: SourceFile, node: Node): Generator<Scope, void, undefin
   }
 }
 
+const scopesOfFunctions = new WeakMap<Node, ReadonlySet<string>>();
+
+/** The scopes with the variables of a function, without those of the functions in it. */
+export function scopesIn(node: FunctionNode): ReadonlySet<string> {
+  let found = scopesOfFunctions.get(node);
+  if (found == null) {
+    const own = [...scopesOf(fileOf(node), node)].filter((scope) => scope.function === node);
+    scopesOfFunctions.set(node, found = new Set(own.map(({ id }) => String(id))));
+  }
+  return found;
+}
+
 function isModuleExports(node: Node): boolean {
   return isMember(node) && isName(node.object, "module") && propertyOf(node) === "exports";
 }

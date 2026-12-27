@@ -97,6 +97,13 @@ export class Point {
     return new Point(states, this.values);
   }
 
+  /** The same, but the variables of these scopes are as they are in `other`, or not there at all. */
+  exchange(scopes: ReadonlySet<string>, other?: Point): Point {
+    const isTheirs = ([name]: [string, Values]): boolean => scopes.has(name.slice(0, name.indexOf(".")));
+    const kept = [...this.values].filter((each) => !isTheirs(each));
+    return new Point(this.states, new Map([...kept, ...[...other?.values ?? []].filter(isTheirs)]));
+  }
+
   with(name: string, values: Values): Point {
     return new Point(this.states, new Map(this.values).set(name, values));
   }
