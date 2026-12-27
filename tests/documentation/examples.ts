@@ -101,8 +101,19 @@ export function withoutExample(root: string): string[] {
   return [...missing].sort();
 }
 
-/** The example as a module: one line of imports for the names it leaves undeclared, then its code. */
+/** Puts the imports that an example leaves out before its first line. */
+export function importer(root: string): (example: DocumentationExample) => string {
+  const scope = importableNames(root);
+  return ({ code, runnable }) => runnable ? code : `${importLine(code, scope)} ${code}`;
+}
+
+/** The example as a module: one line of imports, then its code. */
 function moduleText(code: string, scope: ReadonlyMap<string, string>): string {
+  return `${importLine(code, scope)}\n${code}\nexport {};\n`;
+}
+
+/** The imports of the names that the code leaves undeclared. */
+function importLine(code: string, scope: ReadonlyMap<string, string>): string {
   const source = ts.createSourceFile("example.ts", code, ts.ScriptTarget.Latest, true);
   const declared = new Set<string>();
   const used = new Set<string>();
@@ -119,8 +130,7 @@ function moduleText(code: string, scope: ReadonlyMap<string, string>): string {
     const module = scope.get(name);
     if (module != null && !declared.has(name)) imports.set(module, [...imports.get(module) ?? [], name]);
   }
-  const header = [...imports].map(([module, names]) => `import { ${names.join(", ")} } from "${module}";`);
-  return `${header.join(" ")}\n${code}\nexport {};\n`;
+  return [...imports].map(([module, names]) => `import { ${names.join(", ")} } from "${module}";`).join(" ");
 }
 
 /** Names an example may use without importing them, with the module that has them. */

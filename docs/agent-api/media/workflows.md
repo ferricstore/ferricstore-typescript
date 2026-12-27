@@ -228,6 +228,7 @@ await client.transition(job.id, { ...job, fromState: "running", toState: "ship" 
 
 ## Next
 
+- [Check a workflow](check.md): find a state without a function before you run it
 - [Retries and errors](retries.md)
 - [Signals](signals.md) and [Children](children.md)
 - [Testing](testing.md)

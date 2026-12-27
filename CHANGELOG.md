@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Added
+
+- `ferricstore-check`, a command that finds mistakes in workflow code before it runs: a state
+  without a handler, a loop without an end, an outcome that is not returned. It also points at
+  work that a second run of a handler would do twice: calls without an idempotency key, keys that
+  change with each run, and SQL such as `x = x + 1`. It reads the code only, and needs no server:
+  `npx --no -- ferricstore-check .`. See [Check a workflow](docs/check.md).
+
 ### Fixed
 
 - Workers no longer treat non-retryable HTTP errors (`401`, `403`, `400`, `413`, local unsent

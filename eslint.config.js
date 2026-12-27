@@ -57,5 +57,12 @@ export default tseslint.config(
       ],
       "@typescript-eslint/switch-exhaustiveness-check": "error"
     }
+  },
+  {
+    // A syntax tree has some 250 kinds of nodes. `default` stands for all that a `switch` leaves alone.
+    files: ["src/check/**/*.ts"],
+    rules: {
+      "@typescript-eslint/switch-exhaustiveness-check": ["error", { considerDefaultExhaustiveForUnions: true }]
+    }
   }
 );

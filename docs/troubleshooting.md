@@ -40,7 +40,7 @@ worker asks for:
 | --- | --- |
 | The type | `queue("email")` does not get Flows of the type `emails` |
 | The partition | A worker without `partitionKey` gets only Flows without one. For Flows with a partition give the worker the same key, or `partitionKey: "ANY"` for all |
-| The state | A workflow's worker claims only the states that have a function. A queue's worker claims `queued`, or what its option `state` says |
+| The state | A workflow's worker claims only the states that have a function: [the checker](check.md) finds those that have none. A queue's worker claims `queued`, or what its option `state` says |
 | The time | A Flow with a `runAtMs` in the future waits, and so does one that will be tried again |
 | Somebody has it | The state is `running`: another worker holds it until its lease runs out |
 | The order | In a `fifo` state only the first Flow of a partition can be claimed. A Flow that waits for its next try holds up those behind it |
