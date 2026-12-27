@@ -183,7 +183,7 @@ request size limit, the worker marks only that job or Flow as `failed` and keeps
 
 ## Versions
 
-This version of the SDK, 0.24.0, needs FerricStore 0.11.4 or newer. Some features need more:
+This version of the SDK, 0.25.0, needs FerricStore 0.11.4 or newer. Some features need more:
 
 | Feature | FerricStore | ferricstore2 |
 | --- | --- | --- |
