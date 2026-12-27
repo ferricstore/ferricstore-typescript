@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-27
+
 ### Added
 
 - `ferricstore-check`, a command that finds mistakes in workflow code before it runs: a state
