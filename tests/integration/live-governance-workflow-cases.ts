@@ -8,7 +8,6 @@ import {
   transition
 } from "../../src/index.js";
 import {
-  deletePrefixedKeys,
   field,
   integrationClient,
   isReadonlyArray,
@@ -443,30 +442,22 @@ export function registerGovernanceWorkflowIntegrationTests(): void {
     });
     const runId = suffix();
     const prefix = `ts-sdk:autobatch:${runId}`;
-    const kvA = `${prefix}:a`;
-    const kvB = `${prefix}:b`;
-    const hashKey = `${prefix}:hash`;
-    const setKey = `${prefix}:set`;
-    const zsetKey = `${prefix}:zset`;
     const type = `ts-sdk-autobatch-${runId}`;
     const flowA = `${prefix}:flow:a`;
     const flowB = `${prefix}:flow:b`;
     const now = Date.now();
 
     try {
-      await Promise.all([
-        flow.kv.set(kvA, Buffer.from("1")),
-        flow.kv.set(kvB, Buffer.from("2")),
-        flow.hash.hset(hashKey, { field: Buffer.from("value") }),
-        flow.sets.sadd(setKey, Buffer.from("member")),
-        flow.zset.zadd(zsetKey, [{ member: Buffer.from("member"), score: 1 }])
+      const [valA, valB] = await Promise.all([
+        flow.valuePut(Buffer.from("1"), { partitionKey: flowA, ttlMs: 60_000 }),
+        flow.valuePut(Buffer.from("2"), { partitionKey: flowB, ttlMs: 60_000 })
       ]);
-
-      await expect(flow.kv.get(kvA)).resolves.toEqual(Buffer.from("1"));
-      await expect(flow.kv.get(kvB)).resolves.toEqual(Buffer.from("2"));
-      await expect(flow.hash.hget(hashKey, "field")).resolves.toEqual(Buffer.from("value"));
-      await expect(flow.sets.sismember(setKey, Buffer.from("member"))).resolves.toBe(true);
-      expect(Number(await flow.zset.zscore(zsetKey, Buffer.from("member")))).toBe(1);
+      const refA = text(field(valA, "ref"));
+      const refB = text(field(valB, "ref"));
+      await expect(Promise.all([
+        flow.valueMGet([refA]),
+        flow.valueMGet([refB])
+      ])).resolves.toEqual([[Buffer.from("1")], [Buffer.from("2")]]);
 
       await Promise.all([
         flow.create(flowA, {
@@ -508,7 +499,6 @@ export function registerGovernanceWorkflowIntegrationTests(): void {
       ]);
       expect(records.map((record) => record?.state).sort()).toEqual(["completed", "completed"]);
     } finally {
-      await deletePrefixedKeys(flow, prefix);
       await flow.close();
     }
   });

@@ -26,8 +26,8 @@ import {
  *
  * You reach them through {@link FerricStoreClient}. Applications that only create and process work
  * do not need them. {@link capabilities}, {@link clusterRole}, {@link clusterPromote} and
- * {@link clusterDemote} work on both servers; everything else needs the FerricStore (Elixir)
- * server.
+ * {@link clusterDemote} work on `ferricstore2`; the remaining helpers are retained for semver
+ * compatibility and are not supported by `ferricstore2`.
  *
  * @example Check the cluster before a release
  * ```ts
@@ -40,7 +40,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Reads the state of every shard on this node.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @returns One entry per shard, such as `shard_0`, with `role`, `status`, `keys` and
    *   `memory_bytes`.
@@ -59,8 +59,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Reads the number of keys and the memory of every shard, with totals.
    *
-   * Use it to see whether one shard holds far more than the others. Needs the FerricStore (Elixir)
-   * server.
+   * Use it to see whether one shard holds far more than the others. Legacy administrative command
+   * retained for compatibility; not supported by `ferricstore2`.
    *
    * @returns One entry per shard, and `total_keys` and `total_memory_bytes`.
    *
@@ -78,7 +78,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Works out the slot of a key. Keys in the same slot can be changed together.
    *
    * Only the text in braces counts when a key has it: `{order-42}:items` and `{order-42}:total`
-   * share a slot. Needs the FerricStore (Elixir) server.
+   * share a slot. Legacy administrative command retained for compatibility; not supported by
+   * `ferricstore2`.
    *
    * @param key - The full key.
    * @returns A number from 0 to 1023.
@@ -97,7 +98,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Lists which shard holds which slots.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @returns An array of `[first slot, last slot, shard]`.
    *
@@ -116,7 +117,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Reads the state of the whole cluster: its nodes, this node's role, and the leader of every
    * shard.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @returns Among others `mode` (`standalone` or cluster), `role`, `node`, `sync_status` and
    *   `connected_nodes`.
@@ -151,7 +152,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * on.
    *
    * After an upgrade the cluster keeps the old level until you raise it, so that you can still go
-   * back. Needs the FerricStore (Elixir) server.
+   * back. Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @returns `supported`, `active`, and the level of every shard.
    *
@@ -169,7 +170,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Switches the newer storage features on, for the whole cluster.
    *
    * Do it when every node runs the new version and you are sure you will not go back: nodes with
-   * the old version cannot read what is written afterwards. Needs the FerricStore (Elixir) server.
+   * the old version cannot read what is written afterwards. Legacy administrative command retained
+   * for compatibility; not supported by `ferricstore2`.
    *
    * @param level - The level to reach, at most `supported` from {@link clusterFeatures}.
    * @returns The levels after the change.
@@ -189,7 +191,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Adds another node to the cluster of the node you are connected to.
    *
    * The new node gets a copy of the data and becomes a voter. The two must already be able to reach
-   * each other. Needs the FerricStore (Elixir) server.
+   * each other. Legacy administrative command retained for compatibility; not supported by
+   * `ferricstore2`.
    *
    * @param node - The node to add, such as `ferricstore@10.0.0.4`.
    * @param options - `replace: true` throws away the data that node has and copies the cluster's.
@@ -214,7 +217,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Takes the node you are connected to out of its cluster in an orderly way.
    *
    * Its shards are led by other nodes afterwards. Do this before you switch a machine off for good.
-   * Needs the FerricStore (Elixir) server.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @returns `true` when the node has left.
    * @throws {@link FerricStoreError} when the cluster cannot do without this node at the moment.
@@ -232,8 +235,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Makes another node the leader of one shard.
    *
-   * Use it to move load, or to empty a node before maintenance. Needs the FerricStore (Elixir)
-   * server.
+   * Use it to move load, or to empty a node before maintenance. Legacy administrative command
+   * retained for compatibility; not supported by `ferricstore2`.
    *
    * @param shardIndex - The shard, from 0.
    * @param targetNode - The node that should lead it, such as `ferricstore@10.0.0.2`.
@@ -292,7 +295,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * writes.
    *
    * A longer window puts more writes into one disk write: more throughput, and each write waits a
-   * little longer. Needs the FerricStore (Elixir) server.
+   * little longer. Legacy administrative command retained for compatibility; not supported by
+   * `ferricstore2`.
    *
    * @param args - `"SET", prefix, field, value`, or `"GET"` with an optional prefix, or
    *   `"RESET", prefix`.
@@ -312,8 +316,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Shows how many reads were answered from memory and how many had to go to disk, per key prefix.
    *
-   * Many cold reads on a prefix mean that its data does not fit in memory. Needs the FerricStore
-   * (Elixir) server.
+   * Many cold reads on a prefix mean that its data does not fit in memory. Legacy administrative
+   * command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param args - `"TOP", n` sets how many prefixes to list. Left out: the server's default number.
    * @returns `hot_reads`, `cold_reads`, `hot_read_pct` and `cold_reads_per_second`, as `Buffer`,
@@ -332,8 +336,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Reads the server's metrics as text in the Prometheus format.
    *
-   * Needs the FerricStore (Elixir) server. The server can also publish them on its own HTTP
-   * address.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`. The
+   * server can also publish Prometheus metrics on its own HTTP address.
    *
    * @param args - Extra arguments for the server's command. Usually none.
    * @returns One metric per line, with `# HELP` and `# TYPE` lines.
@@ -355,7 +359,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Finds and removes large values on disk that nothing refers to any more.
    *
    * The server does this by itself; run it by hand after deleting a lot, when you need the space
-   * now. Needs the FerricStore (Elixir) server.
+   * now. Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param args - None; the server refuses any argument.
    * @returns A flat array of counter names and numbers, such as `deleted_files` and
@@ -374,7 +378,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Checks the server's files for damage, and repairs what can be rebuilt.
    *
    * A quick check reads only file information and answers at once. Longer checks and repairs run in
-   * the background. Needs the FerricStore (Elixir) server and a user with administrator rights.
+   * the background. Legacy administrative command retained for compatibility; not supported by
+   * `ferricstore2`.
    *
    * @param args - `"CHECK"` checks everything, `"CHECK", "SCOPE", scope` one part: `BITCASK`,
    *   `BLOB_REFS` or `FLOW_LMDB`. `"START"` before either runs it in the background,
@@ -395,7 +400,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   }
 
   /**
-   * Asks the server which optional parts it has. Both servers answer it.
+   * Asks the server which optional parts it has.
    *
    * @returns Names with `true` or `false`, such as `acl_management`, `quota_management` and
    *   `flow_observability`.
@@ -553,7 +558,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Reads how much of its quota a namespace uses.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param namespace - The namespace's prefix.
    * @returns `scope`, and `usage` with `keys`, `bytes`, `flow_count` and `ops_per_sec`. A number
@@ -571,7 +576,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Reads capabilities, health and totals in one call, in a form made for dashboards.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @returns Among others `capabilities` and `health` with one entry per shard.
    *
@@ -590,7 +595,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Reads how much one key prefix uses.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param prefix - The prefix.
    * @returns `keys`, `bytes`, `flow_count` and `ops_per_sec`. A number the server does not measure
@@ -608,10 +613,10 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   }
 
   /**
-   * Searches Flows with an old command that only some FerricStore (Elixir) servers have.
+   * Searches Flows with a deprecated legacy telemetry command.
    *
-   * @deprecated Legacy Elixir-only `FERRICSTORE.TELEMETRY FLOW_QUERY` command; unsupported on
-   * ferricstore2 and embedded nodes. Use {@link query} (`FLOW.QUERY` / FQL1), {@link list},
+   * @deprecated Legacy `FERRICSTORE.TELEMETRY FLOW_QUERY` command; unsupported on
+   * `ferricstore2` and embedded nodes. Use {@link query} (`FLOW.QUERY` / FQL1), {@link list},
    * {@link search}, {@link terminals}, or {@link failures} instead.
    * @param attrs - Filters by name, as the old command takes them.
    * @returns The Flows, in the server's own shape.
@@ -632,11 +637,10 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   }
 
   /**
-   * Reads the events of one Flow with an old command that only some FerricStore (Elixir) servers
-   * have.
+   * Reads the events of one Flow with a deprecated legacy telemetry command.
    *
-   * @deprecated Legacy Elixir-only `FERRICSTORE.TELEMETRY FLOW_HISTORY` command; unsupported on
-   * ferricstore2 and embedded nodes. Use {@link history} (`FLOW.HISTORY`) instead.
+   * @deprecated Legacy `FERRICSTORE.TELEMETRY FLOW_HISTORY` command; unsupported on
+   * `ferricstore2` and embedded nodes. Use {@link history} (`FLOW.HISTORY`) instead.
    * @param id - The Flow's id.
    * @param attrs - Filters by name, as the old command takes them.
    * @returns The events, in the server's own shape.
@@ -663,8 +667,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Creates or replaces an invocation definition: a named job that callers can start over HTTP.
    *
    * A definition says where the work is sent, how large the input may be and how it is spread over
-   * partitions. Needs the FerricStore (Elixir) server; the HTTP routes and the runner that sends
-   * the work are switched on in its configuration.
+   * partitions. Legacy invocation command retained for compatibility; not supported by
+   * `ferricstore2`.
    *
    * @param definition - The definition as an object or as JSON text.
    * @param options - `requestContext` passes the caller's identity on, for servers behind a trusted
@@ -697,7 +701,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Reads one invocation definition.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param name - The definition's name.
    * @param options - `requestContext` passes the caller's identity on.
@@ -724,7 +728,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Lists all invocation definitions.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy administrative command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param options - `requestContext` passes the caller's identity on.
    * @returns The definitions, an empty array when there are none.
@@ -749,8 +753,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Starts one job from an invocation definition.
    *
    * The server stores it as a Flow and its runner sends it to the target of the definition. When
-   * your own workers do the work, use {@link FerricStoreClient.create}. Needs the FerricStore
-   * (Elixir) server.
+   * your own workers do the work, use {@link FerricStoreClient.create}. Legacy invocation command
+   * retained for compatibility; not supported by `ferricstore2`.
    *
    * @param name - The definition's name.
    * @param attrs - The job. Its `payload` is what the target receives.
@@ -789,7 +793,8 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Finds the Flow behind an invocation: its type and partition, not its state.
    *
-   * Read the Flow itself for the state and the result. Needs the FerricStore (Elixir) server.
+   * Read the Flow itself for the state and the result. Legacy invocation command retained for
+   * compatibility; not supported by `ferricstore2`.
    *
    * @param id - The id that {@link invocationCreate} returned.
    * @param options - `requestContext` passes the caller's identity on.
@@ -818,12 +823,12 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Lists the partitions that one invocation definition has used.
    *
-   * A worker that serves the definition by hand needs them to know where to claim. Needs the
-   * FerricStore (Elixir) server.
+   * A worker that serves the definition by hand needs them to know where to claim. Legacy
+   * invocation command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param name - The definition's name.
-   * @param options - `scope` keeps only the partitions of one scope; FerricStore 0.12 refuses
-   *   it. `requestContext` passes the caller's identity on.
+   * @param options - `scope` keeps only the partitions of one scope; `requestContext` passes the
+   *   caller's identity on.
    * @returns The partition keys, an empty array when nothing was started yet.
    *
    * @example Print them

@@ -142,10 +142,11 @@ An `independent` batch does not throw this. It answers `["error", message]` for 
 
 ## "is not supported by this server"
 
-- With `client.kv`, `client.hash` and the other stores: ferricstore2 has only Flows. Use a
-  FerricStore server.
-- With `client.release()` or `drain()`, "unsupported opcode": see
-  [Versions](production.md#versions).
+- With `client.kv`, `client.hash` and the other legacy key-value stores: `ferricstore2` is
+  a workflow-only server and does not implement key-value, stream, pub/sub, or legacy admin
+  commands.
+- With `client.release()`, `drain()`, or `preferPartitions`: make sure your `ferricstore2`
+  node is `v0.2.15` or newer ([Versions](production.md#versions)).
 
 ## Calls time out
 

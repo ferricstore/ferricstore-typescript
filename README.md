@@ -86,7 +86,7 @@ Start with the [Quickstart](https://github.com/ferricstore/ferricstore-typescrip
 | Do work | [Queues](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/queues.md) · [Workflows](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/workflows.md) · [Check a workflow](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/check.md) · [Retries and errors](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/retries.md) · [Payloads and values](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/payloads.md) · [Children](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/children.md) · [Signals](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/signals.md) · [Schedules](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/schedules.md) · [Limits, budgets, approvals and effects](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/governance.md) · [Push](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/push.md) |
 | Look at it | [Queries](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/queries.md) · [History, rewind and forks](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/history.md) · [Troubleshooting](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/troubleshooting.md) |
 | Run it | [Connections](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/connections.md) · [Embedded node](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/embedded.md) · [Production](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/production.md) · [Testing](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/testing.md) |
-| More | [Key-value stores](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/key-value.md) · [Agent frameworks](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/agent-frameworks.md) · [Coming from Temporal](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/coming-from-temporal.md) · [Design](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/design.md) |
+| More | [Coming from Temporal](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/coming-from-temporal.md) · [Design](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/design.md) · [Key-value stores (legacy)](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/key-value.md) · [Agent frameworks](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/agent-frameworks.md) |
 
 The [list of guides](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/README.md) says when you need which.
 
@@ -111,14 +111,14 @@ Whole programs to read and run:
 - [langgraph.ts](https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/langgraph.ts) and [openai-agents-session.ts](https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/openai-agents-session.ts):
   agents
 
-## Which server?
+## Server
 
-- **FerricStore** has everything: jobs and workflows, key-value stores, streams, pub/sub, and the
-  memory of agents.
-- **ferricstore2** has the jobs and workflows. It also runs inside your program.
+TypeScript SDK `0.25.0` targets Rust `ferricstore2` (`v0.2.15` or newer). It runs either:
 
-TypeScript SDK `0.25.0` requires FerricStore server `0.11.4` or newer. [Versions](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/production.md#versions)
-says which features need more.
+- **embedded** inside your Node.js process via `@ferricstore/ferricstore2` and `FerricStoreClient.embedded()`; or
+- **standalone** (single node or cluster) via `npx @ferricstore/ferricstore2` or the `ferricstore2` release binary, connected with `FerricStoreClient.fromUrl()` / `FerricStoreClient.fromUrls()`.
+
+See [Versions](https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/production.md#versions) for details.
 
 ## Contributing
 

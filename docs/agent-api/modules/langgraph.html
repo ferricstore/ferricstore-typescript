@@ -20,8 +20,9 @@ restart.</li>
 <li><a href="../classes/langgraph.LangGraphFlow.html" class="tsd-kind-class">LangGraphFlow</a> runs a graph as a step of a workflow, with leases, retries, timers and
 signals.</li>
 </ul>
-<p>Install <code>@langchain/langgraph</code> and <code>@langchain/core</code> next to this package. The saver and the
-store need the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
+<p>Install <code>@langchain/langgraph</code> and <code>@langchain/core</code> next to this package. <a href="../classes/langgraph.LangGraphFlow.html" class="tsd-kind-class">LangGraphFlow</a>
+runs on <code>ferricstore2</code>; <a href="../classes/langgraph.FerricStoreSaver.html" class="tsd-kind-class">FerricStoreSaver</a> and <a href="../classes/langgraph.FerricStoreStore.html" class="tsd-kind-class">FerricStoreStore</a> are legacy
+key-value adapters retained for semver compatibility and not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-example">

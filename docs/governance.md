@@ -165,9 +165,6 @@ You can get fewer credits than you asked for: read the answer. `limitSpend` thro
 left. A worker that disappears loses its credits after `ttlMs`, and others can have them. Give `ttlMs` to
 `limitSpend` too when the call may take longer than the rest of the lease.
 
-For "so many calls per minute" and not "at the same time", FerricStore servers also have
-[rate limits](key-value.md#rate-limits).
-
 ### A limit the server keeps
 
 The server can also limit by itself how many Flows of one state run at once. You then need no credits:
@@ -177,7 +174,7 @@ await client.installPolicy("migration", { states: { queued: { maxRunning: 2 } } 
 ```
 
 A claim that asks for more than there is room for is refused as a whole, with a `GovernanceError`. Workers
-then ask for fewer by themselves, or wait. This needs ferricstore2, or FerricStore 0.12.27 or newer.
+then ask for fewer by themselves, or wait.
 
 ## Circuits
 

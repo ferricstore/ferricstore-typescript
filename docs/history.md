@@ -65,7 +65,7 @@ if (before) {
 ```
 
 The Flow gets the state and the values it had at that event, and is due again. The history keeps everything, and
-adds the rewind with its reason (FerricStore 0.11.19 or newer keeps the reason).
+adds the rewind with its reason.
 
 - Give the event to go back to: the server requires `toEvent`.
 - A Flow that a worker holds cannot be rewound, and neither can parents and children.
@@ -75,7 +75,7 @@ adds the rewind with its reason (FerricStore 0.11.19 or newer keeps the reason).
 ## Try another way on a copy
 
 A fork copies a Flow as it stood at some event. The original does not change, and normal workers never see the copies. Use it to
-test a new version of a step on real input (server 0.12.25 or newer):
+test a new version of a step on real input:
 
 ```ts
 const [created] = await client.history("summary-7") as [Buffer, unknown][];

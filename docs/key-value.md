@@ -1,9 +1,8 @@
-# Key-value stores
+# Key-value stores (legacy)
 
-A FerricStore server is also a store for the small, fast data around your work: caches, sessions, counters, locks, rate limits.
-Commands and data types are those that Redis users know.
-
-**This needs the FerricStore (Elixir) server; ferricstore2 has only Flows.** An embedded node cannot run these examples.
+> **Legacy compatibility API:** Rust `ferricstore2` is a workflow-only server (`FLOW.*` commands)
+> and does not implement key-value, hash, list, set, sorted set, stream, pub/sub, lock, or
+> rate-limit commands. These client helpers are retained in the SDK for semver compatibility only.
 
 ```ts run
 import { FerricStoreClient, JsonCodec } from "@ferricstore/ferricstore";

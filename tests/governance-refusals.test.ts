@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FerricStoreError, GovernanceError, LockNotOwnedError, classifyServerError } from "../src/index.js";
 import { OPCODES, decodeResponse, encodeValue } from "../src/protocol.js";
 
-/** What FerricStore 0.12.26 sends: the code twice, first the reason and then "error". */
+/** Duplicate code entries where the first holds the specific reason and the second holds "error". */
 function refusalWithTwoCodes(): Buffer {
   const entries: (readonly [string, unknown])[] = [
     ["code", "GOVERNANCE_BUDGET_EXHAUSTED"],

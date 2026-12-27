@@ -4,9 +4,9 @@ import {
   FERRICSTORE_SDK_VERSION
 } from "../src/version.js";
 
-describe("0.11 compact query storage release contract", () => {
-  it("publishes a new SDK patch and requires the projection-capable server", () => {
+describe("compact query storage release contract", () => {
+  it("publishes the SDK version and targets the pinned ferricstore2 server", () => {
     expect(FERRICSTORE_SDK_VERSION).toBe("0.25.0");
-    expect(FERRICSTORE_MINIMUM_SERVER_VERSION).toBe("0.11.4");
+    expect(FERRICSTORE_MINIMUM_SERVER_VERSION).toBe("0.2.15");
   });
 });

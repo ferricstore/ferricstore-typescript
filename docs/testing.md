@@ -42,8 +42,7 @@ one charge, { shipped: true }
 ```
 
 `embedded()` needs the package `@ferricstore/ferricstore2` as a development dependency;
-see [Embedded node](embedded.md). For code that uses the [key-value
-stores](key-value.md), start a [server in Docker](quickstart.md#use-a-server).
+see [Embedded node](embedded.md).
 
 ## Drive the workers yourself
 
@@ -99,8 +98,8 @@ It prints:
 0 1
 ```
 
-Without `clientClock` the node goes by its own clock and ignores `nowMs`. A FerricStore
-server accepts `nowMs` as it is.
+Without `clientClock: true` (or `--client-clock true` on a standalone `ferricstore2` node),
+the node goes by its own clock and ignores `nowMs`.
 
 Test retries in the same way: let the first try throw, then claim with a later `nowMs`.
 

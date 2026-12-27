@@ -44,8 +44,8 @@ New here? Read [Quickstart](quickstart.md), then [Concepts](concepts.md).
 
 | Guide | When you need it |
 | --- | --- |
-| [Key-value stores](key-value.md) | Caches, counters, locks, rate limits and lists on a FerricStore server |
-| [Agent frameworks](agent-frameworks.md) | LangGraph.js and the OpenAI Agents SDK |
+| [Key-value stores (legacy)](key-value.md) | Compatibility-only key-value helpers (not supported by `ferricstore2`) |
+| [Agent frameworks](agent-frameworks.md) | LangGraph.js (`LangGraphFlow` workflow bridge) and legacy persistence adapters |
 | [Coming from Temporal](coming-from-temporal.md) | The same ideas under other names, and what is different |
 | [Design](design.md) | Why the SDK works the way it does |
 | [Developing the SDK](development.md) | Build it, test it, make these pages |
@@ -59,15 +59,9 @@ Every class, method and option has its own page with an example:
 
 Your editor shows the same text when you point at a name.
 
-## Which server?
+## Server
 
-| | FerricStore | ferricstore2 |
-| --- | --- | --- |
-| Queues, workflows, schedules, queries, history | yes | yes |
-| Key-value stores, streams, pub/sub, locks | yes | no |
-| LangGraph checkpoints and OpenAI Agents sessions | yes | no |
-| Runs inside your program | no | yes |
-| Clusters | yes | yes |
-
-Both speak the same protocol, so the same program works with either. Where a
-feature needs one of them, or a certain version, the guide says so.
+This SDK targets the Rust **`ferricstore2`** server (`v0.2.15` or newer), which runs either
+[embedded inside your program](embedded.md) or [standalone / clustered](quickstart.md#use-a-server).
+It provides durable queues, workflows, children, signals, schedules, queries, history, rewind,
+forks, named values, push delivery, and governance (limits, budgets, circuits, approvals, effects).

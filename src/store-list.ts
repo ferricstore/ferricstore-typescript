@@ -22,7 +22,7 @@ import {
  *
  * Items go through the client's codec.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Keep the ten products a user looked at last
  * ```ts

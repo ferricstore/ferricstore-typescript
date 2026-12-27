@@ -93,35 +93,27 @@ errors](retries.md) shows how to change that.
 ## Use a server
 
 The embedded server belongs to one program. When several programs or machines
-share the work, start a server and connect to it:
+share the work, start a standalone `ferricstore2` node and connect to it:
 
 ```bash
-docker run -p 6388:6388 \
-  -e FERRICSTORE_PROTECTED_MODE=false \
-  -v ferricstore_data:/data \
-  quay.io/ferricstore/ferricstore:0.12.27
+npx @ferricstore/ferricstore2 --data-dir ./flows --host 127.0.0.1 --port 6388
 ```
 
-`FERRICSTORE_PROTECTED_MODE=false` lets everybody in who can reach the port: use it
-on your own machine only. Then change one line of the program:
+Or download the `ferricstore2` release binary directly:
+
+```bash
+VERSION=0.2.15 PLATFORM=darwin-arm64  # or darwin-x64, linux-x64, linux-arm64
+curl -L https://github.com/ferricstore/ferricstore2/releases/download/v$VERSION/ferricstore2-v$VERSION-$PLATFORM.tar.gz | tar -xz
+./ferricstore2-v$VERSION-$PLATFORM/ferricstore2 --data-dir ./flows --host 127.0.0.1 --port 6388
+```
+
+Then change one line of the program:
 
 ```ts
 const client = await FerricStoreClient.fromUrl("ferric://127.0.0.1:6388", { codec: new JsonCodec() });
 ```
 
-This server also has [key-value stores](key-value.md). [Connections](connections.md)
-shows passwords, TLS, HTTP and clusters.
-
-Without Docker, the small server from above can also run on its own. It has queues,
-workflows and everything else about jobs, but no key-value stores:
-
-```bash
-VERSION=0.2.15 PLATFORM=darwin-arm64  # or darwin-x64, linux-x64, linux-arm64
-curl -L https://github.com/ferricstore/ferricstore2/releases/download/v$VERSION/ferricstore2-v$VERSION-$PLATFORM.tar.gz | tar -xz
-./ferricstore2-v$VERSION-$PLATFORM/ferricstore2 --data-dir ./flows
-```
-
-From ferricstore2 0.2.14 on, `npx @ferricstore/ferricstore2 --data-dir ./flows` does the same.
+[Connections](connections.md) shows passwords, TLS, HTTP and clusters.
 
 ## CommonJS
 

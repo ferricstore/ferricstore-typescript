@@ -216,7 +216,7 @@ Two mistakes give an empty answer and no error:
 - The Flow was made with a partition, and the query for its `run_id` does not name it.
 - The attribute was stored as the text `"5"` and is compared with the number `5`, or the other way round.
 
-`client.flowQuery()` and `client.flowHistory()` are older calls that only some FerricStore servers know. Use `query()` and
+`client.flowQuery()` and `client.flowHistory()` are deprecated legacy calls unsupported on `ferricstore2`. Use `query()` and
 `history()`.
 
 ## Next

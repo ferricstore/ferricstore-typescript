@@ -65,7 +65,7 @@ export interface FerricStoreStoreOptions extends FerricStoreLockOptions {
  * meaning (`query`) is refused, because there is no vector index. A search reads the items one
  * after the other, so keep the memory small or the namespace narrow.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value adapter retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Remember and find again
  * ```ts

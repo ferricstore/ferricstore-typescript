@@ -18,8 +18,8 @@ export function setProtocolMapEntry<T>(
 /**
  * Set one entry of a map, and keep the first of two equal keys.
  *
- * FerricStore up to 0.12.26 sends a governance refusal with its `code` twice. The first one says
- * why; the second is a general `error`.
+ * When a governance refusal encodes `code` twice, the first entry carries the specific reason and
+ * the second carries a general `error`.
  */
 export function setFirstProtocolMapEntry<T>(
   target: Record<string, T>,

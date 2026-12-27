@@ -91,7 +91,7 @@ export interface TDigestMergeOptions extends TDigestCreateOptions {
  * removed; {@link CuckooFilterStore} can do that. Use it to skip costly work, and check the real
  * data when the filter says yes.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Look up a user name in the database only when it may be taken
  * ```ts
@@ -289,7 +289,7 @@ export class BloomFilterStore {
  * A "no" is always right, a "yes" is wrong now and then. A filter that is full refuses new values,
  * so give it enough room.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Track which coupon codes are still valid
  * ```ts
@@ -476,7 +476,7 @@ export class CuckooFilterStore {
  * exist fails. Use {@link TopKStore} to find the most frequent things, and {@link SortedSetStore}
  * for exact counts of a smaller number of things.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Count plays per song for a whole catalogue
  * ```ts
@@ -651,7 +651,7 @@ export class CountMinSketchStore {
  * Counts are estimates. Create the list first: adding to one that does not exist fails. Use
  * {@link SortedSetStore} when there are few enough items to count them all exactly.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example The twenty most searched words
  * ```ts
@@ -901,7 +901,7 @@ export class TopKStore {
  * first: adding to one that does not exist fails. Results are text so that no digit is lost; an
  * empty digest answers `"nan"`.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example The 95th percentile of response times
  * ```ts

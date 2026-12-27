@@ -1,5 +1,5 @@
-// A LangGraph graph whose checkpoints and memory are kept in FerricStore, so a
-// thread goes on after a restart. Needs the FerricStore (Elixir) server.
+// Legacy LangGraph key-value checkpointer and store example. Retained for SDK
+// compatibility; ferricstore2 is workflow-only (use LangGraphFlow for workflows).
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { FerricStoreClient } from "@ferricstore/ferricstore";
 import { FerricStoreSaver, FerricStoreStore } from "@ferricstore/ferricstore/langgraph";

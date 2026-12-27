@@ -16,7 +16,7 @@ with a maximum length. Reach it as <code>client.lists</code>.</p>
 <p>An item is gone once it is popped, so a worker that crashes loses it. For work that must be
 finished, use Flows (<a href="QueueClient.html" class="tsd-kind-class">QueueClient</a>); they come back after a crash and can be retried.</p>
 <p>Items go through the client's codec.</p>
-<p>Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
+<p>Legacy key-value store retained for semver compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-example">

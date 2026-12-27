@@ -1,28 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image="${FERRICSTORE_IMAGE:-quay.io/ferricstore/ferricstore:0.12.19@sha256:91364b8a9f1e20fc530154068c9a0dedbf11b2d134b92692b258feeb784eff7d}"
-container="ferricstore-typescript-http-integration-$$"
-tls_dir="$(mktemp -d /tmp/ferricstore-typescript-http-integration.XXXXXX)"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+binary="$("${script_dir}/ensure-ferricstore2.sh")"
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/ferricstore-typescript-http-integration.XXXXXX")"
+tls_dir="${work_dir}/tls"
+mkdir -p "${tls_dir}"
 username="sdk-http"
 password="sdk-http-secret"
 denied_username="sdk-http-denied"
 denied_password="sdk-http-denied-secret"
-http2="${FERRICSTORE_HTTP2:-true}"
+http2="${FERRICSTORE_HTTP2:-false}"
+server_pid=""
 
 cleanup() {
   status=$?
-  if [ "$status" -ne 0 ]; then
-    docker logs "$container" 2>/dev/null || true
+  if [ "$status" -ne 0 ] && [ -f "${work_dir}/server.log" ]; then
+    cat "${work_dir}/server.log" >&2 || true
   fi
-  docker stop "$container" >/dev/null 2>&1 || true
-  case "$tls_dir" in
-    /tmp/ferricstore-typescript-http-integration.*) rm -rf "$tls_dir" ;;
-  esac
+  if [ -n "${server_pid}" ]; then
+    kill "${server_pid}" >/dev/null 2>&1 || true
+    wait "${server_pid}" >/dev/null 2>&1 || true
+  fi
+  rm -rf "${work_dir}"
 }
 trap cleanup EXIT
 
-for command in docker openssl curl grep npm; do
+for command in openssl curl grep npm; do
   command -v "$command" >/dev/null || {
     echo "$command is required" >&2
     exit 1
@@ -34,28 +38,62 @@ openssl req -newkey rsa:2048 -nodes -subj "/CN=localhost" -keyout "$tls_dir/serv
 printf '%s\n' "subjectAltName=DNS:localhost,IP:127.0.0.1" "extendedKeyUsage=serverAuth" >"$tls_dir/extensions.cnf"
 openssl x509 -req -in "$tls_dir/server.csr" -CA "$tls_dir/ca.pem" -CAkey "$tls_dir/ca.key" -CAcreateserial -days 1 -out "$tls_dir/server.pem" -extfile "$tls_dir/extensions.cnf" >/dev/null 2>&1
 chmod 700 "$tls_dir"
-chmod 600 "$tls_dir/ca.key"
-chmod 644 "$tls_dir/ca.pem" "$tls_dir/server.pem" "$tls_dir/server.key"
+chmod 600 "$tls_dir/ca.key" "$tls_dir/server.key"
+chmod 644 "$tls_dir/ca.pem" "$tls_dir/server.pem"
 rm -f "$tls_dir/ca.key" "$tls_dir/ca.srl" "$tls_dir/server.csr" "$tls_dir/extensions.cnf"
 
-docker run --detach --rm --name "$container" -p 127.0.0.1::8080 --mount "type=bind,source=$tls_dir/server.pem,target=/tls/server.pem,readonly" --mount "type=bind,source=$tls_dir/server.key,target=/tls/server.key,readonly" -e FERRICSTORE_PROTECTED_MODE=false -e FERRICSTORE_FLOW_SCHEDULER_ENABLED=false -e FERRICSTORE_HTTP_ENABLED=true -e FERRICSTORE_HTTP_BIND=0.0.0.0 -e FERRICSTORE_HTTP_PORT=8080 -e FERRICSTORE_HTTP2_ENABLED=true -e FERRICSTORE_HTTP_TLS_ENABLED=true -e FERRICSTORE_HTTP_TLS_CERT_FILE=/tls/server.pem -e FERRICSTORE_HTTP_TLS_KEY_FILE=/tls/server.key "$image" >/dev/null
+"${binary}" \
+  --data-dir "${work_dir}/data" \
+  --host 127.0.0.1 \
+  --port 0 \
+  --client-clock true \
+  --http-enabled true \
+  --http-bind 127.0.0.1 \
+  --http-port 0 \
+  --http-max-body-bytes 4194304 \
+  --http-tls-enabled true \
+  --http-tls-cert-file "$tls_dir/server.pem" \
+  --http-tls-key-file "$tls_dir/server.key" \
+  >"${work_dir}/server.log" 2>&1 &
+server_pid=$!
 
-port="$(docker port "$container" 8080/tcp | sed 's/.*://')"
+port=""
+for _ in $(seq 1 120); do
+  if ! kill -0 "${server_pid}" >/dev/null 2>&1; then
+    echo "ferricstore2 exited before HTTPS listener became ready" >&2
+    exit 1
+  fi
+  if [ -f "${work_dir}/server.log" ]; then
+    port="$(sed -n 's/^READY .*http_port=\([0-9][0-9]*\).*/\1/p' "${work_dir}/server.log" | head -n 1)"
+    if [ -n "${port}" ]; then
+      break
+    fi
+  fi
+  sleep 0.1
+done
+
+[ -n "${port}" ] || {
+  echo "FerricStore HTTPS listener did not report an HTTP port" >&2
+  exit 1
+}
+
 ready=false
-for _ in {1..120}; do
-  if curl --silent --show-error --cacert "$tls_dir/ca.pem" "https://127.0.0.1:$port/health" >/dev/null 2>&1; then
+for _ in $(seq 1 120); do
+  if curl --silent --show-error --fail --cacert "$tls_dir/ca.pem" "https://127.0.0.1:$port/health" >/dev/null 2>&1; then
     ready=true
     break
   fi
-  sleep 0.5
+  sleep 0.2
 done
 [ "$ready" = true ] || {
   echo "FerricStore HTTPS listener did not become ready" >&2
   exit 1
 }
 
-docker exec "$container" bin/ferricstore rpc 'case FerricstoreServer.Acl.set_user("sdk-http", ["on", "resetpass", ">sdk-http-secret", "resetkeys", "+@all", "~*", "&*"]) do :ok -> :ok; other -> raise "ACL bootstrap failed: #{inspect(other)}" end' >/dev/null
-docker exec "$container" bin/ferricstore rpc 'case FerricstoreServer.Acl.set_user("sdk-http-denied", ["on", "resetpass", ">sdk-http-denied-secret", "resetkeys", "-@all", "+ping", "~*", "&*"]) do :ok -> :ok; other -> raise "restricted ACL bootstrap failed: #{inspect(other)}" end' >/dev/null
+curl --silent --show-error --fail --cacert "$tls_dir/ca.pem" -u default: \
+  "https://127.0.0.1:$port/v1/commands" \
+  -H 'content-type: application/json' \
+  -d "{\"commands\":[[\"ACL\",\"SETUSER\",\"${username}\",\"on\",\">${password}\",\"+@all\",\"~*\"],[\"ACL\",\"SETUSER\",\"${denied_username}\",\"on\",\">${denied_password}\",\"-@all\",\"+ping\",\"~*\"]]}" >/dev/null
 
 body='{"commands":[["PING"]]}'
 unauthenticated="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --cacert "$tls_dir/ca.pem" -H 'content-type: application/json' --data "$body" "https://127.0.0.1:$port/v1/commands")"
@@ -63,9 +101,13 @@ unauthenticated="$(curl --silent --show-error --output /dev/null --write-out '%{
   echo "unauthenticated HTTP request returned $unauthenticated, expected 401" >&2
   exit 1
 }
-denied_response="$(curl --silent --show-error --cacert "$tls_dir/ca.pem" --user "$denied_username:$denied_password" -H 'content-type: application/json' --data '{"commands":[["SET","sdk:http:acl","blocked"]]}' "https://127.0.0.1:$port/v1/commands")"
+denied_response="$(curl --silent --show-error --cacert "$tls_dir/ca.pem" --user "$denied_username:$denied_password" -H 'content-type: application/json' --data '{"commands":[["FLOW.CREATE","sdk:http:acl","TYPE","acl","STATE","queued"]]}' "https://127.0.0.1:$port/v1/commands")"
 printf '%s' "$denied_response" | grep -Eq '"status"[[:space:]]*:[[:space:]]*"error"' || {
-  echo "ACL authorization probe unexpectedly allowed SET" >&2
+  echo "ACL authorization probe unexpectedly allowed FLOW.CREATE" >&2
+  exit 1
+}
+printf '%s' "$denied_response" | grep -Eq '"code"[[:space:]]*:[[:space:]]*"noperm"' || {
+  echo "ACL authorization probe did not return noperm: $denied_response" >&2
   exit 1
 }
 authenticated="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --cacert "$tls_dir/ca.pem" --user "$username:$password" -H 'content-type: application/json' --data "$body" "https://127.0.0.1:$port/v1/commands")"
@@ -74,6 +116,15 @@ authenticated="$(curl --silent --show-error --output /dev/null --write-out '%{ht
   exit 1
 }
 
-# ACL LOAD in live.test.ts invalidates every native session on the shared server;
-# use the canonical serialized runner for this multi-file integration sweep.
-env NODE_EXTRA_CA_CERTS="$tls_dir/ca.pem" FERRICSTORE_INTEGRATION=1 FERRICSTORE_URL="https://127.0.0.1:$port" FERRICSTORE_USERNAME="$username" FERRICSTORE_PASSWORD="$password" FERRICSTORE_CA_FILE="$tls_dir/ca.pem" FERRICSTORE_HTTP2="$http2" npm run test:integration -- --exclude tests/integration/deployment.test.ts
+# Run the serialized HTTP integration sweep against the TLS ferricstore2 listener.
+env NODE_EXTRA_CA_CERTS="$tls_dir/ca.pem" \
+  FERRICSTORE_INTEGRATION=1 \
+  FERRICSTORE_URL="https://127.0.0.1:$port" \
+  FERRICSTORE_USERNAME="$username" \
+  FERRICSTORE_PASSWORD="$password" \
+  FERRICSTORE_CA_FILE="$tls_dir/ca.pem" \
+  FERRICSTORE_HTTP2="$http2" \
+  npm run test:integration -- \
+    --exclude tests/integration/deployment.test.ts \
+    --exclude tests/integration/documentation-examples.test.ts \
+    --exclude tests/integration/live-embedded.test.ts

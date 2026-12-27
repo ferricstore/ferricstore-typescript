@@ -7,8 +7,8 @@ const RESPONSE_VERSION = nativeProtocol.responseVersion;
 const HEADER_SIZE = nativeProtocol.headerSize;
 const OP_STARTUP = 0x000c;
 const OP_PING = 0x0003;
+const OP_SHARDS = 0x0007;
 const OP_COMMAND_EXEC = 0x0100;
-const OP_CLUSTER_HEALTH = 0x0301;
 const STATUS_OK = nativeProtocol.statusOk;
 const REQUIRED_READY_SAMPLES = 3;
 
@@ -49,9 +49,9 @@ async function isNativeServerReady(targetHost, targetPort) {
       args: ["WHOAMI"],
       command: "ACL"
     });
-    const clusterHealth = await sendRequest(socket, OP_CLUSTER_HEALTH, 4n, { args: [] });
-    if (!clusterIsFullyReady(startup, clusterHealth)) {
-      throw new Error("native cluster shards are not ready");
+    const shards = await sendRequest(socket, OP_SHARDS, 4n, {});
+    if (!shardsAreFullyReady(startup, shards)) {
+      throw new Error("native shard topology is not ready");
     }
     socket.destroy();
     return true;
@@ -98,17 +98,12 @@ function supportsRequiredFlowQuery(startup) {
     && textValue(field(flowQuery, "result_contract")) === "ferric.flow.query.result/v1";
 }
 
-function clusterIsFullyReady(startup, clusterHealth) {
+function shardsAreFullyReady(startup, shards) {
   const shardCount = field(field(startup, "route"), "shard_count");
-  const health = textValue(clusterHealth);
-  if (!Number.isInteger(shardCount) || shardCount < 1 || health == null) return false;
-
-  const statuses = health.match(/^\s*status:\s*ok\s*$/gim) ?? [];
-  if (statuses.length !== shardCount) return false;
-  for (let shard = 0; shard < shardCount; shard += 1) {
-    if (!health.includes(`shard_${shard}:`)) return false;
-  }
-  return true;
+  const ranges = field(shards, "ranges");
+  if (!Number.isInteger(shardCount) || shardCount < 1 || !Array.isArray(ranges)) return false;
+  if (ranges.length !== shardCount) return false;
+  return ranges.every((range) => field(range, "endpoint") != null);
 }
 
 function field(mapping, name) {

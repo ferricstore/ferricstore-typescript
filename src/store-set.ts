@@ -25,7 +25,7 @@ import {
  *
  * Members go through the client's codec and are compared on their encoded bytes.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Count each visitor once
  * ```ts

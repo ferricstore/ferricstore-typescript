@@ -11,10 +11,11 @@
 <li><a href="" aria-current="page">FerricStoreClient</a></li></ul>
 <h1>Class FerricStoreClient</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>Your connection to a FerricStore or ferricstore2 server, and the start of everything in this SDK.</p>
+<div class="tsd-comment tsd-typography"><p>Your connection to a <code>ferricstore2</code> server, and the start of everything in this SDK.</p>
 <p>It makes, claims and finishes Flows directly. <a href="Queue.html" class="tsd-kind-class">Queue</a> and <a href="Workflow.html" class="tsd-kind-class">Workflow</a> build on it and
-are easier for most programs. With a FerricStore (Elixir) server it also has the key-value
-stores: <code>client.kv</code>, <code>client.hash</code>, <code>client.lists</code> and so on.</p>
+are easier for most programs. Legacy key-value helpers (<code>client.kv</code>, <code>client.hash</code>,
+<code>client.lists</code>, and so on) remain on the class for semver compatibility, though <code>ferricstore2</code>
+is workflow-only.</p>
 <p>One client serves the whole program: calls may run at the same time. Close it when the program
 ends.</p>
 </div>
@@ -31,7 +32,7 @@ ends.</p>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">FerricStoreClient</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L149">src/client.ts:149</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L150">src/client.ts:150</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -303,7 +304,7 @@ closes it.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.constructor</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L145">src/client-core.ts:145</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L146">src/client-core.ts:146</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -319,30 +320,30 @@ filled in.</p>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="bitmap"><code class="tsd-tag">Readonly</code><span>bitmap</span><a href="#bitmap" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">bitmap</span><span class="tsd-signature-symbol">:</span> <a href="BitmapStore.html" class="tsd-signature-type tsd-kind-class">BitmapStore</a></div>
-<div class="tsd-comment tsd-typography"><p>One bit per number, for yes-or-no facts about many users. Needs the FerricStore (Elixir)
-server; ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>One bit per number, for yes-or-no facts about many users. Legacy key-value store retained for
+compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.bitmap</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L69">src/client-core.ts:69</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L70">src/client-core.ts:70</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="bloom"><code class="tsd-tag">Readonly</code><span>bloom</span><a href="#bloom" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">bloom</span><span class="tsd-signature-symbol">:</span> <a href="BloomFilterStore.html" class="tsd-signature-type tsd-kind-class">BloomFilterStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Bloom filters: &quot;have I probably seen this before?&quot; in very little memory. Needs the FerricStore
-(Elixir) server; ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Bloom filters: &quot;have I probably seen this before?&quot; in very little memory. Legacy key-value
+store retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.bloom</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L74">src/client-core.ts:74</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L75">src/client-core.ts:75</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="cms"><code class="tsd-tag">Readonly</code><span>cms</span><a href="#cms" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">cms</span><span class="tsd-signature-symbol">:</span> <a href="CountMinSketchStore.html" class="tsd-signature-type tsd-kind-class">CountMinSketchStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Count-min sketches: rough counts of very many different items. Needs the FerricStore (Elixir)
-server; ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Count-min sketches: rough counts of very many different items. Legacy key-value store retained
+for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.cms</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L79">src/client-core.ts:79</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L80">src/client-core.ts:80</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="codec"><code class="tsd-tag">Readonly</code><span>codec</span><a href="#codec" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">codec</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/Codec.html" class="tsd-signature-type tsd-kind-interface">Codec</a></div>
@@ -355,12 +356,12 @@ passed another one.</p>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="cuckoo"><code class="tsd-tag">Readonly</code><span>cuckoo</span><a href="#cuckoo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">cuckoo</span><span class="tsd-signature-symbol">:</span> <a href="CuckooFilterStore.html" class="tsd-signature-type tsd-kind-class">CuckooFilterStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Cuckoo filters: like Bloom filters, but items can be removed. Needs the FerricStore (Elixir)
-server; ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Cuckoo filters: like Bloom filters, but items can be removed. Legacy key-value store retained
+for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.cuckoo</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L84">src/client-core.ts:84</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L85">src/client-core.ts:85</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="executor"><code class="tsd-tag">Readonly</code><span>executor</span><a href="#executor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">executor</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/CommandExecutor.html" class="tsd-signature-type tsd-kind-interface">CommandExecutor</a></div>
@@ -378,7 +379,7 @@ at the first call. For the SDK's own use.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.extendLeaseOkResponseSupport</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L64">src/client-core.ts:64</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L65">src/client-core.ts:65</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="flowmanybatchlimit"><code class="tsd-tag">Readonly</code><span>flow<wbr/>Many<wbr/>Batch<wbr/>Limit</span><a href="#flowmanybatchlimit" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">flowManyBatchLimit</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
@@ -391,39 +392,39 @@ into several commands.</p>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="geo"><code class="tsd-tag">Readonly</code><span>geo</span><a href="#geo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">geo</span><span class="tsd-signature-symbol">:</span> <a href="GeoStore.html" class="tsd-signature-type tsd-kind-class">GeoStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Places on the map, and searches such as &quot;within 5 km&quot;. Needs the FerricStore (Elixir) server;
-ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Places on the map, and searches such as &quot;within 5 km&quot;. Legacy key-value store retained for
+compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.geo</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L89">src/client-core.ts:89</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L90">src/client-core.ts:90</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="hash"><code class="tsd-tag">Readonly</code><span>hash</span><a href="#hash" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">hash</span><span class="tsd-signature-symbol">:</span> <a href="HashStore.html" class="tsd-signature-type tsd-kind-class">HashStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Records with named fields that can be read and written one by one. Needs the FerricStore
-(Elixir) server; ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Records with named fields that can be read and written one by one. Legacy key-value store
+retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.hash</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L94">src/client-core.ts:94</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L95">src/client-core.ts:95</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="hyperloglog"><code class="tsd-tag">Readonly</code><span>hyperloglog</span><a href="#hyperloglog" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">hyperloglog</span><span class="tsd-signature-symbol">:</span> <a href="HyperLogLogStore.html" class="tsd-signature-type tsd-kind-class">HyperLogLogStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Rough counts of different visitors or items, in a fixed small size. Needs the FerricStore
-(Elixir) server; ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Rough counts of different visitors or items, in a fixed small size. Legacy key-value store
+retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.hyperloglog</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L99">src/client-core.ts:99</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L100">src/client-core.ts:100</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="kv"><code class="tsd-tag">Readonly</code><span>kv</span><a href="#kv" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">kv</span><span class="tsd-signature-symbol">:</span> <a href="KeyValueStore.html" class="tsd-signature-type tsd-kind-class">KeyValueStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Plain values under a key, with expiry and counters. Needs the FerricStore (Elixir) server;
-ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Plain values under a key, with expiry and counters. Legacy key-value store retained for
+compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.kv</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L104">src/client-core.ts:104</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L105">src/client-core.ts:105</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="legacyclaimhydrationconcurrency"><code class="tsd-tag">Readonly</code><span>legacy<wbr/>Claim<wbr/>Hydration<wbr/>Concurrency</span><a href="#legacyclaimhydrationconcurrency" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">legacyClaimHydrationConcurrency</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
@@ -435,57 +436,57 @@ ferricstore2 has only Flows.</p>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lists"><code class="tsd-tag">Readonly</code><span>lists</span><a href="#lists" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">lists</span><span class="tsd-signature-symbol">:</span> <a href="ListStore.html" class="tsd-signature-type tsd-kind-class">ListStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Ordered lists you can push to and pop from at both ends. Needs the FerricStore (Elixir) server;
-ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Ordered lists you can push to and pop from at both ends. Legacy key-value store retained for
+compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.lists</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L109">src/client-core.ts:109</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L110">src/client-core.ts:110</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="sets"><code class="tsd-tag">Readonly</code><span>sets</span><a href="#sets" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">sets</span><span class="tsd-signature-symbol">:</span> <a href="SetStore.html" class="tsd-signature-type tsd-kind-class">SetStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Unordered groups of different members, with union and intersection. Needs the FerricStore
-(Elixir) server; ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Unordered groups of different members, with union and intersection. Legacy key-value store
+retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.sets</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L114">src/client-core.ts:114</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L115">src/client-core.ts:115</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="stream"><code class="tsd-tag">Readonly</code><span>stream</span><a href="#stream" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">stream</span><span class="tsd-signature-symbol">:</span> <a href="StreamStore.html" class="tsd-signature-type tsd-kind-class">StreamStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Append-only logs of events, with consumer groups. Needs the FerricStore (Elixir) server;
-ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Append-only logs of events, with consumer groups. Legacy key-value store retained for
+compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.stream</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L119">src/client-core.ts:119</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L120">src/client-core.ts:120</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="tdigest"><code class="tsd-tag">Readonly</code><span>tdigest</span><a href="#tdigest" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">tdigest</span><span class="tsd-signature-symbol">:</span> <a href="TDigestStore.html" class="tsd-signature-type tsd-kind-class">TDigestStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Estimated percentiles, such as the slowest 1% of requests. Needs the FerricStore (Elixir)
-server; ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Estimated percentiles, such as the slowest 1% of requests. Legacy key-value store retained for
+compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.tdigest</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L124">src/client-core.ts:124</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L125">src/client-core.ts:125</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="topk"><code class="tsd-tag">Readonly</code><span>topk</span><a href="#topk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">topk</span><span class="tsd-signature-symbol">:</span> <a href="TopKStore.html" class="tsd-signature-type tsd-kind-class">TopKStore</a></div>
-<div class="tsd-comment tsd-typography"><p>The most frequent items of a busy feed. Needs the FerricStore (Elixir) server; ferricstore2 has
-only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>The most frequent items of a busy feed. Legacy key-value store retained for compatibility; not
+supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.topk</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L129">src/client-core.ts:129</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L130">src/client-core.ts:130</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="zset"><code class="tsd-tag">Readonly</code><span>zset</span><a href="#zset" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">zset</span><span class="tsd-signature-symbol">:</span> <a href="SortedSetStore.html" class="tsd-signature-type tsd-kind-class">SortedSetStore</a></div>
-<div class="tsd-comment tsd-typography"><p>Members ordered by a score, for leaderboards and time-ordered lists. Needs the FerricStore
-(Elixir) server; ferricstore2 has only Flows.</p>
+<div class="tsd-comment tsd-typography"><p>Members ordered by a score, for leaderboards and time-ordered lists. Legacy key-value store
+retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.zset</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L134">src/client-core.ts:134</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L135">src/client-core.ts:135</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="accessors-1">Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -605,9 +606,9 @@ ferricstore2 an object, <code>null</code> for an unknown user. Passwords appear 
 <div class="tsd-signature tsd-anchor-link" id="aclload-1"><span class="tsd-kind-call-signature">aclLoad</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span><a href="#aclload-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Replaces the server's users with those saved on disk. Changes that were not saved are lost.</p>
-<p>Users may have other rights afterwards, so the server may close open connections. FerricStore
-up to 0.12.26 closes the one that sent this command: the call then fails with
-<a href="ConnectionClosedError.html" class="tsd-kind-class">ConnectionClosedError</a> although the users were loaded. Later calls connect again.</p>
+<p>Users may have other rights afterwards, so the server may close open connections, including
+the one that sent this command: the call may then fail with <a href="ConnectionClosedError.html" class="tsd-kind-class">ConnectionClosedError</a>
+although the users were loaded. Later calls connect again.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>true</code> when the server answers before it closes the connection.</p>
 
@@ -740,7 +741,7 @@ give the Flow to others.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L598">src/client.ts:598</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L599">src/client.ts:599</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="appendpartitionoptions"><code class="tsd-tag">Protected</code><span>append<wbr/>Partition<wbr/>Options</span><a href="#appendpartitionoptions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
@@ -1054,7 +1055,7 @@ each time, so this call fails there: give them <code>username</code> and <code>p
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Accepted for compatibility with older tools; it does nothing.</p>
 <p>FerricStore writes every change to disk before it answers, so there is no snapshot to take.
-Needs the FerricStore (Elixir) server.</p>
+Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>true</code>.</p>
 
@@ -1066,7 +1067,7 @@ Needs the FerricStore (Elixir) server.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.bgsave</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L684">src/client-core.ts:684</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L683">src/client-core.ts:683</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="budgetcommit"><span>budget<wbr/>Commit</span><a href="#budgetcommit" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1455,7 +1456,7 @@ of them failed.</p>
 <li class="tsd-is-inherited">
 <div class="tsd-signature tsd-anchor-link" id="capabilities-1"><span class="tsd-kind-call-signature">capabilities</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#capabilities-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Asks the server which optional parts it has. Both servers answer it.</p>
+<div class="tsd-comment tsd-typography"><p>Asks the server which optional parts it has.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>Names with <code>true</code> or <code>false</code>, such as <code>acl_management</code>, <code>quota_management</code> and
 <code>flow_observability</code>.</p>
@@ -1468,7 +1469,7 @@ of them failed.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.capabilities</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L409">src/client-administration.ts:409</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L414">src/client-administration.ts:414</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="cas"><span>cas</span><a href="#cas" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1477,8 +1478,8 @@ of them failed.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Writes a value only if the key still holds the value you expect (compare and set).</p>
 <p>Read, work out the new value, then write with <code>cas</code>: when someone else changed the key in the
-meantime you get <code>false</code> and start again. Needs the FerricStore (Elixir) server; ferricstore2
-has only Flows.</p>
+meantime you get <code>false</code> and start again. Legacy key-value command retained for compatibility;
+not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -1556,7 +1557,7 @@ group.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L384">src/client.ts:384</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L385">src/client.ts:385</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="circuitclose"><span>circuit<wbr/>Close</span><a href="#circuitclose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1746,7 +1747,7 @@ that many do.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clientCaching</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L616">src/client-core.ts:616</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L615">src/client-core.ts:615</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clientgetname"><span>client<wbr/>Get<wbr/>Name</span><a href="#clientgetname" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1754,7 +1755,7 @@ that many do.</p>
 <div class="tsd-signature tsd-anchor-link" id="clientgetname-1"><span class="tsd-kind-call-signature">clientGetName</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">&gt;</span><a href="#clientgetname-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the name of this connection.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The name, <code>ferricstore-typescript</code> by default, or <code>null</code> when it has none.</p>
 
@@ -1766,7 +1767,7 @@ that many do.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clientGetName</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L531">src/client-core.ts:531</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L532">src/client-core.ts:532</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clientgetredir"><span>client<wbr/>Get<wbr/>Redir</span><a href="#clientgetredir" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1775,7 +1776,7 @@ that many do.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the connection that tracking messages are sent to. There is no tracking, so the answer is
 always 0.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>0</code>.</p>
 
@@ -1787,7 +1788,7 @@ always 0.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clientGetRedir</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L650">src/client-core.ts:650</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L649">src/client-core.ts:649</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clientid"><span>client<wbr/>Id</span><a href="#clientid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1795,8 +1796,8 @@ always 0.</p>
 <div class="tsd-signature tsd-anchor-link" id="clientid-1"><span class="tsd-kind-call-signature">clientId</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><a href="#clientid-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the number the server gave to this connection.</p>
-<p>A reconnecting client gets a new number with each new connection. Needs the FerricStore
-(Elixir) server.</p>
+<p>A reconnecting client gets a new number with each new connection. Legacy compatibility command;
+not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The connection's number.</p>
 
@@ -1808,7 +1809,7 @@ always 0.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clientId</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L493">src/client-core.ts:493</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L494">src/client-core.ts:494</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clientinfo"><span>client<wbr/>Info</span><a href="#clientinfo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1816,7 +1817,7 @@ always 0.</p>
 <div class="tsd-signature tsd-anchor-link" id="clientinfo-1"><span class="tsd-kind-call-signature">clientInfo</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span><a href="#clientinfo-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Describes this connection: user, address, protocol and name.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span></h4><p>One line of <code>name=value</code> pairs separated by spaces.</p>
 
@@ -1828,7 +1829,7 @@ always 0.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clientInfo</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L548">src/client-core.ts:548</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L549">src/client-core.ts:549</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clientlist"><span>client<wbr/>List</span><a href="#clientlist" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1836,9 +1837,7 @@ always 0.</p>
 <div class="tsd-signature tsd-anchor-link" id="clientlist-1"><span class="tsd-kind-call-signature">clientList</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">type</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span><a href="#clientlist-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Describes this connection in the line format of a client list.</p>
-<p>FerricStore 0.12 lists only the connection that asks, not those of other programs. For the
-number of open connections read <code>ferricstore_connected_clients</code> from
-<a href="#ferricstoremetrics" class="tsd-kind-method">ferricstoreMetrics</a>. Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -1860,7 +1859,7 @@ Left out: <code>normal</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clientList</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L569">src/client-core.ts:569</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L568">src/client-core.ts:568</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clientsetname"><span>client<wbr/>Set<wbr/>Name</span><a href="#clientsetname" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1891,7 +1890,7 @@ Left out: <code>normal</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clientSetName</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L515">src/client-core.ts:515</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L516">src/client-core.ts:516</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clienttracking"><span>client<wbr/>Tracking</span><a href="#clienttracking" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1923,7 +1922,7 @@ Left out: <code>normal</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clientTracking</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L591">src/client-core.ts:591</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L590">src/client-core.ts:590</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clienttrackinginfo"><span>client<wbr/>Tracking<wbr/>Info</span><a href="#clienttrackinginfo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1931,7 +1930,7 @@ Left out: <code>normal</code>.</p>
 <div class="tsd-signature tsd-anchor-link" id="clienttrackinginfo-1"><span class="tsd-kind-call-signature">clientTrackingInfo</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#clienttrackinginfo-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reports that key tracking is off, and which command replaces it.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><p>An object with <code>enabled: false</code> and <code>replacement</code>, the native command to use instead.</p>
 
@@ -1943,7 +1942,7 @@ Left out: <code>normal</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clientTrackingInfo</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L633">src/client-core.ts:633</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L632">src/client-core.ts:632</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="close"><span>close</span><a href="#close" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1993,7 +1992,7 @@ ferricstore2 refuses it when too few of the voters that are left could vote.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterDemote</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L286">src/client-administration.ts:286</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L289">src/client-administration.ts:289</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterfailover"><span>cluster<wbr/>Failover</span><a href="#clusterfailover" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2001,8 +2000,8 @@ ferricstore2 refuses it when too few of the voters that are left could vote.</p>
 <div class="tsd-signature tsd-anchor-link" id="clusterfailover-1"><span class="tsd-kind-call-signature">clusterFailover</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">shardIndex</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">targetNode</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span><a href="#clusterfailover-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Makes another node the leader of one shard.</p>
-<p>Use it to move load, or to empty a node before maintenance. Needs the FerricStore (Elixir)
-server.</p>
+<p>Use it to move load, or to empty a node before maintenance. Legacy administrative command
+retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -2027,7 +2026,7 @@ shard over.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterFailover</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L249">src/client-administration.ts:249</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L252">src/client-administration.ts:252</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterfeatures"><span>cluster<wbr/>Features</span><a href="#clusterfeatures" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2037,7 +2036,7 @@ shard over.</p>
 <div class="tsd-comment tsd-typography"><p>Reads which level of newer storage features the cluster supports and which level is switched
 on.</p>
 <p>After an upgrade the cluster keeps the old level until you raise it, so that you can still go
-back. Needs the FerricStore (Elixir) server.</p>
+back. Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>supported</code>, <code>active</code>, and the level of every shard.</p>
 
@@ -2049,7 +2048,7 @@ back. Needs the FerricStore (Elixir) server.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterFeatures</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L164">src/client-administration.ts:164</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L165">src/client-administration.ts:165</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterfeaturesraise"><span>cluster<wbr/>Features<wbr/>Raise</span><a href="#clusterfeaturesraise" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2058,7 +2057,8 @@ back. Needs the FerricStore (Elixir) server.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Switches the newer storage features on, for the whole cluster.</p>
 <p>Do it when every node runs the new version and you are sure you will not go back: nodes with
-the old version cannot read what is written afterwards. Needs the FerricStore (Elixir) server.</p>
+the old version cannot read what is written afterwards. Legacy administrative command retained
+for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -2079,7 +2079,7 @@ the old version cannot read what is written afterwards. Needs the FerricStore (E
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterFeaturesRaise</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L184">src/client-administration.ts:184</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L186">src/client-administration.ts:186</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterhealth"><span>cluster<wbr/>Health</span><a href="#clusterhealth" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2087,7 +2087,7 @@ the old version cannot read what is written afterwards. Needs the FerricStore (E
 <div class="tsd-signature tsd-anchor-link" id="clusterhealth-1"><span class="tsd-kind-call-signature">clusterHealth</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#clusterhealth-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the state of every shard on this node.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>One entry per shard, such as <code>shard_0</code>, with <code>role</code>, <code>status</code>, <code>keys</code> and
 <code>memory_bytes</code>.</p>
@@ -2108,7 +2108,7 @@ the old version cannot read what is written afterwards. Needs the FerricStore (E
 <div class="tsd-signature tsd-anchor-link" id="clusterinfo-1"><span class="tsd-kind-call-signature">clusterInfo</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#clusterinfo-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads capabilities, health and totals in one call, in a form made for dashboards.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>Among others <code>capabilities</code> and <code>health</code> with one entry per shard.</p>
 
@@ -2120,7 +2120,7 @@ the old version cannot read what is written afterwards. Needs the FerricStore (E
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterInfo</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L584">src/client-administration.ts:584</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L589">src/client-administration.ts:589</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterjoin"><span>cluster<wbr/>Join</span><a href="#clusterjoin" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2129,7 +2129,8 @@ the old version cannot read what is written afterwards. Needs the FerricStore (E
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Adds another node to the cluster of the node you are connected to.</p>
 <p>The new node gets a copy of the data and becomes a voter. The two must already be able to reach
-each other. Needs the FerricStore (Elixir) server.</p>
+each other. Legacy administrative command retained for compatibility; not supported by
+<code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -2154,7 +2155,7 @@ Left out: a node with data of its own is refused.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterJoin</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L205">src/client-administration.ts:205</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L208">src/client-administration.ts:208</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterkeyslot"><span>cluster<wbr/>Keyslot</span><a href="#clusterkeyslot" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2163,7 +2164,8 @@ Left out: a node with data of its own is refused.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Works out the slot of a key. Keys in the same slot can be changed together.</p>
 <p>Only the text in braces counts when a key has it: <code>{order-42}:items</code> and <code>{order-42}:total</code>
-share a slot. Needs the FerricStore (Elixir) server.</p>
+share a slot. Legacy administrative command retained for compatibility; not supported by
+<code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -2181,7 +2183,7 @@ share a slot. Needs the FerricStore (Elixir) server.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterKeyslot</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L93">src/client-administration.ts:93</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L94">src/client-administration.ts:94</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterleave"><span>cluster<wbr/>Leave</span><a href="#clusterleave" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2190,7 +2192,7 @@ share a slot. Needs the FerricStore (Elixir) server.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Takes the node you are connected to out of its cluster in an orderly way.</p>
 <p>Its shards are led by other nodes afterwards. Do this before you switch a machine off for good.
-Needs the FerricStore (Elixir) server.</p>
+Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>true</code> when the node has left.</p>
 
@@ -2205,7 +2207,7 @@ Needs the FerricStore (Elixir) server.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterLeave</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L228">src/client-administration.ts:228</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L231">src/client-administration.ts:231</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterpromote"><span>cluster<wbr/>Promote</span><a href="#clusterpromote" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2232,7 +2234,7 @@ group.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterPromote</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L267">src/client-administration.ts:267</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L270">src/client-administration.ts:270</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterrole"><span>cluster<wbr/>Role</span><a href="#clusterrole" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2252,7 +2254,7 @@ only follows.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterRole</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L145">src/client-administration.ts:145</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L146">src/client-administration.ts:146</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterslots"><span>cluster<wbr/>Slots</span><a href="#clusterslots" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2260,7 +2262,7 @@ only follows.</p>
 <div class="tsd-signature tsd-anchor-link" id="clusterslots-1"><span class="tsd-kind-call-signature">clusterSlots</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#clusterslots-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists which shard holds which slots.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><p>An array of <code>[first slot, last slot, shard]</code>.</p>
 
@@ -2272,7 +2274,7 @@ only follows.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterSlots</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L111">src/client-administration.ts:111</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L112">src/client-administration.ts:112</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="clusterstats"><span>cluster<wbr/>Stats</span><a href="#clusterstats" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2280,8 +2282,8 @@ only follows.</p>
 <div class="tsd-signature tsd-anchor-link" id="clusterstats-1"><span class="tsd-kind-call-signature">clusterStats</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#clusterstats-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the number of keys and the memory of every shard, with totals.</p>
-<p>Use it to see whether one shard holds far more than the others. Needs the FerricStore (Elixir)
-server.</p>
+<p>Use it to see whether one shard holds far more than the others. Legacy administrative command
+retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>One entry per shard, and <code>total_keys</code> and <code>total_memory_bytes</code>.</p>
 
@@ -2302,7 +2304,7 @@ server.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the state of the whole cluster: its nodes, this node's role, and the leader of every
 shard.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>Among others <code>mode</code> (<code>standalone</code> or cluster), <code>role</code>, <code>node</code>, <code>sync_status</code> and
 <code>connected_nodes</code>.</p>
@@ -2315,7 +2317,7 @@ shard.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.clusterStatus</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L130">src/client-administration.ts:130</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L131">src/client-administration.ts:131</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="command"><span>command</span><a href="#command" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2385,7 +2387,7 @@ command.</p>
 <div class="tsd-signature tsd-anchor-link" id="commandcount-1"><span class="tsd-kind-call-signature">commandCount</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><a href="#commandcount-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Counts the commands the server knows.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The number of commands.</p>
 
@@ -2397,7 +2399,7 @@ command.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.commandCount</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L400">src/client-core.ts:400</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L401">src/client-core.ts:401</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="commanddocs"><span>command<wbr/>Docs</span><a href="#commanddocs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2405,7 +2407,7 @@ command.</p>
 <div class="tsd-signature tsd-anchor-link" id="commanddocs-1"><span class="tsd-kind-call-signature">commandDocs</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">names</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#commanddocs-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the server's one-line description of some commands.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -2423,7 +2425,7 @@ command.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.commandDocs</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L456">src/client-core.ts:456</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L457">src/client-core.ts:457</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="commandgetkeys"><span>command<wbr/>Get<wbr/>Keys</span><a href="#commandgetkeys" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2431,8 +2433,8 @@ command.</p>
 <div class="tsd-signature tsd-anchor-link" id="commandgetkeys-1"><span class="tsd-kind-call-signature">commandGetKeys</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">command</span><span class="tsd-signature-symbol">:</span> <a href="../types/Command.html" class="tsd-signature-type tsd-kind-type-alias">Command</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#commandgetkeys-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Tells which of a command's arguments are keys, without running the command.</p>
-<p>Use it in a proxy or an access check that must know what a command touches. Needs the
-FerricStore (Elixir) server.</p>
+<p>Use it in a proxy or an access check that must know what a command touches. Legacy
+compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -2453,7 +2455,7 @@ FerricStore (Elixir) server.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.commandGetKeys</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L476">src/client-core.ts:476</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L477">src/client-core.ts:477</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="commandinfo"><span>command<wbr/>Info</span><a href="#commandinfo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2461,7 +2463,7 @@ FerricStore (Elixir) server.</p>
 <div class="tsd-signature tsd-anchor-link" id="commandinfo-1"><span class="tsd-kind-call-signature">commandInfo</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">names</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#commandinfo-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the number of arguments, the flags and the key positions of some commands.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -2483,7 +2485,7 @@ know.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.commandInfo</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L438">src/client-core.ts:438</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L439">src/client-core.ts:439</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="commandlist"><span>command<wbr/>List</span><a href="#commandlist" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2491,8 +2493,8 @@ know.</p>
 <div class="tsd-signature tsd-anchor-link" id="commandlist-1"><span class="tsd-kind-call-signature">commandList</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#commandlist-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists the names of all commands the server knows.</p>
-<p>Use it to find out whether a server is new enough for a command. Needs the FerricStore (Elixir)
-server.</p>
+<p>Use it to find out whether a server is new enough for a command. Legacy compatibility command;
+not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The names in lower case, as <code>Buffer</code>.</p>
 
@@ -2504,7 +2506,7 @@ server.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.commandList</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L418">src/client-core.ts:418</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L419">src/client-core.ts:419</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="commandmetadata"><span>command<wbr/>Metadata</span><a href="#commandmetadata" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2512,7 +2514,8 @@ server.</p>
 <div class="tsd-signature tsd-anchor-link" id="commandmetadata-1"><span class="tsd-kind-call-signature">commandMetadata</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#commandmetadata-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists every command the server knows, with its number of arguments and where its keys are.</p>
-<p>Needs the FerricStore (Elixir) server. <a href="#commandinfo" class="tsd-kind-method">commandInfo</a> reads the same for a few names.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>. <a href="#commandinfo" class="tsd-kind-method">commandInfo</a> reads the
+same for a few names.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span></h4><p>One entry per command: <code>[name, arity, flags, first key, last key, step]</code>. A negative
 arity means &quot;at least that many&quot;.</p>
@@ -2525,7 +2528,7 @@ arity means &quot;at least that many&quot;.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.commandMetadata</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L384">src/client-core.ts:384</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L385">src/client-core.ts:385</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="complete"><span>complete</span><a href="#complete" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -2746,7 +2749,7 @@ of them failed.</p>
 <div class="tsd-signature tsd-anchor-link" id="configget-1"><span class="tsd-kind-call-signature">configGet</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">pattern</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#configget-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the server settings whose name matches a pattern.</p>
-<p>Needs the FerricStore (Elixir) server; ferricstore2 is configured with command-line options.</p>
+<p>Legacy compatibility command; <code>ferricstore2</code> is configured with command-line options.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -2772,7 +2775,7 @@ of them failed.</p>
 <div class="tsd-signature tsd-anchor-link" id="configgetlocal-1"><span class="tsd-kind-call-signature">configGetLocal</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#configgetlocal-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads a setting that belongs to one node only, such as its log level.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -2798,8 +2801,8 @@ of them failed.</p>
 <div class="tsd-signature tsd-anchor-link" id="configresetstat-1"><span class="tsd-kind-call-signature">configResetStat</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span><a href="#configresetstat-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Sets the server's counters back to zero and empties the slow log.</p>
-<p>Do it before a load test, so the numbers cover only the test. Needs the FerricStore (Elixir)
-server.</p>
+<p>Do it before a load test, so the numbers cover only the test. Legacy compatibility command;
+not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>true</code> when it is done.</p>
 
@@ -2820,7 +2823,7 @@ server.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Saves the current settings, so changes made with <a href="#configset" class="tsd-kind-method">configSet</a> are still there after a
 restart.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>true</code> when the settings are saved.</p>
 
@@ -2843,8 +2846,8 @@ restart.</p>
 <div class="tsd-signature tsd-anchor-link" id="configset-1"><span class="tsd-kind-call-signature">configSet</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">key</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">value</span><span class="tsd-signature-symbol">:</span> <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">local</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span><a href="#configset-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Changes a server setting while the server runs.</p>
-<p>The change is lost at a restart unless you call <a href="#configrewrite" class="tsd-kind-method">configRewrite</a>. Needs the FerricStore
-(Elixir) server.</p>
+<p>The change is lost at a restart unless you call <a href="#configrewrite" class="tsd-kind-method">configRewrite</a>. Legacy compatibility
+command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -3025,7 +3028,7 @@ namespaces.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.deleteNamespace</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L501">src/client-administration.ts:501</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L506">src/client-administration.ts:506</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="echo"><span>echo</span><a href="#echo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -3033,7 +3036,7 @@ namespaces.</p>
 <div class="tsd-signature tsd-anchor-link" id="echo-1"><span class="tsd-kind-call-signature">echo</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">message</span><span class="tsd-signature-symbol">:</span> <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#echo-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Sends a message and gets the same bytes back, to test a connection with your own data.</p>
-<p>Needs the FerricStore (Elixir) server; ferricstore2 has only <a href="#ping" class="tsd-kind-method">ping</a>.</p>
+<p>Legacy compatibility command; <code>ferricstore2</code> supports <a href="#ping" class="tsd-kind-method">ping</a> instead.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -3051,7 +3054,7 @@ namespaces.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.echo</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L199">src/client-core.ts:199</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L200">src/client-core.ts:200</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="effectcompensate"><span>effect<wbr/>Compensate</span><a href="#effectcompensate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -3361,7 +3364,7 @@ namespaces.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.ensureNamespace</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L434">src/client-administration.ts:434</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L439">src/client-administration.ts:439</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="executeindependentmanychunks"><code class="tsd-tag">Protected</code><span>execute<wbr/>Independent<wbr/>Many<wbr/>Chunks</span><a href="#executeindependentmanychunks" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
@@ -3587,8 +3590,8 @@ Flow, or when it was cancelled. Stop working on it.</p>
 <div class="tsd-signature tsd-anchor-link" id="extendlock-1"><span class="tsd-kind-call-signature">extendLock</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">owner</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">ttlMs</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><a href="#extendlock-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Keeps a lock you hold for another period, counted from now.</p>
-<p>Call it from a timer while long work runs, at about a third of the period. Needs the
-FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
+<p>Call it from a timer while long work runs, at about a third of the period. Legacy key-value
+command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -3782,7 +3785,7 @@ of them failed.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Finds and removes large values on disk that nothing refers to any more.</p>
 <p>The server does this by itself; run it by hand after deleting a lot, when you need the space
-now. Needs the FerricStore (Elixir) server.</p>
+now. Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -3801,7 +3804,7 @@ now. Needs the FerricStore (Elixir) server.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.ferricstoreBlobgc</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L369">src/client-administration.ts:369</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L373">src/client-administration.ts:373</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="ferricstoreconfig"><span>ferricstore<wbr/>Config</span><a href="#ferricstoreconfig" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -3811,7 +3814,8 @@ now. Needs the FerricStore (Elixir) server.</p>
 <div class="tsd-comment tsd-typography"><p>Reads or changes how the server handles keys with a certain prefix, such as how long it groups
 writes.</p>
 <p>A longer window puts more writes into one disk write: more throughput, and each write waits a
-little longer. Needs the FerricStore (Elixir) server.</p>
+little longer. Legacy administrative command retained for compatibility; not supported by
+<code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -3834,7 +3838,7 @@ prefix.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.ferricstoreConfig</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L308">src/client-administration.ts:308</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L312">src/client-administration.ts:312</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="ferricstoredoctor"><span>ferricstore<wbr/>Doctor</span><a href="#ferricstoredoctor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -3843,7 +3847,8 @@ prefix.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Checks the server's files for damage, and repairs what can be rebuilt.</p>
 <p>A quick check reads only file information and answers at once. Longer checks and repairs run in
-the background. Needs the FerricStore (Elixir) server and a user with administrator rights.</p>
+the background. Legacy administrative command retained for compatibility; not supported by
+<code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -3868,7 +3873,7 @@ for a list.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.ferricstoreDoctor</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L393">src/client-administration.ts:393</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L398">src/client-administration.ts:398</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="ferricstorehotness"><span>ferricstore<wbr/>Hotness</span><a href="#ferricstorehotness" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -3876,8 +3881,8 @@ for a list.</p>
 <div class="tsd-signature tsd-anchor-link" id="ferricstorehotness-1"><span class="tsd-kind-call-signature">ferricstoreHotness</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">args</span><span class="tsd-signature-symbol">:</span> <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#ferricstorehotness-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Shows how many reads were answered from memory and how many had to go to disk, per key prefix.</p>
-<p>Many cold reads on a prefix mean that its data does not fit in memory. Needs the FerricStore
-(Elixir) server.</p>
+<p>Many cold reads on a prefix mean that its data does not fit in memory. Legacy administrative
+command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -3896,7 +3901,7 @@ and the busiest prefixes.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.ferricstoreHotness</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L328">src/client-administration.ts:328</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L332">src/client-administration.ts:332</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="ferricstoremetrics"><span>ferricstore<wbr/>Metrics</span><a href="#ferricstoremetrics" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -3904,8 +3909,8 @@ and the busiest prefixes.</p>
 <div class="tsd-signature tsd-anchor-link" id="ferricstoremetrics-1"><span class="tsd-kind-call-signature">ferricstoreMetrics</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">args</span><span class="tsd-signature-symbol">:</span> <a href="../types/CommandArgument.html" class="tsd-signature-type tsd-kind-type-alias">CommandArgument</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span><a href="#ferricstoremetrics-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the server's metrics as text in the Prometheus format.</p>
-<p>Needs the FerricStore (Elixir) server. The server can also publish them on its own HTTP
-address.</p>
+<p>Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>. The
+server can also publish Prometheus metrics on its own HTTP address.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -3923,7 +3928,7 @@ address.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.ferricstoreMetrics</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L347">src/client-administration.ts:347</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L351">src/client-administration.ts:351</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="fetchorcompute"><span>fetch<wbr/>Or<wbr/>Compute</span><a href="#fetchorcompute" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -3934,8 +3939,7 @@ address.</p>
 <p>When a popular value runs out, hundreds of requests would all compute it again. Here one caller
 gets <code>status: &quot;compute&quot;</code>; the others wait and then get its result. That caller must finish with
 <a href="#fetchorcomputeresult" class="tsd-kind-method">fetchOrComputeResult</a> or <a href="#fetchorcomputeerror" class="tsd-kind-method">fetchOrComputeError</a>, so the others do not wait for
-nothing. Needs the FerricStore (Elixir) server over the native protocol; ferricstore2 has only
-Flows.</p>
+nothing. Legacy key-value command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <section class="tsd-panel">
 <h4>Type Parameters</h4>
@@ -4050,8 +4054,7 @@ computes now.</p>
 <li class="tsd-is-inherited">
 <div class="tsd-signature tsd-anchor-link" id="flowhistory-1"><span class="tsd-kind-call-signature">flowHistory</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">attrs</span><span class="tsd-signature-symbol">?:</span> <a href="../types/ManagementPairs.html" class="tsd-signature-type tsd-kind-type-alias">ManagementPairs</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#flowhistory-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Reads the events of one Flow with an old command that only some FerricStore (Elixir) servers
-have.</p>
+<div class="tsd-comment tsd-typography"><p>Reads the events of one Flow with a deprecated legacy telemetry command.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4066,8 +4069,8 @@ have.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-deprecated">
-<h4 class="tsd-anchor-link" id="deprecated">Deprecated<a href="#deprecated" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Legacy Elixir-only <code>FERRICSTORE.TELEMETRY FLOW_HISTORY</code> command; unsupported on
-ferricstore2 and embedded nodes. Use <a href="#history" class="tsd-kind-method">history</a> (<code>FLOW.HISTORY</code>) instead.</p>
+<h4 class="tsd-anchor-link" id="deprecated">Deprecated<a href="#deprecated" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Legacy <code>FERRICSTORE.TELEMETRY FLOW_HISTORY</code> command; unsupported on
+<code>ferricstore2</code> and embedded nodes. Use <a href="#history" class="tsd-kind-method">history</a> (<code>FLOW.HISTORY</code>) instead.</p>
 </div>
 <div class="tsd-tag-example">
 <h4 class="tsd-anchor-link" id="example-the-replacement">Example: The replacement<a href="#example-the-replacement" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">events</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">client</span><span class="hl-1">.</span><span class="hl-0">history</span><span class="hl-1">(</span><span class="hl-2">&quot;order-1001&quot;</span><span class="hl-1">, { </span><span class="hl-4">partitionKey:</span><span class="hl-1"> </span><span class="hl-2">&quot;customer-42&quot;</span><span class="hl-1"> });</span><br/><span class="hl-4">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-4">events</span><span class="hl-1">.</span><span class="hl-4">length</span><span class="hl-1">);</span>
@@ -4076,7 +4079,7 @@ ferricstore2 and embedded nodes. Use <a href="#history" class="tsd-kind-method">
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.flowHistory</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L650">src/client-administration.ts:650</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L654">src/client-administration.ts:654</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="flowmanylimiterror"><code class="tsd-tag">Protected</code><span>flow<wbr/>Many<wbr/>Limit<wbr/>Error</span><a href="#flowmanylimiterror" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
@@ -4102,7 +4105,7 @@ ferricstore2 and embedded nodes. Use <a href="#history" class="tsd-kind-method">
 <li class="tsd-is-inherited">
 <div class="tsd-signature tsd-anchor-link" id="flowquery-1"><span class="tsd-kind-call-signature">flowQuery</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">attrs</span><span class="tsd-signature-symbol">?:</span> <a href="../types/ManagementPairs.html" class="tsd-signature-type tsd-kind-type-alias">ManagementPairs</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#flowquery-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Searches Flows with an old command that only some FerricStore (Elixir) servers have.</p>
+<div class="tsd-comment tsd-typography"><p>Searches Flows with a deprecated legacy telemetry command.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4114,8 +4117,8 @@ ferricstore2 and embedded nodes. Use <a href="#history" class="tsd-kind-method">
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-deprecated">
-<h4 class="tsd-anchor-link" id="deprecated-1">Deprecated<a href="#deprecated-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Legacy Elixir-only <code>FERRICSTORE.TELEMETRY FLOW_QUERY</code> command; unsupported on
-ferricstore2 and embedded nodes. Use <a href="#query" class="tsd-kind-method">query</a> (<code>FLOW.QUERY</code> / FQL1), <a href="#list" class="tsd-kind-method">list</a>,
+<h4 class="tsd-anchor-link" id="deprecated-1">Deprecated<a href="#deprecated-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Legacy <code>FERRICSTORE.TELEMETRY FLOW_QUERY</code> command; unsupported on
+<code>ferricstore2</code> and embedded nodes. Use <a href="#query" class="tsd-kind-method">query</a> (<code>FLOW.QUERY</code> / FQL1), <a href="#list" class="tsd-kind-method">list</a>,
 <a href="#search" class="tsd-kind-method">search</a>, <a href="#terminals" class="tsd-kind-method">terminals</a>, or <a href="#failures" class="tsd-kind-method">failures</a> instead.</p>
 </div>
 <div class="tsd-tag-example">
@@ -4125,7 +4128,7 @@ ferricstore2 and embedded nodes. Use <a href="#query" class="tsd-kind-method">qu
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.flowQuery</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L625">src/client-administration.ts:625</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L630">src/client-administration.ts:630</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="flowsignal"><span>flow<wbr/>Signal</span><a href="#flowsignal" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -4200,7 +4203,7 @@ in any state.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L489">src/client.ts:489</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L490">src/client.ts:490</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="fork"><span>fork</span><a href="#fork" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4210,7 +4213,7 @@ in any state.</p>
 <div class="tsd-comment tsd-typography"><p>Copies a Flow as it stood at some event into new, separate runs, to try another way.</p>
 <p>The Flow itself does not change. Workers find the copies only when they claim with the same
 <code>forkGroup</code> and <code>forkArm</code>, so real work and experiments do not mix. Copies are kept for 7 days
-by default. Needs server 0.12.25 or newer.</p>
+by default.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4387,7 +4390,7 @@ namespaces.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.getNamespace</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L459">src/client-administration.ts:459</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L464">src/client-administration.ts:464</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="getquota"><span>get<wbr/>Quota</span><a href="#getquota" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4417,7 +4420,7 @@ quotas.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.getQuota</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L549">src/client-administration.ts:549</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L554">src/client-administration.ts:554</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="governanceledger"><span>governance<wbr/>Ledger</span><a href="#governanceledger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4580,8 +4583,8 @@ changed the policy since. Read it again.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Starts one job from an invocation definition.</p>
 <p>The server stores it as a Flow and its runner sends it to the target of the definition. When
-your own workers do the work, use <a href="#create" class="tsd-kind-method">FerricStoreClient.create</a>. Needs the FerricStore
-(Elixir) server.</p>
+your own workers do the work, use <a href="#create" class="tsd-kind-method">FerricStoreClient.create</a>. Legacy invocation command
+retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4610,7 +4613,7 @@ the same <code>id</code> again.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.invocationCreate</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L772">src/client-administration.ts:772</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L776">src/client-administration.ts:776</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="invocationdefinitionget"><span>invocation<wbr/>Definition<wbr/>Get</span><a href="#invocationdefinitionget" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4618,7 +4621,7 @@ the same <code>id</code> again.</p>
 <div class="tsd-signature tsd-anchor-link" id="invocationdefinitionget-1"><span class="tsd-kind-call-signature">invocationDefinitionGet</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/RequestContextOptions.html" class="tsd-signature-type tsd-kind-interface">RequestContextOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#invocationdefinitionget-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads one invocation definition.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4639,7 +4642,7 @@ the same <code>id</code> again.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.invocationDefinitionGet</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L711">src/client-administration.ts:711</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L715">src/client-administration.ts:715</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="invocationdefinitionlist"><span>invocation<wbr/>Definition<wbr/>List</span><a href="#invocationdefinitionlist" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4647,7 +4650,7 @@ the same <code>id</code> again.</p>
 <div class="tsd-signature tsd-anchor-link" id="invocationdefinitionlist-1"><span class="tsd-kind-call-signature">invocationDefinitionList</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/RequestContextOptions.html" class="tsd-signature-type tsd-kind-interface">RequestContextOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#invocationdefinitionlist-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists all invocation definitions.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4665,7 +4668,7 @@ the same <code>id</code> again.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.invocationDefinitionList</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L737">src/client-administration.ts:737</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L741">src/client-administration.ts:741</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="invocationdefinitionput"><span>invocation<wbr/>Definition<wbr/>Put</span><a href="#invocationdefinitionput" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4674,8 +4677,8 @@ the same <code>id</code> again.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Creates or replaces an invocation definition: a named job that callers can start over HTTP.</p>
 <p>A definition says where the work is sent, how large the input may be and how it is spread over
-partitions. Needs the FerricStore (Elixir) server; the HTTP routes and the runner that sends
-the work are switched on in its configuration.</p>
+partitions. Legacy invocation command retained for compatibility; not supported by
+<code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4700,7 +4703,7 @@ proxy.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.invocationDefinitionPut</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L684">src/client-administration.ts:684</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L688">src/client-administration.ts:688</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="invocationget"><span>invocation<wbr/>Get</span><a href="#invocationget" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4708,7 +4711,8 @@ proxy.</p>
 <div class="tsd-signature tsd-anchor-link" id="invocationget-1"><span class="tsd-kind-call-signature">invocationGet</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/RequestContextOptions.html" class="tsd-signature-type tsd-kind-interface">RequestContextOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#invocationget-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Finds the Flow behind an invocation: its type and partition, not its state.</p>
-<p>Read the Flow itself for the state and the result. Needs the FerricStore (Elixir) server.</p>
+<p>Read the Flow itself for the state and the result. Legacy invocation command retained for
+compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4733,7 +4737,7 @@ values.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.invocationGet</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L808">src/client-administration.ts:808</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L813">src/client-administration.ts:813</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="invocationpartitionlist"><span>invocation<wbr/>Partition<wbr/>List</span><a href="#invocationpartitionlist" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4741,8 +4745,8 @@ values.</p>
 <div class="tsd-signature tsd-anchor-link" id="invocationpartitionlist-1"><span class="tsd-kind-call-signature">invocationPartitionList</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/RequestContextOptions.html" class="tsd-signature-type tsd-kind-interface">RequestContextOptions</a> <span class="tsd-signature-symbol">&amp;</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">scope</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#invocationpartitionlist-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists the partitions that one invocation definition has used.</p>
-<p>A worker that serves the definition by hand needs them to know where to claim. Needs the
-FerricStore (Elixir) server.</p>
+<p>A worker that serves the definition by hand needs them to know where to claim. Legacy
+invocation command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4751,8 +4755,8 @@ FerricStore (Elixir) server.</p>
 <div class="tsd-comment tsd-typography"><p>The definition's name.</p>
 </div></li>
 <li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/RequestContextOptions.html" class="tsd-signature-type tsd-kind-interface">RequestContextOptions</a> <span class="tsd-signature-symbol">&amp;</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">scope</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol"> = {}</span></span>
-<div class="tsd-comment tsd-typography"><p><code>scope</code> keeps only the partitions of one scope; FerricStore 0.12 refuses
-it. <code>requestContext</code> passes the caller's identity on.</p>
+<div class="tsd-comment tsd-typography"><p><code>scope</code> keeps only the partitions of one scope; <code>requestContext</code> passes the
+caller's identity on.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The partition keys, an empty array when nothing was started yet.</p>
 
@@ -4764,7 +4768,7 @@ it. <code>requestContext</code> passes the caller's identity on.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.invocationPartitionList</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L834">src/client-administration.ts:834</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L839">src/client-administration.ts:839</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="keyinfo"><span>key<wbr/>Info</span><a href="#keyinfo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4772,8 +4776,8 @@ it. <code>requestContext</code> passes the caller's identity on.</p>
 <div class="tsd-signature tsd-anchor-link" id="keyinfo-1"><span class="tsd-kind-call-signature">keyInfo</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/KeyInfo.html" class="tsd-signature-type tsd-kind-interface">KeyInfo</a><span class="tsd-signature-symbol">&gt;</span><a href="#keyinfo-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads what the server knows about one key: type, size, time left and whether it is in memory.</p>
-<p>Use it to find out why a read is slow or a key is large. Needs the FerricStore (Elixir) server;
-ferricstore2 has only Flows.</p>
+<p>Use it to find out why a read is slow or a key is large. Legacy key-value command retained for
+compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -4791,7 +4795,7 @@ ferricstore2 has only Flows.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.keyInfo</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L1199">src/client-core.ts:1199</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L1200">src/client-core.ts:1200</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lastsave"><span>lastsave</span><a href="#lastsave" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -4799,7 +4803,7 @@ ferricstore2 has only Flows.</p>
 <div class="tsd-signature tsd-anchor-link" id="lastsave-1"><span class="tsd-kind-call-signature">lastsave</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><a href="#lastsave-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Returns the server's present time, because its data is always saved.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></h4><p>Seconds since 1970.</p>
 
@@ -4811,7 +4815,7 @@ ferricstore2 has only Flows.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.lastsave</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L701">src/client-core.ts:701</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L700">src/client-core.ts:700</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="limitget"><span>limit<wbr/>Get</span><a href="#limitget" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -5025,7 +5029,7 @@ namespaces.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.listNamespaces</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L479">src/client-administration.ts:479</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L484">src/client-administration.ts:484</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lock"><span>lock</span><a href="#lock" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -5036,7 +5040,7 @@ namespaces.</p>
 <p>Use it so that one of several processes does a job. The lock ends by itself after <code>ttlMs</code>, so a
 crashed owner does not block the others; that also means a slow owner can lose it. Call
 <a href="#extendlock" class="tsd-kind-method">extendLock</a> during long work. For a job that must be done once, with retries, a Flow is
-safer. Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
+safer. Legacy key-value command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5071,7 +5075,7 @@ safer. Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
 <div class="tsd-signature tsd-anchor-link" id="lolwut-1"><span class="tsd-kind-call-signature">lolwut</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">version</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span><a href="#lolwut-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Returns the server's banner and version, drawn with text characters.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5089,7 +5093,7 @@ safer. Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.lolwut</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L718">src/client-core.ts:718</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L717">src/client-core.ts:717</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="modulelist"><span>module<wbr/>List</span><a href="#modulelist" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -5097,7 +5101,8 @@ safer. Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
 <div class="tsd-signature tsd-anchor-link" id="modulelist-1"><span class="tsd-kind-call-signature">moduleList</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#modulelist-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists loaded server modules. FerricStore has none, so the list is empty.</p>
-<p>Its Bloom filters, sketches and the like are built in. Needs the FerricStore (Elixir) server.</p>
+<p>Its Bloom filters, sketches and the like are built in. Legacy compatibility command; not
+supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>An empty array.</p>
 
@@ -5117,7 +5122,7 @@ safer. Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
 <div class="tsd-signature tsd-anchor-link" id="namespaceusage-1"><span class="tsd-kind-call-signature">namespaceUsage</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">prefix</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#namespaceusage-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads how much one key prefix uses.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5136,7 +5141,7 @@ is <code>null</code>; the open-source server measures none of them.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.namespaceUsage</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L604">src/client-administration.ts:604</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L609">src/client-administration.ts:609</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="ping"><span>ping</span><a href="#ping" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -5165,7 +5170,7 @@ is <code>null</code>; the open-source server measures none of them.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.ping</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L182">src/client-core.ts:182</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L183">src/client-core.ts:183</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="pipeline"><span>pipeline</span><a href="#pipeline" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -5241,8 +5246,8 @@ Left out: the first failure is thrown, although the other commands did run.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Sends a message to everyone who listens to a channel at this moment.</p>
 <p>Nothing is stored: a listener that is away misses the message. For work that must not be lost
-create a Flow with <a href="#create" class="tsd-kind-method">FerricStoreClient.create</a>, or add to a stream. Needs the FerricStore
-(Elixir) server.</p>
+create a Flow with <a href="#create" class="tsd-kind-method">FerricStoreClient.create</a>. Legacy compatibility command; not
+supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5271,7 +5276,7 @@ create a Flow with <a href="#create" class="tsd-kind-method">FerricStoreClient.c
 <div class="tsd-signature tsd-anchor-link" id="pubsubchannels-1"><span class="tsd-kind-call-signature">pubsubChannels</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">pattern</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#pubsubchannels-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists the channels that have at least one listener.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5297,7 +5302,7 @@ create a Flow with <a href="#create" class="tsd-kind-method">FerricStoreClient.c
 <div class="tsd-signature tsd-anchor-link" id="pubsubnumpat-1"><span class="tsd-kind-call-signature">pubsubNumPat</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><a href="#pubsubnumpat-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Counts the patterns that clients are listening to.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The number of patterns, over all clients.</p>
 
@@ -5317,7 +5322,7 @@ create a Flow with <a href="#create" class="tsd-kind-method">FerricStoreClient.c
 <div class="tsd-signature tsd-anchor-link" id="pubsubnumsub-1"><span class="tsd-kind-call-signature">pubsubNumSub</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">channels</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#pubsubnumsub-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Counts the listeners of some channels. Listeners that use a pattern are not counted.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5343,7 +5348,7 @@ create a Flow with <a href="#create" class="tsd-kind-method">FerricStoreClient.c
 <div class="tsd-signature tsd-anchor-link" id="pubsubshardchannels-1"><span class="tsd-kind-call-signature">pubsubShardChannels</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">pattern</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#pubsubshardchannels-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists the shard channels that have at least one listener.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5369,7 +5374,7 @@ create a Flow with <a href="#create" class="tsd-kind-method">FerricStoreClient.c
 <div class="tsd-signature tsd-anchor-link" id="pubsubshardnumsub-1"><span class="tsd-kind-call-signature">pubsubShardNumSub</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">channels</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#pubsubshardnumsub-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Counts the listeners of some shard channels.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5462,7 +5467,7 @@ texts are bytes, and payloads and results are not included: read those with <a h
 <div class="tsd-signature tsd-anchor-link" id="quotausage-1"><span class="tsd-kind-call-signature">quotaUsage</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">namespace</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">&gt;</span><a href="#quotausage-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads how much of its quota a namespace uses.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy administrative command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5481,7 +5486,7 @@ the server does not measure is <code>null</code>; the open-source server measure
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.quotaUsage</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L567">src/client-administration.ts:567</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L572">src/client-administration.ts:572</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="ratelimitadd"><span>rate<wbr/>Limit<wbr/>Add</span><a href="#ratelimitadd" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -5490,8 +5495,9 @@ the server does not measure is <code>null</code>; the open-source server measure
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Counts an event and tells you whether it is still within the limit.</p>
 <p>The window slides: the limit holds for any period of <code>windowMs</code>, not for each clock minute.
-Denied events are not counted. Needs the FerricStore (Elixir) server; to limit Flows on either
-server use <a href="#limitlease" class="tsd-kind-method">FerricStoreClient.limitLease</a> and its siblings.</p>
+Denied events are not counted. Legacy key-value command retained for compatibility; not
+supported by <code>ferricstore2</code>. To limit Flows use <a href="#limitlease" class="tsd-kind-method">FerricStoreClient.limitLease</a> and its
+siblings.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -5513,7 +5519,7 @@ in it, <code>count</code> how many to add now (1 when left out).</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.rateLimitAdd</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L1178">src/client-core.ts:1178</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L1179">src/client-core.ts:1179</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="reclaim"><span>reclaim</span><a href="#reclaim" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -6010,7 +6016,7 @@ times steps.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L661">src/client.ts:661</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L662">src/client.ts:662</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="save"><span>save</span><a href="#save" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -6019,7 +6025,7 @@ times steps.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Accepted for compatibility with older tools; it does nothing.</p>
 <p>FerricStore writes every change to disk before it answers, so there is no snapshot to take.
-Needs the FerricStore (Elixir) server.</p>
+Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>true</code>.</p>
 
@@ -6031,7 +6037,7 @@ Needs the FerricStore (Elixir) server.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.save</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L667">src/client-core.ts:667</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-core.ts#L666">src/client-core.ts:666</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="schedulecreate"><span>schedule<wbr/>Create</span><a href="#schedulecreate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -6334,8 +6340,7 @@ none match.</p>
 <div class="tsd-signature tsd-anchor-link" id="serverinfo-1"><span class="tsd-kind-call-signature">serverInfo</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">section</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span><a href="#serverinfo-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the server's report about itself as text: version, uptime, memory, clients and more.</p>
-<p>Needs the FerricStore (Elixir) server. For monitoring, <a href="#ferricstoremetrics" class="tsd-kind-method">ferricstoreMetrics</a> is easier to
-process; on ferricstore2 use <a href="#capabilities" class="tsd-kind-method">capabilities</a>.</p>
+<p>Legacy compatibility command not supported by <code>ferricstore2</code>; use <a href="#capabilities" class="tsd-kind-method">capabilities</a>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -6387,7 +6392,7 @@ quotas.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from FerricStoreProducerClient.setQuota</p>
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L524">src/client-administration.ts:524</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client-administration.ts#L529">src/client-administration.ts:529</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="signal"><span>signal</span><a href="#signal" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -6479,7 +6484,7 @@ not in <code>overrideValues</code>.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L425">src/client.ts:425</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L426">src/client.ts:426</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="slowlogget"><span>slowlog<wbr/>Get</span><a href="#slowlogget" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -6487,8 +6492,8 @@ not in <code>overrideValues</code>.</p>
 <div class="tsd-signature tsd-anchor-link" id="slowlogget-1"><span class="tsd-kind-call-signature">slowlogGet</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">count</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#slowlogget-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Reads the commands that took longest to run.</p>
-<p>A command is recorded when it takes longer than the setting <code>slowlog-log-slower-than</code>. Needs
-the FerricStore (Elixir) server.</p>
+<p>A command is recorded when it takes longer than the setting <code>slowlog-log-slower-than</code>. Legacy
+compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -6515,7 +6520,7 @@ default.</p>
 <div class="tsd-signature tsd-anchor-link" id="slowloglen-1"><span class="tsd-kind-call-signature">slowlogLen</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><a href="#slowloglen-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Counts the entries in the slow log.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The number of entries now kept.</p>
 
@@ -6535,7 +6540,7 @@ default.</p>
 <div class="tsd-signature tsd-anchor-link" id="slowlogreset-1"><span class="tsd-kind-call-signature">slowlogReset</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span><a href="#slowlogreset-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Empties the slow log.</p>
-<p>Needs the FerricStore (Elixir) server.</p>
+<p>Legacy compatibility command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4><p><code>true</code> when it is empty.</p>
 
@@ -6676,8 +6681,8 @@ again is answered the same and starts nothing.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Sends a message to a shard channel, a separate set of channels from those of <a href="#publish" class="tsd-kind-method">publish</a>.</p>
 <p>A shard channel lives on the node that owns its name, so a busy one does not reach every node
-of a cluster. A listener must have subscribed to the shard channel. Needs the FerricStore
-(Elixir) server.</p>
+of a cluster. A listener must have subscribed to the shard channel. Legacy compatibility
+command; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -6731,7 +6736,7 @@ the rest must still happen if this process stops: then another worker finds the 
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L522">src/client.ts:522</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L523">src/client.ts:523</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="stats"><span>stats</span><a href="#stats" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -6804,7 +6809,7 @@ have lost.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L632">src/client.ts:632</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L633">src/client.ts:633</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="stepcontinue"><span class="deprecated">step<wbr/>Continue</span><a href="#stepcontinue" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -6842,7 +6847,7 @@ never right here.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L568">src/client.ts:568</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L569">src/client.ts:569</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="stuck"><span>stuck</span><a href="#stuck" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -7063,7 +7068,7 @@ of them failed.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L745">src/client.ts:745</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L746">src/client.ts:746</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="unlock"><span>unlock</span><a href="#unlock" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -7071,7 +7076,7 @@ of them failed.</p>
 <div class="tsd-signature tsd-anchor-link" id="unlock-1"><span class="tsd-kind-call-signature">unlock</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">owner</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><a href="#unlock-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Gives a lock back, so another owner can take it at once.</p>
-<p>Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
+<p>Legacy key-value command retained for compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -7129,7 +7134,7 @@ A value larger than the limit comes as <code>{ ref, value_size, value_omitted: t
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L357">src/client.ts:357</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L358">src/client.ts:358</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="valueput"><span>value<wbr/>Put</span><a href="#valueput" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -7197,7 +7202,7 @@ it.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L303">src/client.ts:303</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L304">src/client.ts:304</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="embedded"><code class="tsd-tag">Static</code><span>embedded</span><a href="#embedded" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -7229,7 +7234,7 @@ uses the directory.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L173">src/client.ts:173</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L174">src/client.ts:174</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="fromurl"><code class="tsd-tag">Static</code><span>from<wbr/>Url</span><a href="#fromurl" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -7266,7 +7271,7 @@ password.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L199">src/client.ts:199</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L200">src/client.ts:200</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="fromurls"><code class="tsd-tag">Static</code><span>from<wbr/>Urls</span><a href="#fromurls" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -7299,7 +7304,7 @@ changed.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L253">src/client.ts:253</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/client.ts#L254">src/client.ts:254</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
