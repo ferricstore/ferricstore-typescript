@@ -99,7 +99,7 @@ share the work, start a server and connect to it:
 docker run -p 6388:6388 \
   -e FERRICSTORE_PROTECTED_MODE=false \
   -v ferricstore_data:/data \
-  quay.io/ferricstore/ferricstore:0.12.19@sha256:91364b8a9f1e20fc530154068c9a0dedbf11b2d134b92692b258feeb784eff7d
+  quay.io/ferricstore/ferricstore:0.12.27
 ```
 
 `FERRICSTORE_PROTECTED_MODE=false` lets everybody in who can reach the port: use it
@@ -116,7 +116,7 @@ Without Docker, the small server from above can also run on its own. It has queu
 workflows and everything else about jobs, but no key-value stores:
 
 ```bash
-VERSION=0.2.14 PLATFORM=darwin-arm64  # or darwin-x64, linux-x64, linux-arm64
+VERSION=0.2.15 PLATFORM=darwin-arm64  # or darwin-x64, linux-x64, linux-arm64
 curl -L https://github.com/ferricstore/ferricstore2/releases/download/v$VERSION/ferricstore2-v$VERSION-$PLATFORM.tar.gz | tar -xz
 ./ferricstore2-v$VERSION-$PLATFORM/ferricstore2 --data-dir ./flows
 ```
