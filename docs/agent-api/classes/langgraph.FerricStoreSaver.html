@@ -16,7 +16,7 @@
 it was: after a crash, after an interrupt that waited for days, and in another process.</p>
 <p>Give it to <code>compile()</code> as <code>checkpointer</code>. LangGraph calls its methods; you need them only to look
 at a thread or to delete one. Old checkpoints are kept until you delete the thread.</p>
-<p>Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.</p>
+<p>Legacy key-value adapter retained for semver compatibility; not supported by <code>ferricstore2</code>.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-example">

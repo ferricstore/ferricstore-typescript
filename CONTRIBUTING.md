@@ -19,14 +19,23 @@ npm run check
 - package build and declaration generation;
 - TypeDoc generation.
 
-## Local FerricStore
+## Local ferricstore2
 
-For examples and integration testing:
+For examples and integration testing against Rust `ferricstore2` (`v0.2.15`):
 
 ```bash
-docker compose up -d ferricstore
+npm run test:integration:isolated
+npm run test:integration:auth
+npm run test:integration:http
+```
+
+Each runner resolves `ferricstore2` via `$FERRICSTORE_BINARY` or downloads and
+SHA-256-verifies `ferricstore2 v0.2.15` automatically. To run against an already
+running local node:
+
+```bash
+npx @ferricstore/ferricstore2 --data-dir ./flows --host 127.0.0.1 --port 6388 --client-clock true
 npm run test:integration
-docker compose down -v
 ```
 
 The integration runner keeps test files serial because the shared native server

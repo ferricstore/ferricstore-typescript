@@ -110,7 +110,7 @@ export interface FerricStoreSaverOptions extends FerricStoreLockOptions {
  * Give it to `compile()` as `checkpointer`. LangGraph calls its methods; you need them only to look
  * at a thread or to delete one. Old checkpoints are kept until you delete the thread.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value adapter retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Continue a thread in another process
  * ```ts

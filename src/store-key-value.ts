@@ -37,7 +37,7 @@ import { assertKeyValueCommandSharesSlot } from "./key-slot-validation.js";
  * Use {@link HashStore} when you change one field of a record at a time, and Flows when the value
  * stands for work that has to be finished.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Keep a login session for one hour
  * ```ts

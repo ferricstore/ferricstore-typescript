@@ -45,8 +45,9 @@ import { fetchOrComputeResultFromResp, keyInfoFromResp, rateLimitResultFromResp,
  * The stores and the general server commands of a client: configuration, users, publishing, locks,
  * rate limits and a cache that computes a value once.
  *
- * You reach these members through {@link FerricStoreClient}. Apart from {@link ping} and the `acl…`
- * methods, everything here needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * You reach these members through {@link FerricStoreClient}. {@link ping}, {@link auth}, and the
+ * `acl…` methods work on `ferricstore2`; the key-value stores and legacy Redis/admin helpers are
+ * retained for semver compatibility and are not supported by `ferricstore2`.
  *
  * @example Use one client for values, locks and counters
  * ```ts
@@ -63,73 +64,73 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    */
   protected extendLeaseOkResponseSupport?: boolean | "probing";
   /**
-   * One bit per number, for yes-or-no facts about many users. Needs the FerricStore (Elixir)
-   * server; ferricstore2 has only Flows.
+   * One bit per number, for yes-or-no facts about many users. Legacy key-value store retained for
+   * compatibility; not supported by `ferricstore2`.
    */
   readonly bitmap: BitmapStore;
   /**
-   * Bloom filters: "have I probably seen this before?" in very little memory. Needs the FerricStore
-   * (Elixir) server; ferricstore2 has only Flows.
+   * Bloom filters: "have I probably seen this before?" in very little memory. Legacy key-value
+   * store retained for compatibility; not supported by `ferricstore2`.
    */
   readonly bloom: BloomFilterStore;
   /**
-   * Count-min sketches: rough counts of very many different items. Needs the FerricStore (Elixir)
-   * server; ferricstore2 has only Flows.
+   * Count-min sketches: rough counts of very many different items. Legacy key-value store retained
+   * for compatibility; not supported by `ferricstore2`.
    */
   readonly cms: CountMinSketchStore;
   /**
-   * Cuckoo filters: like Bloom filters, but items can be removed. Needs the FerricStore (Elixir)
-   * server; ferricstore2 has only Flows.
+   * Cuckoo filters: like Bloom filters, but items can be removed. Legacy key-value store retained
+   * for compatibility; not supported by `ferricstore2`.
    */
   readonly cuckoo: CuckooFilterStore;
   /**
-   * Places on the map, and searches such as "within 5 km". Needs the FerricStore (Elixir) server;
-   * ferricstore2 has only Flows.
+   * Places on the map, and searches such as "within 5 km". Legacy key-value store retained for
+   * compatibility; not supported by `ferricstore2`.
    */
   readonly geo: GeoStore;
   /**
-   * Records with named fields that can be read and written one by one. Needs the FerricStore
-   * (Elixir) server; ferricstore2 has only Flows.
+   * Records with named fields that can be read and written one by one. Legacy key-value store
+   * retained for compatibility; not supported by `ferricstore2`.
    */
   readonly hash: HashStore;
   /**
-   * Rough counts of different visitors or items, in a fixed small size. Needs the FerricStore
-   * (Elixir) server; ferricstore2 has only Flows.
+   * Rough counts of different visitors or items, in a fixed small size. Legacy key-value store
+   * retained for compatibility; not supported by `ferricstore2`.
    */
   readonly hyperloglog: HyperLogLogStore;
   /**
-   * Plain values under a key, with expiry and counters. Needs the FerricStore (Elixir) server;
-   * ferricstore2 has only Flows.
+   * Plain values under a key, with expiry and counters. Legacy key-value store retained for
+   * compatibility; not supported by `ferricstore2`.
    */
   readonly kv: KeyValueStore;
   /**
-   * Ordered lists you can push to and pop from at both ends. Needs the FerricStore (Elixir) server;
-   * ferricstore2 has only Flows.
+   * Ordered lists you can push to and pop from at both ends. Legacy key-value store retained for
+   * compatibility; not supported by `ferricstore2`.
    */
   readonly lists: ListStore;
   /**
-   * Unordered groups of different members, with union and intersection. Needs the FerricStore
-   * (Elixir) server; ferricstore2 has only Flows.
+   * Unordered groups of different members, with union and intersection. Legacy key-value store
+   * retained for compatibility; not supported by `ferricstore2`.
    */
   readonly sets: SetStore;
   /**
-   * Append-only logs of events, with consumer groups. Needs the FerricStore (Elixir) server;
-   * ferricstore2 has only Flows.
+   * Append-only logs of events, with consumer groups. Legacy key-value store retained for
+   * compatibility; not supported by `ferricstore2`.
    */
   readonly stream: StreamStore;
   /**
-   * Estimated percentiles, such as the slowest 1% of requests. Needs the FerricStore (Elixir)
-   * server; ferricstore2 has only Flows.
+   * Estimated percentiles, such as the slowest 1% of requests. Legacy key-value store retained for
+   * compatibility; not supported by `ferricstore2`.
    */
   readonly tdigest: TDigestStore;
   /**
-   * The most frequent items of a busy feed. Needs the FerricStore (Elixir) server; ferricstore2 has
-   * only Flows.
+   * The most frequent items of a busy feed. Legacy key-value store retained for compatibility; not
+   * supported by `ferricstore2`.
    */
   readonly topk: TopKStore;
   /**
-   * Members ordered by a score, for leaderboards and time-ordered lists. Needs the FerricStore
-   * (Elixir) server; ferricstore2 has only Flows.
+   * Members ordered by a score, for leaderboards and time-ordered lists. Legacy key-value store
+   * retained for compatibility; not supported by `ferricstore2`.
    */
   readonly zset: SortedSetStore;
 
@@ -186,7 +187,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Sends a message and gets the same bytes back, to test a connection with your own data.
    *
-   * Needs the FerricStore (Elixir) server; ferricstore2 has only {@link ping}.
+   * Legacy compatibility command; `ferricstore2` supports {@link ping} instead.
    *
    * @param message - What to send.
    * @returns A `Buffer` with the same bytes.
@@ -203,8 +204,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reads the server's report about itself as text: version, uptime, memory, clients and more.
    *
-   * Needs the FerricStore (Elixir) server. For monitoring, {@link ferricstoreMetrics} is easier to
-   * process; on ferricstore2 use {@link capabilities}.
+   * Legacy compatibility command not supported by `ferricstore2`; use {@link capabilities}.
    *
    * @param section - One part, such as `server`, `memory` or `clients`. Left out: all of them.
    * @returns Lines of `name:value` under headings that start with `#`.
@@ -222,7 +222,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reads the server settings whose name matches a pattern.
    *
-   * Needs the FerricStore (Elixir) server; ferricstore2 is configured with command-line options.
+   * Legacy compatibility command; `ferricstore2` is configured with command-line options.
    *
    * @param pattern - A name such as `maxmemory`, or a pattern with `*`.
    * @returns A flat array of `Buffer`: name, value, name, value. It is empty when nothing matches.
@@ -240,8 +240,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Changes a server setting while the server runs.
    *
-   * The change is lost at a restart unless you call {@link configRewrite}. Needs the FerricStore
-   * (Elixir) server.
+   * The change is lost at a restart unless you call {@link configRewrite}. Legacy compatibility
+   * command; not supported by `ferricstore2`.
    *
    * @param key - The setting's name.
    * @param value - The new value.
@@ -262,7 +262,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reads a setting that belongs to one node only, such as its log level.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @param key - The setting's name.
    * @returns A `Buffer` array of name and value.
@@ -280,8 +280,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Sets the server's counters back to zero and empties the slow log.
    *
-   * Do it before a load test, so the numbers cover only the test. Needs the FerricStore (Elixir)
-   * server.
+   * Do it before a load test, so the numbers cover only the test. Legacy compatibility command;
+   * not supported by `ferricstore2`.
    *
    * @returns `true` when it is done.
    *
@@ -298,7 +298,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Saves the current settings, so changes made with {@link configSet} are still there after a
    * restart.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns `true` when the settings are saved.
    * @throws {@link FerricStoreError} when the server cannot write its settings file.
@@ -316,8 +316,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reads the commands that took longest to run.
    *
-   * A command is recorded when it takes longer than the setting `slowlog-log-slower-than`. Needs
-   * the FerricStore (Elixir) server.
+   * A command is recorded when it takes longer than the setting `slowlog-log-slower-than`. Legacy
+   * compatibility command; not supported by `ferricstore2`.
    *
    * @param count - How many entries to read, newest first. Left out: all that are kept, 128 by
    *   default.
@@ -337,7 +337,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Counts the entries in the slow log.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns The number of entries now kept.
    *
@@ -353,7 +353,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Empties the slow log.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns `true` when it is empty.
    *
@@ -369,7 +369,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Lists every command the server knows, with its number of arguments and where its keys are.
    *
-   * Needs the FerricStore (Elixir) server. {@link commandInfo} reads the same for a few names.
+   * Legacy compatibility command; not supported by `ferricstore2`. {@link commandInfo} reads the
+   * same for a few names.
    *
    * @returns One entry per command: `[name, arity, flags, first key, last key, step]`. A negative
    *   arity means "at least that many".
@@ -388,7 +389,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Counts the commands the server knows.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns The number of commands.
    *
@@ -404,8 +405,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Lists the names of all commands the server knows.
    *
-   * Use it to find out whether a server is new enough for a command. Needs the FerricStore (Elixir)
-   * server.
+   * Use it to find out whether a server is new enough for a command. Legacy compatibility command;
+   * not supported by `ferricstore2`.
    *
    * @returns The names in lower case, as `Buffer`.
    *
@@ -422,7 +423,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reads the number of arguments, the flags and the key positions of some commands.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @param names - At least one command name. Upper and lower case mean the same.
    * @returns One entry per name, in the same order, with `null` for a command the server does not
@@ -442,7 +443,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reads the server's one-line description of some commands.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @param names - At least one command name.
    * @returns A flat array: a name, then an array with its description, and so on.
@@ -460,8 +461,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Tells which of a command's arguments are keys, without running the command.
    *
-   * Use it in a proxy or an access check that must know what a command touches. Needs the
-   * FerricStore (Elixir) server.
+   * Use it in a proxy or an access check that must know what a command touches. Legacy
+   * compatibility command; not supported by `ferricstore2`.
    *
    * @param command - The whole command, as an array of name and arguments.
    * @returns The keys, as `Buffer`. The array is empty for a command without keys.
@@ -480,8 +481,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reads the number the server gave to this connection.
    *
-   * A reconnecting client gets a new number with each new connection. Needs the FerricStore
-   * (Elixir) server.
+   * A reconnecting client gets a new number with each new connection. Legacy compatibility command;
+   * not supported by `ferricstore2`.
    *
    * @returns The connection's number.
    *
@@ -519,7 +520,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reads the name of this connection.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns The name, `ferricstore-typescript` by default, or `null` when it has none.
    *
@@ -535,7 +536,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Describes this connection: user, address, protocol and name.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns One line of `name=value` pairs separated by spaces.
    *
@@ -552,9 +553,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Describes this connection in the line format of a client list.
    *
-   * FerricStore 0.12 lists only the connection that asks, not those of other programs. For the
-   * number of open connections read `ferricstore_connected_clients` from
-   * {@link ferricstoreMetrics}. Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @param options - `type` is the kind of connection; every kind but `normal` gives an empty text.
    *   Left out: `normal`.
@@ -621,7 +620,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reports that key tracking is off, and which command replaces it.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns An object with `enabled: false` and `replacement`, the native command to use instead.
    *
@@ -638,7 +637,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Reads the connection that tracking messages are sent to. There is no tracking, so the answer is
    * always 0.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns `0`.
    *
@@ -655,7 +654,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Accepted for compatibility with older tools; it does nothing.
    *
    * FerricStore writes every change to disk before it answers, so there is no snapshot to take.
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns `true`.
    *
@@ -672,7 +671,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Accepted for compatibility with older tools; it does nothing.
    *
    * FerricStore writes every change to disk before it answers, so there is no snapshot to take.
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns `true`.
    *
@@ -688,7 +687,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Returns the server's present time, because its data is always saved.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns Seconds since 1970.
    *
@@ -705,7 +704,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Returns the server's banner and version, drawn with text characters.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @param version - Accepted for compatibility with older tools.
    * @returns The text.
@@ -722,7 +721,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Lists loaded server modules. FerricStore has none, so the list is empty.
    *
-   * Its Bloom filters, sketches and the like are built in. Needs the FerricStore (Elixir) server.
+   * Its Bloom filters, sketches and the like are built in. Legacy compatibility command; not
+   * supported by `ferricstore2`.
    *
    * @returns An empty array.
    *
@@ -739,8 +739,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Sends a message to everyone who listens to a channel at this moment.
    *
    * Nothing is stored: a listener that is away misses the message. For work that must not be lost
-   * create a Flow with {@link FerricStoreClient.create}, or add to a stream. Needs the FerricStore
-   * (Elixir) server.
+   * create a Flow with {@link FerricStoreClient.create}. Legacy compatibility command; not
+   * supported by `ferricstore2`.
    *
    * @param channel - The channel's name.
    * @param message - The bytes or text to send. The codec is not applied.
@@ -759,7 +759,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Lists the channels that have at least one listener.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @param pattern - A pattern such as `price-*`. Left out: all channels.
    * @returns The channel names, as `Buffer`.
@@ -776,7 +776,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Counts the listeners of some channels. Listeners that use a pattern are not counted.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @param channels - The channels to look at.
    * @returns A flat array: channel, count, channel, count.
@@ -794,7 +794,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Counts the patterns that clients are listening to.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @returns The number of patterns, over all clients.
    *
@@ -811,8 +811,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Sends a message to a shard channel, a separate set of channels from those of {@link publish}.
    *
    * A shard channel lives on the node that owns its name, so a busy one does not reach every node
-   * of a cluster. A listener must have subscribed to the shard channel. Needs the FerricStore
-   * (Elixir) server.
+   * of a cluster. A listener must have subscribed to the shard channel. Legacy compatibility
+   * command; not supported by `ferricstore2`.
    *
    * @param channel - The shard channel's name.
    * @param message - The bytes or text to send. The codec is not applied.
@@ -830,7 +830,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Lists the shard channels that have at least one listener.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @param pattern - A pattern such as `game:*`. Left out: all shard channels.
    * @returns The channel names, as `Buffer`.
@@ -847,7 +847,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Counts the listeners of some shard channels.
    *
-   * Needs the FerricStore (Elixir) server.
+   * Legacy compatibility command; not supported by `ferricstore2`.
    *
    * @param channels - The shard channels to look at.
    * @returns A flat array: channel, count, channel, count.
@@ -1002,9 +1002,9 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Replaces the server's users with those saved on disk. Changes that were not saved are lost.
    *
-   * Users may have other rights afterwards, so the server may close open connections. FerricStore
-   * up to 0.12.26 closes the one that sent this command: the call then fails with
-   * {@link ConnectionClosedError} although the users were loaded. Later calls connect again.
+   * Users may have other rights afterwards, so the server may close open connections, including
+   * the one that sent this command: the call may then fail with {@link ConnectionClosedError}
+   * although the users were loaded. Later calls connect again.
    *
    * @returns `true` when the server answers before it closes the connection.
    * @throws {@link ConnectionClosedError} when the server closed the connection after loading.
@@ -1050,8 +1050,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Writes a value only if the key still holds the value you expect (compare and set).
    *
    * Read, work out the new value, then write with `cas`: when someone else changed the key in the
-   * meantime you get `false` and start again. Needs the FerricStore (Elixir) server; ferricstore2
-   * has only Flows.
+   * meantime you get `false` and start again. Legacy key-value command retained for compatibility;
+   * not supported by `ferricstore2`.
    *
    * @param key - The key to change. A key that does not exist never matches.
    * @param expected - The value you read before. It is compared after encoding with the codec.
@@ -1083,7 +1083,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Use it so that one of several processes does a job. The lock ends by itself after `ttlMs`, so a
    * crashed owner does not block the others; that also means a slow owner can lose it. Call
    * {@link extendLock} during long work. For a job that must be done once, with retries, a Flow is
-   * safer. Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+   * safer. Legacy key-value command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param key - The lock's name.
    * @param owner - A text that is different for each process, needed to extend and unlock.
@@ -1109,7 +1109,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Gives a lock back, so another owner can take it at once.
    *
-   * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+   * Legacy key-value command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param key - The lock's name.
    * @param owner - The same text you locked with.
@@ -1134,8 +1134,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Keeps a lock you hold for another period, counted from now.
    *
-   * Call it from a timer while long work runs, at about a third of the period. Needs the
-   * FerricStore (Elixir) server; ferricstore2 has only Flows.
+   * Call it from a timer while long work runs, at about a third of the period. Legacy key-value
+   * command retained for compatibility; not supported by `ferricstore2`.
    *
    * @param key - The lock's name.
    * @param owner - The same text you locked with.
@@ -1159,8 +1159,9 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * Counts an event and tells you whether it is still within the limit.
    *
    * The window slides: the limit holds for any period of `windowMs`, not for each clock minute.
-   * Denied events are not counted. Needs the FerricStore (Elixir) server; to limit Flows on either
-   * server use {@link FerricStoreClient.limitLease} and its siblings.
+   * Denied events are not counted. Legacy key-value command retained for compatibility; not
+   * supported by `ferricstore2`. To limit Flows use {@link FerricStoreClient.limitLease} and its
+   * siblings.
    *
    * @param key - What you count for, such as a user or an address.
    * @param options - `windowMs` is the length of the window in milliseconds, `max` the most events
@@ -1184,8 +1185,8 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   /**
    * Reads what the server knows about one key: type, size, time left and whether it is in memory.
    *
-   * Use it to find out why a read is slow or a key is large. Needs the FerricStore (Elixir) server;
-   * ferricstore2 has only Flows.
+   * Use it to find out why a read is slow or a key is large. Legacy key-value command retained for
+   * compatibility; not supported by `ferricstore2`.
    *
    * @param key - The key to look at.
    * @returns The facts. For a key that does not exist `type` is `"none"` and `ttlMs` is `-2`.
@@ -1206,8 +1207,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
    * When a popular value runs out, hundreds of requests would all compute it again. Here one caller
    * gets `status: "compute"`; the others wait and then get its result. That caller must finish with
    * {@link fetchOrComputeResult} or {@link fetchOrComputeError}, so the others do not wait for
-   * nothing. Needs the FerricStore (Elixir) server over the native protocol; ferricstore2 has only
-   * Flows.
+   * nothing. Legacy key-value command retained for compatibility; not supported by `ferricstore2`.
    *
    * @typeParam T - The type of the cached value. It is not checked at run time.
    * @param key - The cache key.

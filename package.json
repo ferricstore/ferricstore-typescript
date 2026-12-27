@@ -36,7 +36,7 @@
     "node": ">=22.22"
   },
   "ferricstore": {
-    "minimumServerVersion": "0.11.4",
+    "minimumServerVersion": "0.2.15",
     "nativeProtocolVersion": 1
   },
   "packageManager": "npm@11.6.2",
@@ -92,13 +92,12 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:exports && npm run docs:check",
     "docs": "typedoc --logLevel Warn && typedoc --options typedoc.agent.json --logLevel Warn",
     "docs:check": "npm run docs && node scripts/check-generated-docs.mjs",
-    "integration:down": "docker compose down -v",
-    "integration:up": "docker compose up -d ferricstore && node scripts/wait-for-ferricstore.mjs",
     "lint": "eslint .",
     "pack:dry-run": "npm pack --dry-run",
     "test": "vitest run tests/*.test.ts",
     "test:exports": "node scripts/check-package-exports.mjs",
     "test:integration": "vitest run tests/integration --no-file-parallelism",
+    "test:integration:auth": "scripts/run-auth-integration.sh",
     "test:integration:http": "scripts/run-http-integration.sh",
     "test:integration:isolated": "node scripts/run-isolated-integration.mjs",
     "test:integration:deployment": "vitest run tests/integration/deployment.test.ts",

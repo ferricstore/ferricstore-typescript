@@ -129,11 +129,12 @@ import { advanceClaim, runDurableStep } from "./client-durable-step.js";
 import { stepContinueArguments } from "./client-step-continue.js";
 
 /**
- * Your connection to a FerricStore or ferricstore2 server, and the start of everything in this SDK.
+ * Your connection to a `ferricstore2` server, and the start of everything in this SDK.
  *
  * It makes, claims and finishes Flows directly. {@link Queue} and {@link Workflow} build on it and
- * are easier for most programs. With a FerricStore (Elixir) server it also has the key-value
- * stores: `client.kv`, `client.hash`, `client.lists` and so on.
+ * are easier for most programs. Legacy key-value helpers (`client.kv`, `client.hash`,
+ * `client.lists`, and so on) remain on the class for semver compatibility, though `ferricstore2`
+ * is workflow-only.
  *
  * One client serves the whole program: calls may run at the same time. Close it when the program
  * ends.

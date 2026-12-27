@@ -20,7 +20,7 @@ import type { GeoAddOptions, GeoMember, StoreCommandClient } from "./store.js";
  * Places are kept in a sorted set, so {@link SortedSetStore.zrem} removes one and
  * {@link SortedSetStore.zcard} counts them. Positions are exact to less than a millimetre.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Find couriers within three kilometres of a restaurant
  * ```ts

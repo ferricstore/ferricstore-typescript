@@ -8,8 +8,9 @@
  * - {@link LangGraphFlow} runs a graph as a step of a workflow, with leases, retries, timers and
  *   signals.
  *
- * Install `@langchain/langgraph` and `@langchain/core` next to this package. The saver and the
- * store need the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Install `@langchain/langgraph` and `@langchain/core` next to this package. {@link LangGraphFlow}
+ * runs on `ferricstore2`; {@link FerricStoreSaver} and {@link FerricStoreStore} are legacy
+ * key-value adapters retained for semver compatibility and not supported by `ferricstore2`.
  *
  * @example A graph that remembers its thread
  * ```ts

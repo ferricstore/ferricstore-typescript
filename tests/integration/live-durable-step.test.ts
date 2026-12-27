@@ -10,7 +10,6 @@ import {
 } from "../../src/index.js";
 import {
   createAndClaim,
-  deletePrefixedKeys,
   eventually,
   integrationClient,
   integrationExecutor,
@@ -104,7 +103,6 @@ describe("durable step integration", () => {
       await expect(client.advance(staleWorkerA, { toState: "stale-write" }))
         .rejects.toThrow(/stale|lease|fencing|state/iu);
     } finally {
-      await deletePrefixedKeys(client, id).catch(() => undefined);
       await client.close();
     }
   });
@@ -176,7 +174,6 @@ describe("durable step integration", () => {
         "resumed waiting workflow did not complete"
       )).resolves.toBe("completed");
     } finally {
-      await deletePrefixedKeys(client, id).catch(() => undefined);
       await client.close();
     }
   });
@@ -252,7 +249,6 @@ describe("durable step integration", () => {
       expect(workerBFencing).toBeGreaterThan(BigInt(staleWorkerA?.fencingToken ?? 0));
       expect((await client.get(id, { partitionKey }))?.state).toBe("completed");
     } finally {
-      await deletePrefixedKeys(client, id).catch(() => undefined);
       await client.close();
     }
   });
@@ -329,7 +325,6 @@ describe("durable step integration", () => {
         values: [STEP_VALUE_NAME]
       }))?.values?.[STEP_VALUE_NAME]).toEqual({ receipt: `receipt-${runId}` });
     } finally {
-      await deletePrefixedKeys(client, id).catch(() => undefined);
       await client.close();
     }
   });
@@ -408,7 +403,6 @@ describe("durable step integration", () => {
         result: { done: true }
       });
     } finally {
-      await deletePrefixedKeys(client, created.id).catch(() => undefined);
       await client.close();
     }
   });
@@ -485,7 +479,6 @@ describe("durable step integration", () => {
         result: { done: true }
       });
     } finally {
-      await deletePrefixedKeys(client, created.id).catch(() => undefined);
       await client.close();
     }
   });

@@ -1,6 +1,6 @@
-// The key-value stores side by side: text, hash, list, set, sorted set, stream,
-// Bloom filter and t-digest. Needs the FerricStore (Elixir) server;
-// ferricstore2 has only Flows.
+// Legacy key-value store helpers side by side: text, hash, list, set, sorted
+// set, stream, Bloom filter and t-digest. Retained for SDK compatibility;
+// ferricstore2 is workflow-only and does not implement these commands.
 import { FerricStoreClient, JsonCodec } from "../src/index.js";
 
 const client = await FerricStoreClient.fromUrl(process.env.FERRICSTORE_URL ?? "ferric://127.0.0.1:6388", {

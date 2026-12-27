@@ -71,10 +71,8 @@ without moving on, the next time counts as a failed attempt, so that a job that 
 worker comes to an end. `client.installPolicy(type, { maxReleases })` sets another number, and
 `record.releases` tells how many there were.
 
-**This needs ferricstore2 0.2.11 or newer.** In a group of nodes, run `CLUSTER.UPGRADE
-FINALIZE` when every node has that version. FerricStore 0.12 does not have it:
-there `drain()` stores what was finished and then throws, and the other jobs wait for
-their leases.
+**This needs `ferricstore2` 0.2.11 or newer.** In a group of nodes, run `CLUSTER.UPGRADE
+FINALIZE` when every node has that version.
 
 ## Doing things once
 
@@ -183,16 +181,10 @@ request size limit, the worker marks only that job or Flow as `failed` and keeps
 
 ## Versions
 
-This version of the SDK, 0.25.0, needs FerricStore 0.11.4 or newer. Some features need more:
+This version of the SDK, 0.25.0, targets Rust `ferricstore2` `0.2.15` (and native protocol v1).
 
-| Feature | FerricStore | ferricstore2 |
-| --- | --- | --- |
-| Results of children in the parent, reason of a rewind | 0.11.19 | yes |
-| `release`, `releaseMany`, handing back in `drain()` | not in 0.12 | 0.2.11 |
-| `preferPartitions` | not in 0.12 | 0.2.12 |
-
-The SDK asks the server what it can do at the start of each connection, so an old server
-gets no command form that it does not know. Update the servers first, then the programs.
+The SDK negotiates capabilities with the server at the start of each connection. Update the
+servers first, then the programs.
 
 ## Next
 

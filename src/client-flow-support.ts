@@ -112,7 +112,7 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
    *
    * The Flow itself does not change. Workers find the copies only when they claim with the same
    * `forkGroup` and `forkArm`, so real work and experiments do not mix. Copies are kept for 7 days
-   * by default. Needs server 0.12.25 or newer.
+   * by default.
    *
    * @param id - The Flow to copy.
    * @param options - The event to start from, the experiment's name, the variant's name, and how

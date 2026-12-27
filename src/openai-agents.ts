@@ -2,8 +2,8 @@
  * Keeps the conversations of the OpenAI Agents SDK in FerricStore, so that an agent remembers them
  * after a restart and on every server of your application.
  *
- * Install `@openai/agents` next to this package. Needs the FerricStore (Elixir) server;
- * ferricstore2 has only Flows.
+ * Install `@openai/agents` next to this package. Legacy key-value adapter retained for semver
+ * compatibility; not supported by `ferricstore2`.
  *
  * @example An agent that remembers a customer
  * ```ts
@@ -98,7 +98,7 @@ export interface FerricStoreSessionOptions extends FerricStoreLockOptions {
  * a reader never sees half of it. It keeps the conversation only. When the agent's run itself must
  * survive a crash, with retries and timers, run it in a Flow.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value adapter retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Continue yesterday's conversation
  * ```ts

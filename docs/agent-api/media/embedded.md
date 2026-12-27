@@ -41,13 +41,13 @@ each other's way. When you need several machines later, start a server and use
 
 ## What it has
 
-Queues, workflows, retries, children, signals, schedules, queries, history, named
-values, limits, budgets and approvals, with payloads of any size.
+Queues, workflows, retries, children, signals, schedules, queries, history, rewind,
+forks, named values, push delivery, limits, budgets, circuits, approvals and effects,
+with payloads of any size.
 
-It has no key-value stores, streams, pub/sub or transactions, and so no LangGraph
-checkpoints and OpenAI Agents sessions. For those, [use a
-server](quickstart.md#use-a-server). `client.flowQuery()` and `client.flowHistory()`
-are old commands that it does not have either: use `client.query()` and
+`ferricstore2` is a workflow-only server: it does not implement legacy key-value stores,
+streams, pub/sub or transactions. `client.flowQuery()` and `client.flowHistory()` are
+deprecated commands that it does not implement either: use `client.query()` and
 `client.history()`.
 
 ## Where it runs

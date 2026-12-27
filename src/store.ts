@@ -518,7 +518,7 @@ export type GeoAddOptions = {
  *
  * Field names are text. Field values go through the client's codec.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Keep a shopping cart
  * ```ts

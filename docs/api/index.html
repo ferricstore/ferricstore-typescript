@@ -64,7 +64,7 @@ waits, no program has to run:</p>
 </tr>
 <tr>
 <td>More</td>
-<td><a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/key-value.md">Key-value stores</a> · <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/agent-frameworks.md">Agent frameworks</a> · <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/coming-from-temporal.md">Coming from Temporal</a> · <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/design.md">Design</a></td>
+<td><a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/coming-from-temporal.md">Coming from Temporal</a> · <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/design.md">Design</a> · <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/key-value.md">Key-value stores (legacy)</a> · <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/agent-frameworks.md">Agent frameworks</a></td>
 </tr>
 </tbody>
 </table>
@@ -88,14 +88,13 @@ and large inputs</li>
 <li><a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/langgraph.ts">langgraph.ts</a> and <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/openai-agents-session.ts">openai-agents-session.ts</a>:
 agents</li>
 </ul>
-<h2 id="which-server" class="tsd-anchor-link">Which server?<a href="#which-server" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<h2 id="server" class="tsd-anchor-link">Server<a href="#server" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>TypeScript SDK <code>0.25.0</code> targets Rust <code>ferricstore2</code> (<code>v0.2.15</code> or newer). It runs either:</p>
 <ul>
-<li><strong>FerricStore</strong> has everything: jobs and workflows, key-value stores, streams, pub/sub, and the
-memory of agents.</li>
-<li><strong>ferricstore2</strong> has the jobs and workflows. It also runs inside your program.</li>
+<li><strong>embedded</strong> inside your Node.js process via <code>@ferricstore/ferricstore2</code> and <code>FerricStoreClient.embedded()</code>; or</li>
+<li><strong>standalone</strong> (single node or cluster) via <code>npx @ferricstore/ferricstore2</code> or the <code>ferricstore2</code> release binary, connected with <code>FerricStoreClient.fromUrl()</code> / <code>FerricStoreClient.fromUrls()</code>.</li>
 </ul>
-<p>TypeScript SDK <code>0.25.0</code> requires FerricStore server <code>0.11.4</code> or newer. <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/production.md#versions">Versions</a>
-says which features need more.</p>
+<p>See <a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/production.md#versions">Versions</a> for details.</p>
 <h2 id="contributing" class="tsd-anchor-link">Contributing<a href="#contributing" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><a href="https://github.com/ferricstore/ferricstore-typescript/blob/main/docs/development.md">Developing the SDK</a> shows how to build and test it.</p>
 </div></div>
@@ -120,7 +119,7 @@ says which features need more.</p>
 <li><a href="#a-workflow-that-waits"><span>A workflow that waits</span></a></li>
 <li><a href="#guides"><span>Guides</span></a></li>
 <li><a href="#examples"><span>Examples</span></a></li>
-<li><a href="#which-server"><span>Which server?</span></a></li>
+<li><a href="#server"><span>Server</span></a></li>
 <li><a href="#contributing"><span>Contributing</span></a></li></ul></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="modules.html">@ferricstore/ferricstore</a>

@@ -12,9 +12,7 @@ import {
   text
 } from "./live-support.js";
 
-const skipRewindReasonPersistence = process.env.FERRICSTORE_SKIP_REWIND_REASON_PERSISTENCE === "true";
-
-it.skipIf(skipRewindReasonPersistence)("persists rewind reasons across records, values, and history", async () => {
+it("persists rewind reasons across records, values, and history", async () => {
   const flow = await integrationClient({ codec: new JsonCodec() });
   const runId = suffix();
   const type = `ts-sdk:rewind-reason:${runId}`;

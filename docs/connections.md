@@ -70,19 +70,18 @@ const client = await FerricStoreClient.fromUrl("https://store.example.com", {
   codec: new JsonCodec(),
   httpOptions: {
     username: "orders-service",
-    password: process.env.FERRICSTORE_PASSWORD, // or bearerToken
-    http2: true
+    password: process.env.FERRICSTORE_PASSWORD // or bearerToken
   }
 });
 ```
 
-The methods are the same. Each call is a request of its own, so what belongs to a lasting connection is not there: transactions, subscriptions, push,
-`CLIENT …`, `AUTH` and `fetchOrCompute`. Such calls fail before anything is sent. `httpCommandDisposition(name)` tells you which ones.
+The methods are the same. Each call is a request of its own, so what belongs to a lasting connection is not there: push subscriptions and `AUTH`.
+Such calls fail before anything is sent. `httpCommandDisposition(name)` tells you which ones.
 
 - A password needs `https://`.
-- `http2: true` sends all requests over one connection. Without it there is a pool of up to 100.
+- `ferricstore2` serves HTTP/1.1 over `/v1/commands` using a keep-alive pool of up to 100 connections (`http2: false`, the default). Enable `http2: true` only when connecting through an HTTP/2 reverse proxy or gateway.
 - A request may have 1 MiB and 1,000 commands, an answer 16 MiB. Change it with `maxRequestBytes`, `maxBatchItems` and `maxResponseBytes`; the server has
-  limits of its own.
+  limits of its own (`--http-max-body-bytes` on `ferricstore2`).
 - Redirects are followed, and they take your password and headers along. Use only addresses you trust, or set `maxRedirects: 0`.
 
 ## A cluster

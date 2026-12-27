@@ -16,21 +16,21 @@ const flowFiles = new RegExp([
   "src/flow-(fork|policy|child-results|query-types|query-projection)",
   "README|docs/(?!key-value|agent-frameworks|connections)[a-z-]+"
 ].map((name) => `^(${name})[.](ts|md)$`).join("|"), "u");
-// What only the FerricStore (Elixir) server has.
-const elixirOnly = /invocation|ensureNamespace|rateLimitAdd|keyInfo|fetchOrCompute/u;
-const elixirPage = "docs/key-value.md";
+// Legacy APIs retained for semver compatibility that ferricstore2 does not implement.
+const legacyOnly = /invocation|ensureNamespace|rateLimitAdd|keyInfo|fetchOrCompute/u;
+const legacyPage = "docs/key-value.md";
 
 const examples = collectExamples(repositoryRoot);
 const programs = examples.filter((example) => example.runnable);
 
 describe.skipIf(binary == null || binary === "")("documentation on an embedded node", () => {
-  it.concurrent.each(examples.filter((example) => !example.runnable && flowFiles.test(example.file) && !elixirOnly.test(example.code)))(
+  it.concurrent.each(examples.filter((example) => !example.runnable && flowFiles.test(example.file) && !legacyOnly.test(example.code)))(
     "runs the example at $file:$line",
     async (example) => { await runExample(example); },
     30_000
   );
 
-  it.concurrent.each(programs.filter((program) => program.file !== elixirPage))(
+  it.concurrent.each(programs.filter((program) => program.file !== legacyPage))(
     "runs the program at $file:$line",
     async (program) => {
       const printed = await runProgram(program);

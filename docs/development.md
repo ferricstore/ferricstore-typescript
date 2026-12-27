@@ -13,15 +13,15 @@ its exports, and makes the reference. It needs no server. Use Node.js 24.
 
 ## Tests against a server
 
-A FerricStore server in Docker:
+All integration scripts target Rust `ferricstore2` (`v0.2.15`). If `FERRICSTORE_BINARY`
+is unset, `scripts/ensure-ferricstore2.sh` downloads and SHA-256-verifies the matching
+platform binary into your user cache directory automatically:
 
 ```bash
-npm run integration:up
-FERRICSTORE_INTEGRATION=1 npm run test:integration
-npm run integration:down
+npm run test:integration:isolated
 ```
 
-The embedded node, with a `ferricstore2` program of your own:
+To use a local `ferricstore2` binary of your own (for example for the embedded node test):
 
 ```bash
 FERRICSTORE_BINARY=/path/to/ferricstore2 npx vitest run tests/integration/live-embedded.test.ts
@@ -29,18 +29,27 @@ FERRICSTORE_BINARY=/path/to/ferricstore2 npx vitest run tests/integration/live-e
 
 ### Over HTTP
 
-The calls that work over HTTP, through a real TLS connection and with users that have
+The calls that work over HTTP/1.1, through a real TLS connection and with users that have
 different rights:
 
 ```bash
-FERRICSTORE_IMAGE=quay.io/ferricstore/ferricstore:0.12.19@sha256:91364b8a9f1e20fc530154068c9a0dedbf11b2d134b92692b258feeb784eff7d \
-  npm run test:integration:http
+npm run test:integration:http
 ```
 
-The script makes a certificate authority of its own, checks that calls without a password and
-a forbidden `SET` are refused, and gives the tests `FERRICSTORE_USERNAME`,
-`FERRICSTORE_PASSWORD` and `FERRICSTORE_CA_FILE`. What needs a native connection, such as
-subscriptions and clusters, is tested by the native jobs.
+The script starts `ferricstore2` with TLS enabled, makes a certificate authority of its own,
+checks that calls without a password and a forbidden `FLOW.CREATE` are refused, and gives
+the tests `FERRICSTORE_USERNAME`, `FERRICSTORE_PASSWORD` and `FERRICSTORE_CA_FILE`. What
+needs a native connection, such as subscriptions and clusters, is tested by the native jobs.
+
+### Authenticated ACL integration
+
+To run the authenticated native ACL and scoped query integration tests against a fresh
+local `ferricstore2` instance:
+
+```bash
+npm run build
+npm run test:integration:auth
+```
 
 ### Clusters, TLS and passwords
 

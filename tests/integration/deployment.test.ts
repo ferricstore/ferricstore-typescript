@@ -28,14 +28,14 @@ describe.skipIf(haUrls.length < 2)("live multi-node HA deployment", () => {
       },
       reconnect: false
     });
-    const keys: string[] = [];
-
     try {
       const topology = await client.refreshTopology();
       expect(topology.endpoints.size).toBeGreaterThanOrEqual(2);
 
+      const keys: string[] = [];
       const keyByEndpoint = new Map<string, string>();
       const prefix = `ts-sdk:ha:${randomUUID()}`;
+      const type = `ts-sdk-ha-${randomUUID()}`;
       for (let index = 0; index < 10_000 && keyByEndpoint.size < 2; index += 1) {
         const key = `${prefix}:${index}`;
         const route = topology.routeKey(key);
@@ -44,20 +44,25 @@ describe.skipIf(haUrls.length < 2)("live multi-node HA deployment", () => {
       keys.push(...keyByEndpoint.values());
       expect(keys).toHaveLength(2);
 
-      await Promise.all(keys.map((key, index) => client.kv.set(key, Buffer.from(`value-${index}`))));
-      await expect(Promise.all(keys.map((key) => client.kv.get<Buffer>(key)))).resolves.toEqual([
+      await Promise.all(keys.map((partitionKey, index) => client.create(`${partitionKey}:flow`, {
+        partitionKey,
+        payload: Buffer.from(`value-${index}`),
+        state: "queued",
+        type
+      })));
+      await expect(Promise.all(keys.map(async (partitionKey) =>
+        (await client.get(`${partitionKey}:flow`, { partitionKey, payload: true }))?.payload
+      ))).resolves.toEqual([
         Buffer.from("value-0"),
         Buffer.from("value-1")
       ]);
-      await expect(client.pipeline(keys.map((key) => ["GET", key]))).resolves.toEqual([
-        Buffer.from("value-0"),
-        Buffer.from("value-1")
+      const pipelined = await client.pipeline(
+        keys.map((partitionKey) => ["FLOW.GET", `${partitionKey}:flow`, "PARTITION", partitionKey])
+      );
+      expect(pipelined.map((record) => responseText(responseField(record, "state")))).toEqual([
+        "queued",
+        "queued"
       ]);
-      await expect(client.kv.mget<Buffer>(keys)).resolves.toEqual([
-        Buffer.from("value-0"),
-        Buffer.from("value-1")
-      ]);
-      await expect(client.kv.exists(keys)).resolves.toBe(2);
 
       const valueResponses = await Promise.all(keys.map((partitionKey, index) =>
         client.valuePut(Buffer.from(`shared-${index}`), { partitionKey, ttlMs: 10_000 })
@@ -70,11 +75,7 @@ describe.skipIf(haUrls.length < 2)("live multi-node HA deployment", () => {
         Buffer.from("shared-0"),
         Buffer.from("shared-1")
       ]);
-
-      await expect(client.kv.unlink(keys)).resolves.toBe(2);
-      keys.length = 0;
     } finally {
-      if (keys.length > 0) await client.kv.unlink(keys).catch(() => undefined);
       await client.close();
     }
   }, 30_000);

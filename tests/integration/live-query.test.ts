@@ -28,7 +28,7 @@ const INVALID_QUERY =
   "FROM runs WHERE partition_key = @partition AND unsupported = 1 " +
   "ORDER BY updated_at_ms ASC LIMIT 2 RETURN RECORDS";
 
-describe("FerricStore 0.11 query planner integration", () => {
+describe("FerricStore query planner integration", () => {
   it("covers pagination, count, explain, index status, diagnostics, and conveniences", async () => {
     const client = await integrationClient({ codec: new JsonCodec() });
     const run = suffix();

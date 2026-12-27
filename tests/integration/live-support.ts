@@ -37,7 +37,7 @@ export async function integrationClient(
     reconnect: false,
     httpOptions: {
       ...(options.httpOptions ?? {}),
-      http2: process.env.FERRICSTORE_HTTP2 !== "false",
+      http2: process.env.FERRICSTORE_HTTP2 === "true",
       password,
       tlsOptions: {
         ...(options.httpOptions?.tlsOptions ?? {}),
@@ -55,7 +55,7 @@ export async function integrationExecutor(): Promise<CommandExecutor & { close()
   if (password == null || password === "") throw new Error("FERRICSTORE_PASSWORD is required for HTTP integration");
   const caFile = process.env.FERRICSTORE_CA_FILE;
   return await HTTPAdapter.fromUrl(target, {
-    http2: process.env.FERRICSTORE_HTTP2 !== "false",
+    http2: process.env.FERRICSTORE_HTTP2 === "true",
     password,
     tlsOptions: caFile == null || caFile === "" ? {} : { ca: readFileSync(caFile) },
     username: process.env.FERRICSTORE_USERNAME ?? "default"
@@ -147,14 +147,6 @@ export function ok(value: unknown): boolean {
   return value === true || value === 1 || value === "OK" || (Buffer.isBuffer(value) && value.toString("utf8") === "OK");
 }
 
-// CLUSTER.FEATURES arrived in server 0.12.0. A raise to level 0 is always
-// rejected, so it exercises the command without changing the cluster.
-export async function expectClusterFeatureLevels(flow: FerricStoreClient): Promise<void> {
-  const features = await flow.clusterFeatures();
-  expect(Number(features.supported)).toBeGreaterThanOrEqual(Number(features.active));
-  await expect(flow.clusterFeaturesRaise(0)).rejects.toThrow(/feature level must be a positive integer/);
-}
-
 export async function expectSupportedOrKnownServerError<T>(
   promise: Promise<T>,
   pattern = /unsupported|unknown|not supported|not enabled|invalid|not[_ ]found|password|cluster|no config file|shard index/i
@@ -217,13 +209,6 @@ export function binaryStateMeta(expected: Record<string, unknown>): Record<strin
     key,
     typeof value === "string" ? Buffer.from(value) : value
   ]));
-}
-
-export async function deletePrefixedKeys(flow: FerricStoreClient, prefix: string): Promise<void> {
-  const keys = (await flow.kv.keys(`${prefix}*`)).map(text);
-  if (keys.length > 0) {
-    await flow.kv.del(keys);
-  }
 }
 
 export async function claimOne(

@@ -509,7 +509,7 @@ export interface ClaimDueOptions {
   includeAttributes?: boolean;
   /**
    * Take only copies made by {@link FerricStoreClient.fork} in this group. Set `forkArm` too, and
-   * no partition. Server 0.12.25 or newer.
+   * no partition.
    */
   forkGroup?: string;
   /** The variant whose copies to take. Goes with `forkGroup`. */
@@ -752,18 +752,15 @@ export interface FlowPolicyOptions {
    */
   indexedAttributes?: readonly string[];
   /**
-   * The one state fact that is indexed for queries on the FerricStore server. ferricstore2 can
-   * filter by any of them and only keeps the name.
+   * Optional state-fact key name kept in the policy metadata. `ferricstore2` can filter by any
+   * state fact directly.
    */
   indexedStateMeta?: string;
 }
 
 /**
- * Who a call is made for, when your service passes on the requests of its own users.
- *
- * The FerricStore (Elixir) server believes it only from the accounts named in its setting
- * `FERRICSTORE_NATIVE_TRUSTED_REQUEST_CONTEXT_USERS`, and ignores it from all others. ferricstore2
- * has no commands that take it.
+ * Legacy request-context metadata retained for compatibility; `ferricstore2` does not implement
+ * invocation commands that consume it.
  *
  * @example Look something up for one signed-in customer
  * ```ts
@@ -795,7 +792,8 @@ export interface RequestContextOptions {
 }
 
 /**
- * What to send along when an invocation is created. Needs the FerricStore (Elixir) server.
+ * What to send along when an invocation is created. Legacy compatibility API; not supported by
+ * `ferricstore2`.
  *
  * @example Start one, safely repeatable
  * ```ts

@@ -29,8 +29,10 @@ console.log(visits); // 2
 await client.close();
 ```
 
-They need the FerricStore (Elixir) server; ferricstore2 and the [embedded node](embedded.md)
-have only Flows.
+> **Note on `ferricstore2`:** `LangGraphFlow` runs LangGraph graphs inside `ferricstore2`
+> workflows. `FerricStoreSaver`, `FerricStoreStore`, and `FerricStoreSession` use legacy key-value
+> and lock commands that are retained for semver compatibility and are not supported by
+> `ferricstore2` or the [embedded node](embedded.md).
 
 ## Install
 

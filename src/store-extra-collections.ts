@@ -44,7 +44,7 @@ import type {
  * For a range the server reads and sorts the whole set, so keep one set below a few hundred
  * thousand members.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example A leaderboard
  * ```ts
@@ -487,7 +487,7 @@ export class SortedSetStore {
  * Field values go through the client's codec. Entry IDs look like `1767225600000-0`: a time in
  * milliseconds and a counter.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Record what happens to orders and read it back
  * ```ts
@@ -777,7 +777,7 @@ export class StreamStore {
  * Good for flags numbered from 0, such as "user number 4 712 was active today": ten million users
  * take 1.2 MB. For names instead of numbers use {@link SetStore} or {@link BloomFilterStore}.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Count active users per day
  * ```ts
@@ -990,7 +990,7 @@ export class BitmapStore {
  * typically within 1 %, and you cannot ask who was counted. Use {@link SetStore} when you need
  * exact numbers or the members.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value store retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Count different visitors of a page
  * ```ts

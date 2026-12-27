@@ -166,8 +166,7 @@ partition and cannot have priorities.
 
 ## Take some work first
 
-A worker that has a model in memory should take the jobs for that model first
-(ferricstore2 0.2.12 or newer):
+A worker that has a model in memory should take the jobs for that model first:
 
 ```ts
 const loaded = ["model:llama"];
@@ -186,8 +185,6 @@ const worker = queue.worker({
   seconds by default.
 - You can name up to 16, and only partitions the worker claims from. An empty list
   prefers nothing. A claim that already waits at the server keeps its list.
-
-Older servers refuse a claim with this option.
 
 ## A loop of your own
 

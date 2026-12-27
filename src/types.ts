@@ -222,7 +222,7 @@ export interface FencedItem {
 /**
  * Whether an event was within its limit. From {@link FerricStoreClient.rateLimitAdd}.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value type retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Tell a caller how long to wait
  * ```ts
@@ -246,7 +246,7 @@ export interface RateLimitResult {
 /**
  * What the server knows about one key. From {@link FerricStoreClient.keyInfo}.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value type retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @example Is it large, and is it in memory?
  * ```ts
@@ -273,7 +273,7 @@ export interface KeyInfo {
  * A cached value was there, so there is nothing to compute. From
  * {@link FerricStoreClient.fetchOrCompute}.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value type retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @typeParam T - The type of the cached value.
  *
@@ -302,8 +302,8 @@ export interface FetchOrComputeHitResult<T = unknown> {
  * {@link FerricStoreClient.fetchOrCompute}.
  *
  * Others wait for you: finish with {@link FerricStoreClient.fetchOrComputeResult} or
- * {@link FerricStoreClient.fetchOrComputeError}. Needs the FerricStore (Elixir) server;
- * ferricstore2 has only Flows.
+ * {@link FerricStoreClient.fetchOrComputeError}. Legacy key-value type retained for semver
+ * compatibility; not supported by `ferricstore2`.
  *
  * @example Compute and share
  * ```ts
@@ -344,7 +344,7 @@ export type FetchOrComputeFencedResult = FetchOrComputeComputeResult;
  * A cached value, or the task to compute it. `hit` tells which. From
  * {@link FerricStoreClient.fetchOrCompute}.
  *
- * Needs the FerricStore (Elixir) server; ferricstore2 has only Flows.
+ * Legacy key-value type retained for semver compatibility; not supported by `ferricstore2`.
  *
  * @typeParam T - The type of the cached value.
  *

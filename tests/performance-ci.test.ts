@@ -13,14 +13,11 @@ describe("native response throughput guard", () => {
     expect(benchmark).toContain("requestedRequests");
   });
 
-  it("runs the direct-response smoke guard in test and release integration CI", () => {
+  it("does not run legacy KV SET smoke commands in ferricstore2-only CI workflows", () => {
     for (const workflow of ["test.yml", "release.yml"]) {
       const source = readFileSync(`${root}/.github/workflows/${workflow}`, "utf8");
-      expect(source).toContain("Acknowledged response throughput smoke");
-      expect(source).toContain("--request-mode direct");
-      expect(source).toContain("--requests 1000");
-      expect(source).toContain("--pipeline 1");
-      expect(source).toContain("--min-throughput 100");
+      expect(source).not.toContain("bench:kv");
+      expect(source).not.toContain("Acknowledged response throughput smoke");
     }
   });
 });

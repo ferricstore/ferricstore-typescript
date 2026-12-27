@@ -7,8 +7,8 @@ import type { Command, CommandArgument } from "../internal.js";
 /**
  * What the adapters for agent frameworks need from a client. A `FerricStoreClient` has it.
  *
- * The server must be FerricStore (Elixir): the adapters keep their data in keys, and ferricstore2
- * has only Flows.
+ * Legacy key-value persistence helper retained for semver compatibility; `ferricstore2` is
+ * workflow-only and does not implement key-value commands.
  *
  * @example Log what an adapter sends
  * ```ts

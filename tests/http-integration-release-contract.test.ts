@@ -5,33 +5,36 @@ function repositoryFile(path: string): string {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 }
 
-function expectImmutableFerricStoreImages(contents: string): void {
-  for (const line of contents.split("\n")) {
-    if (line.includes("quay.io/ferricstore/ferricstore:")) expect(line).toContain("@sha256:");
-  }
+function expectNoLegacyServerImages(contents: string): void {
+  expect(contents).not.toContain("quay.io/ferricstore/ferricstore");
+  expect(contents).not.toContain("ghcr.io/ferricstore/ferricstore");
 }
 
 describe("TLS HTTP release gate", () => {
   it("is owned by CI, release, and user documentation", () => {
     const runner = repositoryFile("scripts/run-http-integration.sh");
+    const ensure = repositoryFile("scripts/ensure-ferricstore2.sh");
     const packageJson = JSON.parse(repositoryFile("package.json")) as {
       scripts?: Record<string, string>;
     };
-    expectImmutableFerricStoreImages(runner);
+    expectNoLegacyServerImages(runner);
+    expect(ensure).toContain('VERSION="0.2.15"');
     for (const required of [
-      "FERRICSTORE_HTTP_TLS_ENABLED=true",
+      "ensure-ferricstore2.sh",
+      "--http-tls-enabled true",
+      "--http-tls-cert-file",
+      "--http-tls-key-file",
       "FERRICSTORE_USERNAME",
       "FERRICSTORE_PASSWORD",
       "FERRICSTORE_CA_FILE",
-      "@sha256:",
+      'http2="${FERRICSTORE_HTTP2:-false}"',
       "chmod 700",
       "chmod 600",
       'rm -f "$tls_dir/ca.key"',
-      "source=$tls_dir/server.key,target=/tls/server.key,readonly",
       "sdk-http-denied",
-      "ACL authorization probe unexpectedly allowed SET",
+      "ACL authorization probe unexpectedly allowed FLOW.CREATE",
       "unauthenticated HTTP request returned",
-      "npm run test:integration -- --exclude tests/integration/deployment.test.ts"
+      "--exclude tests/integration/deployment.test.ts"
     ]) {
       expect(runner).toContain(required);
     }
@@ -42,8 +45,7 @@ describe("TLS HTTP release gate", () => {
     for (const workflow of [".github/workflows/test.yml", ".github/workflows/release.yml"]) {
       const contents = repositoryFile(workflow);
       expect(contents).toContain("npm run test:integration:http");
-      expect(contents).toContain("@sha256:");
-      expectImmutableFerricStoreImages(contents);
+      expectNoLegacyServerImages(contents);
     }
 
     const guide = repositoryFile("docs/development.md");
