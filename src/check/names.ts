@@ -269,12 +269,13 @@ export class Project {
   // Functions
 
   /** The function of your own that an expression stands for. */
-  function(node: Node): FunctionNode | undefined {
+  function(node: Node, steps = 0): FunctionNode | undefined {
     const found = this.code(node);
     if (isFunction(found)) return found;
     // `this.charge.bind(this)`.
     const isBound = isCall(found) && isMember(bare(found.callee)) && propertyOf(bare(found.callee) as t.MemberExpression) === "bind";
-    return isBound ? this.function((bare(found.callee) as t.MemberExpression).object) : undefined;
+    // `run = run.bind(this)` leads to itself.
+    return isBound && steps < MAX_STEPS ? this.function((bare(found.callee) as t.MemberExpression).object, steps + 1) : undefined;
   }
 
   /** The function that an expression gives, also when a function of your own makes it. */
@@ -883,7 +884,11 @@ export function either(parts: readonly (Names | undefined)[]): Names | undefined
   return { values: [...new Set(parts.flatMap(({ values }) => values))], sure: parts.every(({ sure }) => sure) };
 }
 
-/** The entries of several tables. */
+/**
+ * The entries of several tables. One that comes back is kept once, where it is last: the last entry
+ * with a name is the one that holds.
+ */
 export function together(tables: readonly Table[]): Table {
-  return { entries: tables.flatMap(({ entries }) => entries), whole: tables.every(({ whole }) => whole) };
+  const entries = new Set(tables.flatMap((table) => table.entries).reverse());
+  return { entries: [...entries].reverse(), whole: tables.every(({ whole }) => whole) };
 }

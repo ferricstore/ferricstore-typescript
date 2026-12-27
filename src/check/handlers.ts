@@ -16,7 +16,7 @@ import {
 import { Reading, type Context, type Edge } from "./reading.js";
 import { defaultValue, fileOf, type Binding } from "./source.js";
 import {
-  argumentOf, bare, childrenOf, isCall, isClass, isFunction, isMember, isName, isNothing, methodOf, nameOfKey,
+  argumentOf, bare, childrenOf, isCall, isClass, isCode, isFunction, isMember, isName, isNothing, methodOf, nameOfKey,
   parameterOf, propertyOf, returnedValues, startOf, walk, type Call, type FunctionNode, type Node
 } from "./syntax.js";
 
@@ -293,7 +293,8 @@ class Reader {
       case "VariableDeclaration":
         return this.variables(node, point, frame);
       default:
-        return isFunction(node) || isClass(node) ? point : this.parts(node, point, frame);
+        // A type that is written in a function is no code.
+        return isFunction(node) || isClass(node) || !isCode(node) ? point : this.parts(node, point, frame);
     }
   }
 

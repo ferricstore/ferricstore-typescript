@@ -517,6 +517,42 @@ describe("all of them", () => {
   });
 
   it.each([
+    ['await fetch("https://bank", { method: "POST", headers: to });'],
+    ['await fetch("https://bank", { method: "POST", ...to });'],
+    ["await bank.pay({ idempotencyKey: to });"]
+  ])("reads quickly what helpers that all call each other hand on: %s", (call) => {
+    const numbers = Array.from({ length: 12 }, (_none, number) => number);
+    const helpers = numbers.map((from) => `async function step${from}(ctx, to) {
+      if (ctx.payload == null) { ${call} return transition("ship"); }
+      ${numbers.map((to) => `if (ctx.payload === ${to}) return step${to}(ctx, { ...to, a: 1 });`).join("\n")}
+    }`);
+    const started = performance.now();
+    const result = checkCode(orders('return step0(ctx, { Accept: "json" });', helpers.join("\n")));
+    expect(result.found).toEqual([]);
+    expect(result.goes).toMatchObject({ charge: "ship | completed" });
+    expect(performance.now() - started).toBeLessThan(5_000);
+  });
+
+  it.each([
+    "type Price = { total: number }; const price: Price = ctx.payload;",
+    "interface Price { total: number } const price: Price = ctx.payload;",
+    "if (ctx.payload) { type Price = Map<string, number>; }",
+    "declare const price: number; enum Size { small = 1 }",
+    "let pay = async () => {}; pay = pay.bind(ctx); await pay();",
+    "let pay = async () => {}; pay = pay.bind(null).bind(null); await pay();"
+  ])("reads a handler with this in it: %s", (code) => {
+    const result = checkCode(orders(`${code} return transition("ship");`));
+    expect(result.found).toEqual([]);
+    expect(result.goes).toEqual({ charge: "ship", ship: "completed" });
+  });
+
+  it("does not guess about a handler that goes through very many functions", () => {
+    const helpers = Array.from({ length: 60 }, (_none, number) => `async function step${number}(ctx) { return step${number + 1}(ctx); }`);
+    const result = checkCode(charge("if (ctx.payload) return step0(ctx);", `${helpers.join("\n")} async function step60() { return complete(); }`));
+    expect(result.found).toEqual([]);
+  });
+
+  it.each([
     ["const hNEXT = { ...hBEFORE };", 'await fetch("https://bank", { method: "POST", headers: h399 });'],
     ["const hNEXT = String(hBEFORE);", "await bank.pay({ idempotencyKey: h399 });"],
     ["const hNEXT = open(hBEFORE);", 'await h399.post("https://bank");'],
