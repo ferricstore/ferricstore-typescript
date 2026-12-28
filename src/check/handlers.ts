@@ -6,12 +6,13 @@
  * followed too. Both sides of an `if` count, whatever the condition says.
  */
 import type * as t from "@babel/types";
-import { placeOf, type Handler, type Workflow } from "./flows.js";
+import { Callees, type Callee } from "./callees.js";
+import { placeOf, type Flows, type Handler, type Workflow } from "./flows.js";
 import { STRAIGHT, type Guards, type Made, type Way } from "./guards.js";
 import { either, variableOf, type Names, type Project, type Table, type Target } from "./names.js";
 import {
-  byPlace, held, isHeld, isKnown, isMade, join, nameOfState, namesOf, numberOf, outcomeOf, outcomesIn, PARKED, PLAIN,
-  Point, SOMEWHERE, union, type Outcome, type Values
+  byPlace, held, isHeld, isKnown, isMade, join, nameOfState, namesOf, notPlain, numberOf, outcomeOf, outcomesIn, PARKED, PLAIN,
+  Point, SOMEWHERE, unclear, union, type Outcome, type Values
 } from "./points.js";
 import { Reading, type Context, type Edge } from "./reading.js";
 import { defaultValue, fileOf, scopesIn, type Binding } from "./source.js";
@@ -48,6 +49,8 @@ interface Given {
   readonly contexts: ReadonlySet<string>;
   readonly names: ReadonlyMap<string, Names>;
   readonly functions: ReadonlyMap<string, Target>;
+  /** The outcomes that code gives before the handler runs: `charging(transition("ship"))`. */
+  readonly outcomes: ReadonlyMap<string, Values>;
 }
 
 /** One function that is being followed. */
@@ -65,9 +68,10 @@ interface Frame {
 }
 
 /** Follow every handler of a workflow. */
-export function readHandlers(project: Project, workflow: Workflow, guards: Guards): Reading {
+export function readHandlers({ project, workflows }: Flows, workflow: Workflow, guards: Guards): Reading {
   const reading = new Reading();
-  const reader = new Reader(project, reading, guards);
+  const handlers = workflows.flatMap((each) => [...each.handlers.values()].flatMap((handler) => handler.function ?? []));
+  const reader = new Reader(project, reading, guards, new Callees(project, new Set(handlers)));
   for (const handler of workflow.handlers.values()) {
     if (handler.function == null) reading.note(reading.unread, handler.state, handler.place);
     else reader.handler(handler, handler.function);
@@ -93,11 +97,15 @@ class Reader {
   private readonly known = new Map<string, Returns>();
   /** Where the Flow was before each `ctx.step`: there it still is when the result was stored before. */
   private readonly before = new Map<Node, readonly string[]>();
+  private readonly madeAt = new Map<object, Values>();
 
-  constructor(private readonly project: Project, private reading: Reading, private readonly guards: Guards) {}
+  constructor(
+    private readonly project: Project, private reading: Reading, private readonly guards: Guards,
+    private readonly callees: Callees
+  ) {}
 
   handler(handler: Handler, node: FunctionNode): void {
-    const nothing: Given = { contexts: new Set(), names: new Map(), functions: new Map() };
+    const nothing: Given = { contexts: new Set(), names: new Map(), functions: new Map(), outcomes: new Map() };
     const outer = handler.maker == null ? nothing : this.givenByMaker(handler.maker, nothing);
     const contexts = new Set(outer.contexts).add(keyOf({ function: node, place: 0, path: [] }));
     const context = contextOf(node, []);
@@ -118,7 +126,7 @@ class Reader {
       if (!isHeld(state)) this.reading.end(name, "completed");
     } else if (node == null) {
       this.reading.end(name, kind);
-    } else if (kind === "unread") {
+    } else if (kind === "unread" || kind === "unknown") {
       this.reading.note(this.reading.unread, name, placeOf(node));
     } else if (kind === "transition") {
       this.way([state], outcome.targets, "transition", node, outcome.waits);
@@ -160,6 +168,7 @@ class Reader {
       [...given.functions].filter(([name]) => isSeen(name)).map(([name, target]) => (
         `${name}=${numberOf(target.function)}/${target.maker == null ? "" : numberOf(target.maker)}`
       )).join(" "),
+      [...given.outcomes].filter(([name]) => isSeen(name)).map(([name, values]) => `${name}=${idsOf(values)}`).join(" "),
       JSON.stringify(way)
     ].join("#");
     const known = this.known.get(key);
@@ -199,7 +208,9 @@ class Reader {
 
   /** Follow a function of your own that a call is for. */
   private own(
-    { function: node, maker }: Target, call: Call | undefined, point: Point, frame: Frame, values: readonly Values[] = []
+    { function: node, maker }: Target, call: Call | undefined, point: Point, frame: Frame, values: readonly Values[] = [],
+    /** The call as it is in the code, when `call` is made of it: that of `decide.bind(null, limit)`. */
+    written = call
   ): Returns {
     const outer = maker == null ? frame.given : this.givenByMaker(maker, frame.given, frame);
     const given = this.given(node, call, outer, frame);
@@ -209,7 +220,7 @@ class Reader {
     // A function in the handler sees the handler's own `ctx`.
     const context = path == null ? (isInner ? frame.context : undefined) : contextOf(node, path.path, path.place);
     const root = isInner ? frame.root : node;
-    const way = call == null ? frame.way : this.guards.way(call, frame.root, frame.way);
+    const way = written == null ? frame.way : this.guards.way(written, frame.root, frame.way);
     // It sees the variables around it, but not those of the function that calls it. A function that
     // calls itself has its own ones each time.
     const own = scopesIn(node);
@@ -228,6 +239,7 @@ class Reader {
     const contexts = new Set(outer.contexts);
     const names = new Map(outer.names);
     const functions = new Map(outer.functions);
+    const outcomes = new Map(outer.outcomes);
     for (const parameter of parametersOf(node)) {
       const key = keyOf(parameter);
       const value = call == null ? undefined : this.project.givenFor(parameter, call) ?? defaultValue(parameter);
@@ -239,8 +251,11 @@ class Reader {
       else names.set(key, text);
       if (target == null) functions.delete(key);
       else functions.set(key, target);
+      const made = value == null ? [] : this.madeBefore(value);
+      if (made.length === 0) outcomes.delete(key);
+      else outcomes.set(key, made);
     }
-    return { contexts, names, functions };
+    return { contexts, names, functions, outcomes };
   }
 
   /** What `charging("ship")` gives to the function in which the handler is made. */
@@ -328,9 +343,33 @@ class Reader {
     for (const { id, init } of node.declarations) {
       if (init == null) continue;
       const { point: after, values } = this.value(init, current, frame);
-      current = isName(id) ? after.with(variableOf(id), values) : after;
+      current = isName(id) ? after.with(variableOf(id), values) : this.divided(id, init, after, frame, values);
     }
     return current;
+  }
+
+  /** What each name gets in `const { next } = decide(order)` and `const [next, all] = await Promise.all([...])`. */
+  private divided(pattern: Node, from: Node, start: Point, frame: Frame, values: Values): Point {
+    const whole = unclear(values).length > 0 || values.some(isMade) ? [outcomeOf({ kind: "unknown", node: from })] : PLAIN;
+    const list = this.listIn(from);
+    let point = start;
+    for (const { name, place } of namesIn(pattern)) {
+      const part = place == null ? undefined : list?.[place];
+      const found = this.project.code(name);
+      if (part != null) point = point.with(variableOf(name), this.value(part, point, frame).values);
+      else if (found == null || found === name) point = point.with(variableOf(name), whole);
+    }
+    return point;
+  }
+
+  /** What is in a list, also in `Promise.all([charge(order), load(order)])`. */
+  private listIn(node: Node): readonly (Node | null)[] | undefined {
+    const value = bare(node);
+    const isAll = isCall(value) && /^global\.Promise\.(?:all|any|race)$/u.test(this.project.outside(value.callee) ?? "");
+    const list = isAll ? argumentOf(value, 0) : value;
+    const inner = list == null ? undefined : bare(list);
+    return inner?.type === "ArrayExpression" && !inner.elements.some((each) => each?.type === "SpreadElement")
+      ? inner.elements : undefined;
   }
 
   private loop(
@@ -374,13 +413,17 @@ class Reader {
 
   private try(node: t.TryStatement, point: Point, frame: Frame): Point | undefined {
     const body = [point];
+    const before = frame.returns.length;
     frame.tries.push(body);
     const end = this.block(node.block.body, point, frame);
     frame.tries.pop();
     const anywhere = join(body) ?? point;
     const after = join([end, node.handler == null ? undefined : this.block(node.handler.body.body, anywhere, frame)]);
     if (node.finalizer == null) return after;
+    const made = frame.returns.length;
     const finished = this.block(node.finalizer.body, after ?? anywhere, frame);
+    // A `return` in `finally` counts, and not the ones before it.
+    if (finished == null) frame.returns.splice(before, made - before);
     return after == null ? undefined : finished;
   }
 
@@ -450,7 +493,7 @@ class Reader {
     if (isMember(value)) return [this.member(value, point, frame)];
     switch (value.type) {
       case "Identifier":
-        return [{ point, values: this.variable(value, point) }];
+        return [{ point, values: this.variable(value, point, frame) }];
       case "ConditionalExpression": {
         const [yes, no] = this.sides(value.test, point, frame);
         return [...this.ways(value.consequent, yes, frame), ...this.ways(value.alternate, no, frame)];
@@ -501,13 +544,21 @@ class Reader {
   }
 
   private member(node: t.MemberExpression | t.OptionalMemberExpression, point: Point, frame: Frame): { point: Point; values: Values } {
-    if (node.computed) return this.held([node.object, node.property], point, frame);
-    const { point: after, values } = this.value(node.object, point, frame);
-    const found = this.project.code(node);
-    if (found != null && found !== node) return { point: after, values: this.madeIn(found) };
+    let { point: after, values } = this.value(node.object, point, frame);
+    if (node.computed) {
+      const key = this.value(node.property, after, frame);
+      after = key.point;
+      values = union(values, outcomesIn(key.values));
+    }
+    const isFound = this.project.code(node) != null || this.callees.taken(node) != null;
     // `answer.next` for something that got an outcome before.
     const made = values.filter(isMade);
-    return { point: after, values: made.length === 0 ? PLAIN : made };
+    const held = made.length > 0 ? made : unclear(values);
+    // What the handler put in it itself is not in the code of the table.
+    const owner = bare(node.object);
+    const isTracked = isName(owner) && point.values.has(variableOf(owner));
+    if (!isFound && held.length > 0) return { point: after, values: held };
+    return { point: after, values: orPlain(union(this.madeBefore(node), isTracked ? made : [])) };
   }
 
   /** `answer.next = transition("ship")`. */
@@ -525,30 +576,56 @@ class Reader {
   private either(node: t.LogicalExpression, point: Point, frame: Frame): Returns {
     const done: Returns = [];
     const going: Point[] = [];
+    // `NEXT.get(kind) ?? complete()`: the table may not have it.
+    const mayBeNothing = node.operator !== "&&" && this.callees.mayBeNothing(node.left);
     for (const { point: end, values } of this.ways(node.left, point, frame)) {
-      const made = outcomesIn(values);
-      const plain = values.filter(({ kind }) => kind === "plain");
-      const [stays, goesOn] = node.operator === "&&" ? [plain, values] : [made, plain];
+      const made = notPlain(values);
+      const plain = values.filter(({ kind }) => kind === "plain" || kind === "unknown");
+      const [stays, goesOn] = node.operator === "&&" ? [plain.length > 0 ? PLAIN : [], values] : [made, plain];
       if (stays.length > 0) done.push({ point: end, values: stays });
-      if (goesOn.length > 0) going.push(end);
+      if (goesOn.length > 0 || mayBeNothing) going.push(end);
     }
     const start = join(going);
     return start == null ? done : [...done, ...this.ways(node.right, start, frame)];
   }
 
-  private variable(node: t.Identifier, point: Point): Values {
+  private variable(node: t.Identifier, point: Point, frame: Frame): Values {
     const values = point.values.get(variableOf(node));
     if (values != null) return values;
-    const found = this.project.code(node);
-    return found == null ? PLAIN : this.madeIn(found);
+    const parameter = this.project.parameter(node);
+    return orPlain((parameter == null ? undefined : frame.given.outcomes.get(keyOf(parameter))) ?? this.madeBefore(node));
   }
 
-  /** The outcomes in code that runs before the handler: `const DONE = complete()`. */
-  private madeIn(node: Node): Values {
-    if (!isCall(node) && node.type !== "ArrayExpression" && node.type !== "ObjectExpression") return PLAIN;
-    const parts = isCall(node) ? [node] : [...walk(node)].filter(isCall);
-    const made = parts.map((part) => this.made(part)).filter((outcome) => outcome != null);
-    return made.length === 0 ? PLAIN : union(made);
+  /**
+   * What code gives that runs before the handler: `const DONE = complete()`. Nothing for a plain
+   * value. Each question is asked once. In a circle the answer is nothing, so that the others decide.
+   */
+  private madeBefore(node: Node): Values {
+    const key = this.project.identity(node);
+    let known = this.madeAt.get(key);
+    if (known == null) {
+      this.madeAt.set(key, []);
+      this.madeAt.set(key, known = this.readMade(node));
+    }
+    return known;
+  }
+
+  private readMade(node: Node): Values {
+    const choices = this.callees.choices(node);
+    if (choices != null) return union(...choices.nodes.map((part) => this.madeBefore(part)));
+    const found = this.project.resolve(node);
+    const unknown = (place: Node): Values => [outcomeOf({ kind: "unknown", node: place })];
+    if (found?.kind === "outside") return this.callees.isKnown(found.name) ? [] : unknown(node);
+    if (found?.kind !== "code") return [];
+    const { node: value } = found;
+    if (isCall(value)) {
+      const made = this.made(value);
+      if (made != null) return [made];
+      return this.callees.isPlain(value) ? [] : unknown(value);
+    }
+    if (value.type !== "ArrayExpression" && value.type !== "ObjectExpression") return [];
+    const parts = childrenOf(value).map((part) => (part.type === "ObjectProperty" ? part.value : part));
+    return union(...parts.map((part) => outcomesIn(this.madeBefore(part))));
   }
 
   /** Follow the calls in a node, whatever it is. */
@@ -562,12 +639,13 @@ class Reader {
 
   private call(node: Call, start: Point, frame: Frame): Returns {
     const callee = bare(node.callee);
-    let { point, values: owner } = isMember(callee) ? this.value(callee.object, start, frame) : { point: start, values: PLAIN };
+    const { point: before, values: owner } = isMember(callee) ? this.value(callee.object, start, frame) : { point: start, values: PLAIN };
+    let point = before;
     const given: Values[] = [];
     for (const part of node.arguments) {
       const { point: after, values } = this.value(part, point, frame);
       point = after;
-      given.push(outcomesIn(values));
+      given.push(notPlain(values));
     }
     this.note(node, point, frame);
     mayFail(point, frame);
@@ -575,30 +653,61 @@ class Reader {
     if (made != null) return [{ point, values: [made] }];
     const path = this.contextPath(callee, frame);
     if (path != null) return this.contextCall(path, node, point, frame);
-    owner = outcomesIn(owner);
-    const outcomes = union(owner, ...given);
-    const target = this.functionIn(callee, frame) ?? this.project.target(callee);
-    const callbacks = this.callbacks(node, target, point, frame);
-    const isStandard = this.project.isStandard(callee) || (isMember(callee) && propertyOf(callee) === "then");
+    const taken = this.callees.taken(node);
+    if (taken != null) return [{ point, values: orPlain(this.madeBefore(node)) }];
+    const isGiven = this.functionIn(callee, frame);
+    const several = isGiven == null && node.type !== "NewExpression" ? this.callees.of(callee) : undefined;
+    if (several != null) {
+      const ways = several.callees.flatMap((each) => this.callee(each, node, point, frame, given));
+      return several.whole ? ways : [...ways, { point, values: [outcomeOf({ kind: "unread", node })] }];
+    }
+    const outcomes = union(outcomesIn(owner), ...given.map(outcomesIn));
+    const target = isGiven ?? this.project.target(callee);
+    const isThen = isMember(callee) && propertyOf(callee) === "then";
+    const callbacks = this.callbacks(node, target, point, frame, isThen ? owner : PLAIN);
     if (target != null && node.type !== "NewExpression") return this.own(target, node, callbacks.point, frame, given);
-    if (isStandard) {
+    if (this.project.isStandard(callee) || isThen) {
       const list = isMember(callee) ? bare(callee.object) : undefined;
       if (isName(list) && outcomes.length > 0 && KEEPS.has(methodOf(node) ?? "")) {
         return [{ point: callbacks.point.with(variableOf(list), outcomes), values: PLAIN }];
       }
-      const passed = callbacks.values.length === 0 || KEEPS_THE_VALUE.has(methodOf(node) ?? "") ? outcomes : [];
-      const values = union(callbacks.values, passed);
-      return [{ point: callbacks.point, values: values.length === 0 ? PLAIN : values }];
+      return [{ point: callbacks.point, values: orPlain(this.passed(node, owner, outcomes, callbacks.values, frame)) }];
     }
     if (outcomes.some(({ kind }) => kind !== "applied")) return this.givenAway(node, outcomes, callbacks.point);
     // `await db.transaction(async (tx) => transition("ship"))` gives what the function in it returns.
-    if (callbacks.values.length > 0) return [{ point: callbacks.point, values: callbacks.values }];
+    if (outcomesIn(callbacks.values).length > 0) return [{ point: callbacks.point, values: callbacks.values }];
     if (node.arguments.some((argument) => this.holdsTheContext(argument, frame))) {
       // It may return an outcome, or move the Flow.
       for (const state of namesOf(point.states)) this.reading.byHand.add(state);
       return [{ point: callbacks.point, values: [outcomeOf({ kind: "unread", node })] }];
     }
-    return [{ point: callbacks.point, values: PLAIN }];
+    return [{ point: callbacks.point, values: this.callees.isPlain(node) ? PLAIN : [outcomeOf({ kind: "unknown", node })] }];
+  }
+
+  /** What a call of the language gives back: `promise.catch(...)`, `list.at(-1)`, `Promise.race([...])`. */
+  private passed(node: Call, owner: Values, outcomes: Values, made: Values, frame: Frame): Values {
+    const isPromise = KEEPS_THE_VALUE.has(methodOf(node) ?? "");
+    if (isPromise) return union(made, notPlain(owner), outcomes);
+    const list = made.length === 0 ? this.listIn(node) : undefined;
+    if (list == null || this.project.outside(node.callee) === "global.Promise.all") return made.length === 0 ? outcomes : made;
+    const parts = list.map((part) => (part == null ? [] : notPlain(this.value(part, new Point([]), frame).values)));
+    return union(...parts);
+  }
+
+  /** Follow one of the functions that a call may be for. */
+  private callee({ node, given }: Callee, written: Call, point: Point, frame: Frame, values: readonly Values[]): Returns {
+    if (isNothing(node)) return [{ point, values: PLAIN }];
+    const call = { ...written, callee: node, arguments: [...given, ...written.arguments] } as Call;
+    const made = this.made(call, frame);
+    if (made != null) return [{ point, values: [outcomeOf({ ...made, node: written })] }];
+    const target = this.functionIn(node, frame) ?? this.project.target(node);
+    const all = [...given.map((part) => this.madeBefore(part)), ...values];
+    if (target != null) return this.own(target, call, point, frame, all, written);
+    if (this.callees.isPlain(call)) return [{ point, values: PLAIN }];
+    if (written.arguments.some((argument) => this.holdsTheContext(argument, frame))) {
+      for (const state of namesOf(point.states)) this.reading.byHand.add(state);
+    }
+    return [{ point, values: [outcomeOf({ kind: "unread", node: written })] }];
   }
 
   private note(made: Made, point: Point, frame: Frame): void {
@@ -612,7 +721,9 @@ class Reader {
   }
 
   /** Follow the functions that a call gets, as in `items.map(async (item) => ...)`. */
-  private callbacks(node: Call, target: Target | undefined, start: Point, frame: Frame): { point: Point; values: Values } {
+  private callbacks(
+    node: Call, target: Target | undefined, start: Point, frame: Frame, gets: Values = PLAIN
+  ): { point: Point; values: Values } {
     // A function of your own calls what it is given, and is followed there.
     if (target != null) return { point: start, values: [] };
     const ends = [start];
@@ -620,9 +731,9 @@ class Reader {
     for (const argument of node.arguments) {
       const given = this.functionIn(argument, frame) ?? this.project.target(argument);
       if (given == null) continue;
-      for (const { point, values } of this.own(given, undefined, start, frame)) {
+      for (const { point, values } of this.own(given, undefined, start, frame, [notPlain(gets)])) {
         ends.push(point);
-        found.push(outcomesIn(values));
+        found.push(notPlain(values));
       }
     }
     return { point: join(ends) ?? start, values: union(...found) };
@@ -819,8 +930,25 @@ function mayFail(point: Point, frame: Frame): void {
   for (const body of frame.tries) if (body.at(-1)?.key !== point.key) body.push(point);
 }
 
+const idsOf = (values: Values): string => values.map(({ id }) => id).join(",");
+const orPlain = (values: Values): Values => (values.length === 0 ? PLAIN : values);
+
+/** The names in `{ id, order }` and `[first, second]`, with their places in a list. */
+function namesIn(pattern: Node): { readonly name: t.Identifier; readonly place?: number }[] {
+  if (pattern.type === "ArrayPattern") {
+    return pattern.elements.flatMap((part, place) => {
+      const name = part == null ? undefined : parameterOf(part);
+      return isName(name) ? [{ name, place }] : name == null ? [] : namesIn(name);
+    });
+  }
+  if (isName(pattern)) return [{ name: pattern }];
+  if (pattern.type === "RestElement") return namesIn(pattern.argument);
+  if (pattern.type !== "ObjectPattern") return [];
+  return pattern.properties.flatMap((part) => namesIn(part.type === "RestElement" ? part : parameterOf(part.value)));
+}
+
 function distinct(returns: Returns): Returns {
-  const found = new Map(returns.map((each) => [`${each.point.key}#${each.values.map(({ id }) => id).join(",")}`, each]));
+  const found = new Map(returns.map((each) => [`${each.point.key}#${idsOf(each.values)}`, each]));
   return [...found.values()];
 }
 

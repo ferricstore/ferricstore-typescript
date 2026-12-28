@@ -1,25 +1,39 @@
-// Legacy LangGraph key-value checkpointer and store example. Retained for SDK
-// compatibility; ferricstore2 is workflow-only (use LangGraphFlow for workflows).
-import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
-import { FerricStoreClient } from "@ferricstore/ferricstore";
-import { FerricStoreSaver, FerricStoreStore } from "@ferricstore/ferricstore/langgraph";
+// A LangGraph agent as a step of a workflow. It asks a person before it refunds money, and the
+// Flow waits for the answer without a worker.
+import { Annotation, END, MemorySaver, START, StateGraph, interrupt } from "@langchain/langgraph";
+import { FerricStoreClient, JsonCodec, WorkflowClient } from "@ferricstore/ferricstore";
+import { LangGraphFlow } from "@ferricstore/ferricstore/langgraph";
+
+const Refund = Annotation.Root({ euro: Annotation<number>(), approved: Annotation<boolean>() });
+const graph = new StateGraph(Refund)
+  .addNode("ask", ({ euro }) => ({ approved: interrupt<string, boolean>(`Refund ${euro} euro?`) }))
+  .addEdge(START, "ask")
+  .addEdge("ask", END)
+  // Workers on several machines need a checkpointer that they share, such as PostgresSaver.
+  .compile({ checkpointer: new MemorySaver() });
 
 const client = await FerricStoreClient.fromUrl(
-  process.env.FERRICSTORE_URL ?? "ferric://127.0.0.1:6388"
+  process.env.FERRICSTORE_URL ?? "ferric://127.0.0.1:6388",
+  { codec: new JsonCodec() }
 );
-const checkpointer = new FerricStoreSaver(client);
-const store = new FerricStoreStore(client);
+const refunds = new WorkflowClient(client).workflow({ type: "example-refund", initialState: "decide" });
+const agent = new LangGraphFlow(graph, { interruptState: "waiting" });
 
-const State = Annotation.Root({ count: Annotation<number>() });
-const graph = new StateGraph(State)
-  .addNode("increment", ({ count }) => ({ count: count + 1 }))
-  .addEdge(START, "increment")
-  .addEdge("increment", END)
-  .compile({ checkpointer, store });
+refunds.state("decide", (ctx) => agent.handler(ctx));
+refunds.state("decided", async (ctx) => await agent.resume(ctx, await ctx.value("answer")));
 
-const result = await graph.invoke(
-  { count: 0 },
-  { configurable: { thread_id: "example-agent" } }
-);
-console.log(result);
+const id = `refund-${Date.now()}`;
+await refunds.start(id, { payload: { euro: 140 } });
+const worker = refunds.worker();
+while ((await client.get(id))?.state !== "waiting") await worker.runOnce();
+console.log("waiting for a person");
+
+await refunds.signal(id, {
+  signal: "answered",
+  ifState: "waiting",
+  transitionTo: "decided",
+  values: { answer: true }
+});
+while ((await client.get(id))?.state !== "completed") await worker.runOnce();
+console.log((await client.get(id, { payload: true }))?.result);
 await client.close();

@@ -301,7 +301,7 @@ describe("the key fits the place", () => {
     for (const { fix } of result.report.diagnostics) expect(fix).toContain("give each a key of its own");
   });
 
-  it.each(['orders.start("a", { partitionKey: "eu" });', 'client.create("a", { type: "order", partitionKey: "eu" });'])(
+  it.each(['orders.start("a", { partitionKey: "eu" });', 'client.create("a", { type: "order", state: "charge", partitionKey: "eu" });'])(
     "has the partition when there is one: %s", (start) => {
       expect(checkCode(charge(PAY, STRIPE) + start).only.fix).toContain("`${ctx.partitionKey}:${ctx.id}:charge`");
     }

@@ -6,6 +6,29 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Fixed
+
+- `ferricstore-check` finds a wrong first state in the program that starts the Flows, also when the
+  handlers are in another file: `client.create({ ..., state: "chrage" })`, `start(id, { state })`
+  and a workflow whose `initialState` has no handler are FLOW002. Before, nothing was said.
+- `ferricstore-check` no longer guesses. A handler that returned what a call gave which it could not
+  follow, such as a function of another package, was shown as "completed", with false warnings about
+  the states after it. That is a `?` under `not checked` now. It also follows more calls: functions
+  and outcomes in a table or a `Map`, `bind`, `Promise.all`, `.then`, and methods of your own
+  objects.
+- `ferricstore-check` ends in a moment on code whose functions all call each other and hand a client
+  on. It seemed to hang there.
+
+### Documentation
+
+- The guide to [agent frameworks](docs/agent-frameworks.md) and `examples/langgraph.ts` use
+  `LangGraphFlow` with a checkpointer of LangGraph, and run on `ferricstore2`. They showed
+  `FerricStoreSaver`, which needs key-value commands that `ferricstore2` does not have.
+- The comments of user, cluster and query methods describe `ferricstore2` alone. Some described two
+  servers that answer in different ways.
+- [Troubleshooting](docs/troubleshooting.md) has the exact texts of "is not supported by this
+  server", and says which version `release()`, `drain()` and `preferPartitions` need.
+
 ## [0.25.0] - 2026-12-27
 
 ### Added

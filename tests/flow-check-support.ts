@@ -6,7 +6,7 @@ import type { Diagnostic } from "../src/check/results.js";
 import { check, type Report } from "../src/check/rules.js";
 import { parseFile } from "../src/check/source.js";
 
-const PRELUDE = `
+export const PRELUDE = `
 import {
   FerricStoreClient, WorkflowClient, complete, fail, release, retry, transition, waitForChildren
 } from "@ferricstore/ferricstore";

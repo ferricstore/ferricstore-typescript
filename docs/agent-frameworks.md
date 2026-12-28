@@ -1,166 +1,174 @@
 # Agent frameworks
 
-An agent forgets everything when its process ends. These adapters keep its memory in
-FerricStore: the checkpoints and the long-term memory of LangGraph.js, and the conversations
-of the OpenAI Agents SDK. A third one runs a LangGraph graph as a step of a workflow, with
-retries, timers and approvals.
+A LangGraph agent stops when its process ends, and nobody starts it again. `LangGraphFlow` runs it
+as a step of a [workflow](workflows.md): the server keeps the work, gives it to another worker
+when one dies, tries again after an error, and lets it wait days for a person.
 
-```ts
-import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
-import { FerricStoreClient } from "@ferricstore/ferricstore";
-import { FerricStoreSaver } from "@ferricstore/ferricstore/langgraph";
+| You want | Use |
+| --- | --- |
+| The agent as a step of a larger job, with retries | [`LangGraphFlow`](#run-a-graph-as-a-step-of-a-workflow) |
+| A question to a person in the middle of a graph | [`interruptState`](#ask-a-person-and-go-on) |
+| The steps that a graph has done, kept for the next try | [A checkpointer of LangGraph](#where-the-steps-of-a-graph-are-kept) |
+| An agent of the OpenAI Agents SDK | [Call it in a handler](#an-agent-of-the-openai-agents-sdk) |
 
-const client = await FerricStoreClient.fromUrl("ferric://127.0.0.1:6388");
-
-const State = Annotation.Root({
-  visits: Annotation<number>({ reducer: (sum, more) => sum + more, default: () => 0 })
-});
-const graph = new StateGraph(State)
-  .addNode("greet", () => ({ visits: 1 }))
-  .addEdge(START, "greet")
-  .addEdge("greet", END)
-  .compile({ checkpointer: new FerricStoreSaver(client) });
-
-// The second run, perhaps on another machine, knows about the first.
-const config = { configurable: { thread_id: "customer-42" } };
-await graph.invoke({ visits: 0 }, config);
-const { visits } = await graph.invoke({ visits: 0 }, config);
-console.log(visits); // 2
-await client.close();
-```
-
-> **Note on `ferricstore2`:** `LangGraphFlow` runs LangGraph graphs inside `ferricstore2`
-> workflows. `FerricStoreSaver`, `FerricStoreStore`, and `FerricStoreSession` use legacy key-value
-> and lock commands that are retained for semver compatibility and are not supported by
-> `ferricstore2` or the [embedded node](embedded.md).
-
-## Install
-
-They have entry points of their own, so the package loads neither framework unless you ask
-for it:
+Your nodes, tools and model calls run in your program.
 
 ```bash
 npm install @ferricstore/ferricstore @langchain/langgraph @langchain/core
 ```
 
-```bash
-npm install @ferricstore/ferricstore @openai/agents
-```
+`LangGraphFlow` has an entry point of its own, `@ferricstore/ferricstore/langgraph`, so the
+package loads LangGraph only when you ask for it.
 
-| Import from | You get |
-| --- | --- |
-| `@ferricstore/ferricstore/langgraph` | `FerricStoreSaver`, `FerricStoreStore`, `LangGraphFlow` |
-| `@ferricstore/ferricstore/openai-agents` | `FerricStoreSession` |
+## Run a graph as a step of a workflow
 
-All of them take the `FerricStoreClient` that you have. Whatever codec it uses, they store
-their data in a form of their own.
+`LangGraphFlow` makes a compiled graph the handler of a state:
 
-## Checkpoints
-
-`FerricStoreSaver` is a LangGraph checkpointer: give it to `compile()`, as above. It keeps
-every checkpoint of a thread, the namespaces of subgraphs, and writes that are not finished.
-It uses LangGraph's serializer, so messages and other objects of the framework come back as
-they were.
-
-Several processes can work on the same thread. A checkpoint becomes visible only when all of
-it is stored, so a crash in between leaves nothing half done, and the same call can be made
-again.
-
-## Long-term memory
-
-`FerricStoreStore` keeps what an agent should know in all conversations:
-
-```ts
-import { FerricStoreStore } from "@ferricstore/ferricstore/langgraph";
-
-const store = new FerricStoreStore(client);
-await store.put(["customers", "42"], "preferences", { language: "en", newsletter: true });
-
-const readers = await store.search(["customers"], { filter: { newsletter: true } });
-console.log(readers.map((item) => item.namespace));
-```
-
-Filters know `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in` and `$nin`. A search by
-meaning, with `query`, throws an error: there is no vector index, and it does not pretend to
-have one.
-
-## A graph as a step of a workflow
-
-A checkpointer lets a graph go on where it was. But who starts it again after a crash, tries
-again when the model is overloaded, or wakes it when a person has approved? A Flow does.
-`LangGraphFlow` connects the two:
-
-```ts
+```ts run
+import { Annotation, END, MemorySaver, START, StateGraph } from "@langchain/langgraph";
+import { FerricStoreClient, JsonCodec, WorkflowClient, complete, transition } from "@ferricstore/ferricstore";
 import { LangGraphFlow } from "@ferricstore/ferricstore/langgraph";
 
-const agent = new LangGraphFlow(graph, { interruptState: "waiting-for-approval" });
-const support = new WorkflowClient(client).workflow({ type: "support", initialState: "asked" });
+const Question = Annotation.Root({ question: Annotation<string>(), answer: Annotation<string>() });
+const graph = new StateGraph(Question)
+  .addNode("reply", ({ question }) => ({ answer: `About "${question}": it arrives on Monday.` })) // your model
+  .addEdge(START, "reply")
+  .addEdge("reply", END)
+  .compile({ checkpointer: new MemorySaver() }); // for a test: see below
 
-support.state("asked", (ctx) => agent.handler(ctx));
-support.state("approved", (ctx) => agent.resume(ctx, { approved: true }));
+const client = await FerricStoreClient.fromUrl("ferric://127.0.0.1:6388", { codec: new JsonCodec() });
+const support = new WorkflowClient(client).workflow({ type: "support", initialState: "think" });
+const agent = new LangGraphFlow(graph, {
+  onComplete: (run) => transition("send", { values: { answer: run.value.answer } })
+});
 
-await support.start("question-1", { payload: { question: "Please refund order-1001." } });
+support.state("think", (ctx) => agent.handler(ctx));
+support.state("send", async (ctx) => {
+  console.log("mail:", await ctx.value("answer"));
+  return complete();
+});
+
+await support.start("question-1", { payload: { question: "Where is order-1001?" } });
+const worker = support.worker();
+while ((await client.get("question-1"))?.state !== "completed") await worker.runOnce();
+await client.close();
 ```
 
-- The Flow's payload is the graph's input, and the graph's result is the Flow's result.
-- Each Flow has a LangGraph thread of its own, the same in every try. When it has a checkpoint
-  already, the graph goes on from there.
-- When the graph calls `interrupt()`, the Flow moves to `interruptState` and waits there
-  without a worker. A [signal](signals.md) moves it to `approved`, and `resume()` gives the
-  graph its answer.
-- The nodes find the Flow in `runtime.context`.
+```text
+mail: About "Where is order-1001?": it arrives on Monday.
+```
 
-Use a checkpointer in such a graph: without one, a new try begins from the start.
+- The payload of the Flow is the input of the graph. The option `input` makes another one.
+- Without `onComplete` the Flow is completed with the graph's output as its result. That must be
+  something your codec can write: LangChain messages are not JSON, so take the text out.
+- An error in the graph means another try, as the state's [retry policy](retries.md) says. The next
+  try goes on from the last checkpoint and does not begin again. `recoverExisting: false` begins
+  again each time.
+- Each Flow has a LangGraph thread of its own, the same in every try. `threadId` chooses another.
+- The nodes find the Flow in `runtime.context`: its `id`, `payload` and `values`.
 
-Options change each of these: `input`, `threadId`, `context`, `config`, `onComplete` and
-`onInterrupt`. `config` wins over `invokeOptions`, also inside `configurable` and `metadata`;
-`thread_id`, `checkpoint_ns` and the `ferricflow_*` metadata are always set by the adapter.
+## Ask a person, and go on
 
-## Conversations of the OpenAI Agents SDK
+A node can stop with `interrupt(question)`. `interruptState` lets the Flow wait in that state,
+without a worker, until a [signal](signals.md) brings the answer:
+
+```ts run
+import { Annotation, END, MemorySaver, START, StateGraph, interrupt } from "@langchain/langgraph";
+import { FerricStoreClient, JsonCodec, WorkflowClient } from "@ferricstore/ferricstore";
+import { LangGraphFlow } from "@ferricstore/ferricstore/langgraph";
+
+const Refund = Annotation.Root({ euro: Annotation<number>(), approved: Annotation<boolean>() });
+const graph = new StateGraph(Refund)
+  .addNode("ask", ({ euro }) => ({ approved: interrupt<string, boolean>(`Refund ${euro} euro?`) }))
+  .addEdge(START, "ask")
+  .addEdge("ask", END)
+  .compile({ checkpointer: new MemorySaver() });
+
+const client = await FerricStoreClient.fromUrl("ferric://127.0.0.1:6388", { codec: new JsonCodec() });
+const refunds = new WorkflowClient(client).workflow({ type: "refund", initialState: "decide" });
+const agent = new LangGraphFlow(graph, { interruptState: "waiting" });
+
+refunds.state("decide", (ctx) => agent.handler(ctx));
+refunds.state("decided", async (ctx) => await agent.resume(ctx, await ctx.value("answer")));
+
+await refunds.start("refund-1", { payload: { euro: 140 } });
+const worker = refunds.worker();
+while ((await client.get("refund-1"))?.state !== "waiting") await worker.runOnce();
+
+// Later, when the manager clicks:
+await refunds.signal("refund-1", {
+  signal: "answered",
+  ifState: "waiting",
+  transitionTo: "decided",
+  values: { answer: true }
+});
+while ((await client.get("refund-1"))?.state !== "completed") await worker.runOnce();
+
+const refund = await client.get("refund-1", { payload: true });
+console.log(refund?.result);
+await client.close();
+```
+
+```text
+{ euro: 140, approved: true }
+```
+
+To keep the question for your screen, give `onInterrupt: (run) => transition("waiting", { values: {
+question: run.interruptValues[0] } })` in place of `interruptState`. Without either, a graph that
+asks ends the Flow as `failed`.
+
+## Where the steps of a graph are kept
+
+After every step LangGraph stores the state of the graph with a *checkpointer*. The next try reads
+it and goes on from there, so the checkpointer has to keep it where every worker finds it:
+
+| Checkpointer | Keeps it | For |
+| --- | --- | --- |
+| `MemorySaver`, comes with LangGraph | in the memory of this process | tests, and the examples on this page |
+| `SqliteSaver`, from `@langchain/langgraph-checkpoint-sqlite` | in a file | a small program on one machine |
+| `PostgresSaver`, from `@langchain/langgraph-checkpoint-postgres` | in PostgreSQL | workers on several machines |
+
+With `MemorySaver` an agent whose process died begins again, and one that waits for an answer cannot
+go on in another process. The server keeps the Flow in all three cases: its state, its tries, and
+the payload that the graph began with.
+
+- **Checkpoints hold everything your agent saw:** prompts, answers, results of tools. Protect them
+  like the data of your customers.
+- **A checkpoint does not make a tool safe to repeat.** A node that dies after it sent a mail runs
+  again. Give the mail service a key that is the same each time, such as `${runtime.context.id}:mail`:
+  see [Doing things once](production.md#doing-things-once).
+
+## An agent of the OpenAI Agents SDK
+
+There is no adapter to learn: call the agent in a handler. The Flow keeps the question, tries again
+when the model is overloaded, and keeps the answer as its result.
 
 ```ts
 import { Agent, run } from "@openai/agents";
-import { FerricStoreSession } from "@ferricstore/ferricstore/openai-agents";
 
 const agent = new Agent({ name: "Support", instructions: "Help with orders." });
-const session = new FerricStoreSession(client, { sessionId: "customer-42" });
+const support = new WorkflowClient(client).workflow({ type: "support", initialState: "asked" });
 
-await run(agent, "My order is order-1001.", { session });
-await run(agent, "When will it arrive?", { session }); // knows which order
+support.state("asked", async (ctx) => {
+  const { finalOutput } = await run(agent, String(ctx.payload));
+  return complete({ result: finalOutput });
+});
 ```
 
-The conversation is one record: a reader sees it before or after a change, never in between,
-and a change that is sent twice counts once. It also has the newer abilities of a session,
-which the Agents SDK uses by itself: rewriting the history and changing it in one transaction.
-`clearSession()` removes everything.
+Each try calls the model from the beginning. The same rule as above counts for its tools: give every
+outside service a key made from `ctx.id`.
 
-A session keeps the conversation only. When the run itself must survive a crash, call it from
-a [workflow](workflows.md).
+## The checkpointer, store and session of this package
 
-## Options they share
-
-| Option | Default | |
-| --- | --- | --- |
-| `keyPrefix` | `langgraph:checkpoint`, `langgraph:store`, `openai:agents:session` | What the keys on the server begin with. Give each application its own |
-| `lockTtlMs` | 5 minutes | How long a lock may last when its process has died |
-| `lockWaitMs` | 30 seconds | How long a change waits for another one |
-| `lockRetryMs` | 10 ms | How often it looks. Less than `lockTtlMs` |
-
-`FerricStoreSaver` and `FerricStoreStore` also have `scanCount`, how many keys are read at a
-time when they list, and the saver takes a LangGraph serializer of your own.
-
-A lock saves work, but it is not what keeps the data right: every change also checks that the
-record is still the one that was read. So a process that comes back late cannot overwrite
-newer data.
-
-If the session history was written by the first version of this adapter, and your servers have
-changed their language setting since, name the old settings in `legacyReceiptLocales`, such as
-`["de-DE"]`, until all transactions of that time have been repeated.
+`FerricStoreSaver`, `FerricStoreStore` and `FerricStoreSession` are **legacy**. They keep their data
+with key-value commands, which `ferricstore2` does not have, also not an [embedded
+node](embedded.md): the first call ends with `is not supported by this server`. They stay in the
+package for programs that import them. In their place take a [checkpointer of
+LangGraph](#where-the-steps-of-a-graph-are-kept), one of its stores for what an agent should know in
+all conversations, and a session of the Agents SDK.
 
 ## Next
 
-- [langgraph.ts](https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/langgraph.ts)
-  and
-  [openai-agents-session.ts](https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/openai-agents-session.ts):
-  whole programs
+- [langgraph.ts](https://github.com/ferricstore/ferricstore-typescript/blob/main/examples/langgraph.ts):
+  a whole program
 - [Workflows](workflows.md) and [Signals](signals.md)

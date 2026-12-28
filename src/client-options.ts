@@ -1379,13 +1379,11 @@ export interface HistoryOptions {
   /** Only what this worker did. */
   worker?: string;
   /**
-   * On FerricStore: `true` also reads events that were moved out of memory. ferricstore2 always
-   * reads all of them and ignores this.
+   * Kept for compatibility: `ferricstore2` always reads all events and ignores this.
    */
   includeCold?: boolean;
   /**
-   * On FerricStore: `true` waits until the newest events are readable. ferricstore2 always shows
-   * them and ignores this.
+   * Kept for compatibility: `ferricstore2` always shows the newest events and ignores this.
    */
   consistentProjection?: boolean;
   /** `true` also brings the payload, result and error of each event. `false` by default. */

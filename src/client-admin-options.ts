@@ -199,8 +199,7 @@ export interface FlowStatsOptions {
   /** Only Flows with these attributes. */
   attributes?: Record<string, CommandArgument>;
   /**
-   * On FerricStore: `true` waits until the newest changes are counted. ferricstore2 always counts
-   * them and ignores this.
+   * Kept for compatibility: `ferricstore2` always counts the newest changes and ignores this.
    */
   consistentProjection?: boolean;
 }
@@ -222,8 +221,7 @@ export interface AttributeQueryOptions {
   /** The most names or values, up to 1,000. 100 by default. */
   count?: number;
   /**
-   * On FerricStore: `true` waits until the newest changes are listed. ferricstore2 always shows
-   * them and ignores this.
+   * Kept for compatibility: `ferricstore2` always shows the newest changes and ignores this.
    */
   consistentProjection?: boolean;
 }
@@ -694,8 +692,8 @@ export interface LimitListOptions extends AdminListOptions {
  */
 export interface LimitLeaseOptions {
   /**
-   * Who is asking: a number that this worker keeps, from 0. On ferricstore2 it must be lower than
-   * the node's number of shards, 16 by default.
+   * Who is asking: a number that this worker keeps, from 0. It must be lower than the node's
+   * number of shards, 16 by default.
    */
   shardId: number;
   /** How many credits you want, 1 to 1,000. You can get fewer: read the answer. */

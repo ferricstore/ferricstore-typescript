@@ -55,12 +55,13 @@ const IS_GLOBAL = new Set(["global", "globalThis", "self", "window"]);
 /** All files of a run. */
 export class Project {
   private callers?: Map<Node, Call[]>;
+  private readonly givenTo = new Map<Binding, readonly Node[]>();
   private mentioned?: Map<string, Node[]>;
   private extended?: Set<Node>;
   /** Each question is asked once. Until it is answered there is no answer, so that circles end. */
   private readonly known = new Map<Node, Found | undefined>();
   private readonly texts = new Map<Node, Names | undefined>();
-  private readonly tables = new Map<Node, Table>();
+  private readonly tables = new Map<Binding | Node, Table>();
   private readonly types = new Map<Node, Typed | undefined>();
   private readonly added = new Map<SourceFile, ReadonlyMap<string, readonly (() => Table)[]>>();
 
@@ -308,11 +309,39 @@ export class Project {
   }
 
   /** What the calls of a function give for one of its parameters. */
-  given(node: Node): Node[] {
+  given(node: Node): readonly Node[] {
     const binding = this.parameter(node);
     if (binding == null) return [];
-    const found = this.callsOf(binding.function).map((call) => this.givenFor(binding, call));
-    return found.filter((value) => value != null);
+    let known = this.givenTo.get(binding);
+    if (known == null) {
+      const found = this.callsOf(binding.function).map((call) => this.givenFor(binding, call));
+      this.givenTo.set(binding, known = found.filter((value) => value != null));
+    }
+    return known;
+  }
+
+  /**
+   * What a parameter is in the end, when functions hand it on to each other. A parameter that nobody
+   * gives is an end too, and one that `isKnown` says yes to.
+   */
+  origins(node: Node, isKnown: (node: Node) => boolean = () => false): Node[] {
+    const found: Node[] = [];
+    const seen = new Set<Binding | Node>([this.identity(node)]);
+    const waiting = this.given(node).toReversed();
+    for (let each = waiting.pop(); each != null; each = waiting.pop()) {
+      const identity = this.identity(each);
+      if (seen.has(identity)) continue;
+      seen.add(identity);
+      const given = isKnown(each) ? [] : this.given(each);
+      waiting.push(...given.toReversed());
+      if (given.length === 0) found.push(each);
+    }
+    return found;
+  }
+
+  /** The same for each place that names one parameter, and else the place itself. */
+  identity(node: Node): Binding | Node {
+    return this.parameter(node) ?? bare(node);
   }
 
   /** What a call gives for a parameter, or for a name in `{ id, total }`. */
@@ -627,7 +656,7 @@ export class Project {
   }
 
   /** What `type Name = ...` says about a name. */
-  private typeNamed({ type, file }: Typed): Typed | undefined {
+  typeNamed({ type, file }: Typed): Typed | undefined {
     if (type.type !== "TSTypeReference" || !isName(type.typeName)) return undefined;
     let name = type.typeName.name;
     let where: SourceFile | undefined = file;
@@ -645,6 +674,12 @@ export class Project {
   outsideOfType(type: Typed): string | undefined {
     const { found, parts } = this.namedBy(type);
     return found?.kind === "outside" ? [found.name, ...parts].join(".") : undefined;
+  }
+
+  /** The same for the type of an expression, as far as the code says it. */
+  outsideTypeOf(node: Node): string | undefined {
+    const type = this.typeOf(node);
+    return type == null ? undefined : this.outsideOfType(type);
   }
 
   /** The class of your own that a type names. */
@@ -703,11 +738,12 @@ export class Project {
   /** The entries of `{ a: 1, ...others }`, and of a name for it. */
   table(node: Node | null | undefined): Table {
     if (isNothing(node) || node == null) return { entries: [], whole: true };
-    const known = this.tables.get(node);
+    const key = this.identity(node);
+    const known = this.tables.get(key);
     if (known != null) return known;
-    this.tables.set(node, NO_TABLE);
+    this.tables.set(key, NO_TABLE);
     const table = this.readTable(node);
-    this.tables.set(node, table);
+    this.tables.set(key, table);
     return table;
   }
 
@@ -786,7 +822,7 @@ export class Project {
       if (maker != null) return together(returnedValues(maker).map((answer) => this.table(answer)));
       const name = this.outside(value.callee) ?? "";
       if (name === `${GLOBAL}.Object.assign`) return together(value.arguments.map((part) => this.table(part)));
-      if (/(?:^|\.)(?:Axios)?Headers$/u.test(name)) return this.table(argumentOf(value, 0));
+      if (/(?:^|\.)(?:(?:Axios)?Headers|Map)$/u.test(name)) return this.table(argumentOf(value, 0));
     }
     return NO_TABLE;
   }
@@ -831,7 +867,8 @@ function isNoValue(type: Node): boolean {
   return type.type === "TSUndefinedKeyword" || type.type === "TSNullKeyword";
 }
 
-function isStandardName(name: string): boolean {
+/** Whether a full name is of the language, or of Node. */
+export function isStandardName(name: string): boolean {
   const [root = ""] = name.split(".");
   return root === GLOBAL || BUILT_IN.has(root);
 }

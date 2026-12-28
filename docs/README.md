@@ -45,7 +45,7 @@ New here? Read [Quickstart](quickstart.md), then [Concepts](concepts.md).
 | Guide | When you need it |
 | --- | --- |
 | [Key-value stores (legacy)](key-value.md) | Compatibility-only key-value helpers (not supported by `ferricstore2`) |
-| [Agent frameworks](agent-frameworks.md) | LangGraph.js (`LangGraphFlow` workflow bridge) and legacy persistence adapters |
+| [Agent frameworks](agent-frameworks.md) | A LangGraph.js agent as a step of a workflow, with retries and questions to a person |
 | [Coming from Temporal](coming-from-temporal.md) | The same ideas under other names, and what is different |
 | [Design](design.md) | Why the SDK works the way it does |
 | [Developing the SDK](development.md) | Build it, test it, make these pages |

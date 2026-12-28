@@ -1,5 +1,5 @@
 /** The rules: what in a workflow does not fit together, and how to correct it. */
-import { FIRST_STATE, type Flows, type Place, type Unread, type Workflow } from "./flows.js";
+import { FIRST_STATE, type Begin, type Flows, type Place, type Unread, type Workflow } from "./flows.js";
 import { END_STATES, Graph, RESERVED } from "./graph.js";
 import { Guards } from "./guards.js";
 import { readHandlers } from "./handlers.js";
@@ -29,7 +29,7 @@ export function check(flows: Flows, external: readonly string[] = []): Report {
   const { project, workflows } = flows;
   const guards = new Guards(project);
   const repeats = new Repeats(project, guards);
-  const readings = new Map(workflows.map((flow) => [flow, readHandlers(project, flow, guards)]));
+  const readings = new Map(workflows.map((flow) => [flow, readHandlers(flows, flow, guards)]));
   const results = new Results(project);
   const views: WorkflowView[] = [];
   const unread = new Map<unknown, UnreadPlace>();
@@ -146,7 +146,7 @@ class Rules {
   }
 
   private missing(target: string, edge: Edge, edges: readonly Edge[]): void {
-    const sure = this.graph.isAllRead(target, edges) && edges.some((each) => each.sure);
+    const sure = this.graph.isAllRead(target, edges.map(({ place }) => place)) && edges.some((each) => each.sure);
     const lines = edges.filter(({ place }) => place.file === edge.place.file).map(({ place }) => place.line);
     const others = [...new Set(lines)].sort((one, other) => one - other).slice(1);
     const also = others.length === 0 ? "" : ` (also on line ${others.join(", ")})`;
@@ -178,18 +178,42 @@ class Rules {
   }
 
   private firstState(): void {
-    const { first, firstIsGiven, handlers, isMadeHere, place } = this.flow;
-    if (first == null || handlers.size === 0 || !isMadeHere) return;
-    const missing = first.values.find((state) => this.graph.needsAHandler(state));
-    if (missing == null || this.everyStartNamesItsState()) return;
-    this.graph.firstIsMissing = true;
-    const isSure = first.sure && this.graph.isAllRead(missing);
-    const [suggested = ""] = handlers.keys();
-    this.add("FLOW002", isSure ? "error" : "warning", place, missing, {
-      message: firstIsGiven ? `Flows start in "${missing}", which has no handler`
-        : `no initialState is given, so Flows start in "${missing}", with no handler`,
+    const { graph } = this;
+    if (graph.handled.size === 0) return;
+    let isTold = false;
+    for (const flow of [...graph.family, ...graph.starters]) {
+      const first = graph.missingFirst(flow);
+      if (first == null) continue;
+      if (first === FIRST_STATE && flow.handlers.size > 0) isTold = true;
+      if (flow !== this.flow && !graph.starters.includes(flow)) continue;
+      graph.firstIsMissing = true;
+      this.wrongFirst(flow, first);
+    }
+    for (const begin of graph.begins) {
+      const state = begin.states.values.find((each) => graph.needsAHandler(each));
+      if (state == null || (isTold && !begin.isNamed)) continue;
+      graph.firstIsMissing = true;
+      this.wrongBegin(begin, state);
+    }
+  }
+
+  private wrongFirst({ first, firstIsGiven, place }: Workflow, state: string): void {
+    const isSure = first?.sure === true && this.graph.isAllRead(state, [place]);
+    this.add("FLOW002", isSure ? "error" : "warning", place, state, {
+      message: firstIsGiven ? `Flows start in "${state}", which has no handler`
+        : `no initialState is given, so Flows start in "${state}", with no handler`,
       why: "no worker takes a new Flow, so nothing happens",
-      fix: firstIsGiven ? this.advice(missing) : `set initialState to the first state, such as "${suggested}"`
+      fix: firstIsGiven ? this.advice(state) : `set initialState to the first state, such as "${this.graph.firstHandler()}"`
+    });
+  }
+
+  private wrongBegin({ states, isNamed, place }: Begin, state: string): void {
+    const isSure = states.sure && this.graph.isAllRead(state, [place]);
+    this.add("FLOW002", isSure ? "error" : "warning", place, state, {
+      message: `this starts a Flow of type "${this.flow.type ?? this.flow.name}" in "${state}", which has no handler`,
+      why: "no worker takes it, so nothing happens",
+      fix: isNamed ? this.advice(state)
+        : `name the state, state: "${this.graph.begin()}", or use start() of the workflow, which knows the first one`
     });
   }
 
@@ -204,12 +228,6 @@ class Rules {
       fix: `call the first state "${FIRST_STATE}", in initialState and at its handler. When Flows of this type are ` +
         "also started in another way, a function may handle both states"
     });
-  }
-
-  /** Whether no Flow uses the first state: `orders.start("order-1", { state: "charge" })`. */
-  private everyStartNamesItsState(): boolean {
-    const starts = this.graph.starts();
-    return starts.length > 0 && starts.every(({ namesAState }) => namesAState);
   }
 
   // FLOW003
@@ -274,7 +292,7 @@ class Rules {
       if (handler == null) continue;
       this.add("FLOW004", "warning", handler.place, state, {
         message: `no Flow comes to "${state}"`,
-        why: `nothing leads there from "${this.flow.first?.values[0] ?? ""}"`,
+        why: `nothing leads there from "${graph.begin()}"`,
         fix: "go to it from another state, or remove it when no Flow is in it any more"
       });
     }

@@ -1,6 +1,6 @@
 /** The workflows in the code: where each starts, its handlers, and who else moves its Flows. */
 import type { Names, Project, Table } from "./names.js";
-import { fileOf, type SourceFile } from "./source.js";
+import { fileOf, SDK, type SourceFile } from "./source.js";
 import {
   argumentOf, bare, isCall, isFunction, isMember, isName, isNothing, lastLineOf, lineOf, methodOf, ownerOf,
   returnedValues, walk, type Call, type FunctionNode, type Node
@@ -75,6 +75,16 @@ export interface Start {
   readonly namesAPartition: boolean;
 }
 
+/** A call that puts a new Flow in a state by itself, whatever the workflow says. */
+export interface Begin {
+  readonly workflow: Workflow | undefined;
+  readonly type: string | undefined;
+  readonly states: Names;
+  /** False when the state is left out, and it is `queued`. */
+  readonly isNamed: boolean;
+  readonly place: Place;
+}
+
 /** Everything the files say about workflows. */
 export interface Flows {
   readonly project: Project;
@@ -85,6 +95,9 @@ export interface Flows {
   /** States that Flows are put in by other calls than an outcome or a signal. */
   readonly entered: readonly Mention[];
   readonly starts: readonly Start[];
+  /** Workflows without handlers: a program makes one to start Flows with it. */
+  readonly starters: readonly Workflow[];
+  readonly begins: readonly Begin[];
   /** The types of children that a handler starts. */
   readonly childTypes: ReadonlySet<string>;
 }
@@ -111,6 +124,7 @@ class Finder {
   private readonly claimed: Mention[] = [];
   private readonly entered: Mention[] = [];
   private readonly starts: Start[] = [];
+  private readonly begins: Begin[] = [];
   private readonly childTypes = new Set<string>();
 
   constructor(private readonly project: Project) {}
@@ -123,11 +137,13 @@ class Finder {
     for (const file of this.project.files) {
       if (file.usesSdk) for (const object of file.objects) this.object(object);
     }
-    const workflows = [...this.byNode.values()].filter((flow) => (
+    const hasHandlers = (flow: Workflow): boolean => (
       flow.handlers.size > 0 || flow.unread.some(({ what }) => what === STATE_NAME)
-    ));
-    const { claimed, entered, project, signals, starts, childTypes } = this;
-    return { project, workflows, signals, claimed, entered, starts, childTypes };
+    );
+    const all = [...this.byNode.values()];
+    const starters = all.filter((flow) => !hasHandlers(flow) && flow.isMadeHere);
+    const { begins, claimed, entered, project, signals, starts, childTypes } = this;
+    return { project, workflows: all.filter(hasHandlers), signals, claimed, entered, starts, starters, begins, childTypes };
   }
 
   // Workflows
@@ -213,7 +229,7 @@ class Finder {
     let owner: Node | undefined = bare(node);
     while (isCall(owner) && methodOf(owner) === "state") owner = bareOwner(owner);
     if (owner == null) return [];
-    return [...new Set(this.project.given(owner).flatMap((value) => this.workflowsOf(value, steps + 1)))];
+    return [...new Set(this.project.origins(owner, (each) => this.workflowOf(each) != null).flatMap((value) => this.workflowsOf(value, steps + 1)))];
   }
 
   private onlyWorkflowOf(node: Node | undefined): Workflow | undefined {
@@ -332,6 +348,8 @@ class Finder {
       else if (type != null) this.mention(this.claimed, call, states, type);
     } else if (/^(?:create|enqueue|start)/u.test(name)) {
       this.start(call, name === "createMany" ? 2 : 1);
+    } else if (name === "scheduleCreate") {
+      this.scheduled(call);
     } else if (/^(?:advance|step|transition)/u.test(name)) {
       const target = this.project.option(call, 1, "toState");
       if (target != null) this.mention(this.entered, call, target, undefined);
@@ -341,13 +359,57 @@ class Finder {
   private start(call: Call, place: number): void {
     const states = this.project.option(call, place, "state", "initialState");
     const type = this.project.option(call, place, "type");
+    const workflow = this.onlyWorkflowOf(ownerOf(call));
     if (states != null) this.mention(this.entered, call, states, type);
+    if (BEGINS.has(methodOf(call) ?? "")) this.begin(call, workflow, this.project.text(type), states, place);
     this.starts.push({
-      workflow: this.onlyWorkflowOf(ownerOf(call)),
+      workflow,
       type: this.project.text(type),
       namesAState: states != null || !this.project.options(call, place).whole,
       namesAPartition: this.project.option(call, place, "partitionKey") != null
     });
+  }
+
+  /** Where `client.create` starts a Flow. Without a state that is `queued`. */
+  private begin(call: Call, workflow: Workflow | undefined, type: string | undefined, state: Node | undefined, place: number): void {
+    const owner = ownerOf(call);
+    let states: Names | undefined = { values: [FIRST_STATE], sure: true };
+    if (state != null) states = this.project.list(state);
+    else if (workflow != null || !this.project.options(call, place).whole) return; // It knows the first state itself.
+    if (states == null) return;
+    if (workflow == null) {
+      const isClient = owner == null ? false : this.isAClient(owner);
+      if (type == null || isClient === false || !fileOf(call).usesSdk) return;
+      states = { values: states.values, sure: states.sure && isClient === true };
+    }
+    this.begins.push({ workflow, type, states, isNamed: state != null, place: placeOfCall(call) });
+  }
+
+  /** Whether an object is a client of this SDK. `undefined` when nobody can tell. */
+  private isAClient(node: Node, steps = 0): boolean | undefined {
+    const { project } = this;
+    if (steps > MAX_STEPS) return undefined;
+    if (project.outside(node) != null) return project.sdkName(node) != null;
+    const made = project.code(node);
+    if (isCall(made)) {
+      const maker = project.function(made.callee);
+      if (maker == null) return project.outside(made.callee) == null ? undefined : project.sdkName(made.callee) != null;
+      return agreed(returnedValues(maker).map((answer) => this.isAClient(answer, steps + 1)));
+    }
+    const named = project.outsideTypeOf(node);
+    if (named != null) return named.startsWith(`${SDK}.`);
+    const origins = project.origins(node, (each) => project.outsideTypeOf(each) != null);
+    return agreed(origins.map((given) => this.isAClient(given, steps + 1)));
+  }
+
+  /** The Flow that a schedule makes each time. */
+  private scheduled(call: Call): void {
+    const table = this.project.table(this.project.option(call, 1, "target"));
+    const type = this.project.text(namedIn(table, "type"));
+    const state = namedIn(table, "state");
+    const states = state == null ? { values: [FIRST_STATE], sure: true } : this.project.names(state);
+    if (type == null || states == null || !table.whole) return;
+    this.begins.push({ workflow: undefined, type, states, isNamed: state != null, place: placeOfCall(call) });
   }
 
   /** The Flows in `[{ id, type: "encode" }]` and in `sizes.map((size) => ({ id, type: "encode" }))`. */
@@ -406,6 +468,14 @@ class Finder {
 }
 
 const MAX_STEPS = 6;
+/** The calls of a client, and of a workflow, that make Flows. */
+const BEGINS = new Set(["create", "createMany", "enqueue", "enqueueMany", "start", "startAndClaim", "startMany"]);
+
+/** What all of them say, or `undefined`. */
+function agreed(answers: readonly (boolean | undefined)[]): boolean | undefined {
+  const [first] = answers;
+  return answers.every((each) => each === first) ? first : undefined;
+}
 
 function bareOwner(call: Call): Node | undefined {
   const owner = ownerOf(call);

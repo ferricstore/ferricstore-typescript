@@ -161,7 +161,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
     this.zset = new SortedSetStore(this);
   }
   /**
-   * Checks that the server answers. Both FerricStore and ferricstore2 have it.
+   * Checks that the server answers.
    *
    * It says that the connection works, not that the server can write.
    *
@@ -863,18 +863,15 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   }
 
   /**
-   * Creates a server user or changes what an existing one may do. Both servers have it.
+   * Creates a server user or changes what an existing one may do.
    *
    * Give each service its own user with only the commands and keys it needs. The rules add to what
    * the user already has; start with `reset` to begin from nothing.
    *
-   * On FerricStore a key pattern names keys. ferricstore2 has no keys: there `~tenant-a*` names the
-   * partitions whose Flows the user may touch.
+   * A pattern such as `~tenant-a*` names the partitions whose Flows the user may touch.
    *
-   * Set a password for `default` first. As soon as a second user is switched on, FerricStore
-   * refuses new connections that bring no password, also those of programs that worked until then.
-   * Changing a user also closes the connections that user has open; clients connect again by
-   * themselves.
+   * Set a password for `default` first. As soon as one user has a password, the server refuses new
+   * connections that do not sign in, also those of programs that worked until then.
    *
    * @param username - The user to create or change.
    * @param rules - One rule per item, or a text with spaces between rules: `on`, `off`,
@@ -897,14 +894,13 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   }
 
   /**
-   * Deletes server users. Both servers have it.
+   * Deletes server users.
    *
    * The user `default` cannot be deleted; switch it off with the rule `off`.
    *
    * @param usernames - The users to delete.
    * @returns How many were deleted.
-   * @throws {@link FerricStoreError} when `default` is among them. FerricStore also refuses a user
-   *   that does not exist.
+   * @throws {@link FerricStoreError} when `default` is among them.
    *
    * @example Remove the user of a service that is gone
    * ```ts
@@ -918,11 +914,11 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   }
 
   /**
-   * Reads the rules of one server user. Both servers have it, but they answer in different shapes.
+   * Reads the rules of one server user.
    *
    * @param username - The user to read.
-   * @returns On FerricStore a flat array of name and value, empty for an unknown user. On
-   *   ferricstore2 an object, `null` for an unknown user. Passwords appear only as hashes.
+   * @returns An object with `enabled`, `passwords`, `keys` and `rules`, or `null` for an unknown
+   *   user. Passwords appear only as hashes.
    *
    * @example Check a user's rules
    * ```ts
@@ -934,7 +930,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   }
 
   /**
-   * Lists every server user with its rules as one line of text. Both servers have it.
+   * Lists every server user with its rules as one line of text.
    *
    * @returns One line per user, as `Buffer`, such as `user default on ~* &* +@all`.
    *
@@ -964,7 +960,7 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   }
 
   /**
-   * Reads which server user this client is signed in as. Both servers have it.
+   * Reads which server user this client is signed in as.
    *
    * @returns The user's name, `default` when you did not sign in.
    *
@@ -980,11 +976,9 @@ export class FerricStoreClientCore extends FerricStoreAdministrationClient {
   }
 
   /**
-   * Saves all server users to disk. On FerricStore, changes that are not saved are lost at a
-   * restart.
+   * Writes all server users to a file on the server.
    *
-   * ferricstore2 has it too, but keeps every change by itself: there you need it only for a copy of
-   * the users.
+   * The server keeps every change by itself. You need this only for a copy of the users.
    *
    * @returns `true` when the file is written.
    * @throws {@link FerricStoreError} when the server cannot write the file.
