@@ -10,6 +10,7 @@ const client = await FerricStoreClient.fromUrl("ferric://127.0.0.1:6388", { code
 
 await client.create("order-7", {
   type: "order",
+  state: "charge",
   payload: { sku: "book-7", quantity: 2 },   // the input
   values: { address: { city: "Turin" } },    // named parts, read one by one
   attributes: { region: "eu" }               // facts to filter and count by
@@ -155,7 +156,7 @@ Change this for a type, for one Flow, or at its end:
 
 ```ts
 await client.installPolicy("order", { retentionTtlMs: 30 * 86_400_000 });
-await client.create("order-9", { type: "order", retentionTtlMs: 365 * 86_400_000 });
+await client.create("order-9", { type: "order", state: "charge", retentionTtlMs: 365 * 86_400_000 });
 await client.complete(job.id, { ...job, ttlMs: 3_600_000 });
 ```
 

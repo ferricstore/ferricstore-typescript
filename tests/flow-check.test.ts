@@ -747,13 +747,16 @@ describe("functions that are not followed to an end", () => {
   });
 
   it("are read quickly when they all call each other", () => {
-    const numbers = Array.from({ length: 24 }, (_none, number) => number);
-    const helpers = numbers.map((from) => `async function step${from}(ctx) {
-      ${numbers.slice(1).map((to) => `if (ctx.payload === ${to}) return step${(from + to) % 24}(ctx);`).join("\n")}
-      return step${(from + 1) % 24}(ctx);
+    const numbers = Array.from({ length: 40 }, (_none, number) => number);
+    const helpers = numbers.map((from) => `async function step${from}(ctx, headers, client) {
+      await axios.post("https://example.com", {}, { headers });
+      await client.create({ id: ctx.id, type: "order", state: "ship" });
+      ${numbers.slice(1).map((to) => `if (ctx.payload === ${to}) return step${(from + to) % 40}(ctx, headers, client);`).join("\n")}
+      return complete();
     }`);
+    const code = `import axios from "axios";\n${helpers.join("\n")}`;
     const started = performance.now();
-    const result = checkCode(helpers.join("\n") + orders("return step0(ctx);"));
+    const result = checkCode(code + orders('return step0(ctx, { "Idempotency-Key": ctx.id }, client);'));
     expect(performance.now() - started).toBeLessThan(5_000);
     expect(result.found).toEqual([]);
     expect(result.unread).toEqual(["what this returns"]);

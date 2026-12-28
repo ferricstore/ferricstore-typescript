@@ -142,11 +142,15 @@ An `independent` batch does not throw this. It answers `["error", message]` for 
 
 ## "is not supported by this server"
 
+The message is `ERR command INCR is not supported by this server`, or `ERR FSNP opcode 0x0102 is
+not supported by this server` for a call that the client sends in a compact form.
+
 - With `client.kv`, `client.hash` and the other legacy key-value stores: `ferricstore2` is
   a workflow-only server and does not implement key-value, stream, pub/sub, or legacy admin
   commands.
-- With `client.release()`, `drain()`, or `preferPartitions`: make sure your `ferricstore2`
-  node is `v0.2.15` or newer ([Versions](production.md#versions)).
+- With `client.release()` or a worker's `drain()`: the node is older than `ferricstore2` 0.2.11.
+  `preferPartitions` needs 0.2.12 and has [a message of its own](#no-jobs-are-claimed). Take the
+  newest version: [Versions](production.md#versions) says which one this SDK is made for.
 
 ## Calls time out
 

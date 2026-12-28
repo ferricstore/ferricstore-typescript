@@ -188,10 +188,10 @@ export class Keys {
     }
     if (!isName(value) && !isMember(value)) return undefined;
     if (found?.kind === "code" && found.node !== value) return this.fullName(found.node, steps);
-    const type = this.project.typeOf(value);
-    const typeName = type == null ? undefined : this.project.outsideOfType(type);
+    const typeName = this.project.outsideTypeOf(value);
     if (typeName != null) return `${typeName}()`;
-    const given = new Set(this.project.given(value).map((each) => this.fullName(each, steps)));
+    const origins = this.project.origins(value, (each) => this.project.outsideTypeOf(each) != null);
+    const given = new Set(origins.map((each) => this.fullName(each, steps)));
     const [first] = given;
     if (given.size === 1 && first != null) return first;
     const name = isMember(value) ? propertyOf(value) : undefined;

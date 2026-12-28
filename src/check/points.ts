@@ -6,11 +6,11 @@ import { startOf, type Node } from "./syntax.js";
 export interface Outcome {
   readonly id: number;
   /**
-   * `plain` is any other value, `applied` what `ctx.step` and `ctx.advance` return, and `unread` what
-   * nobody can tell.
+   * `plain` is any other value, and `applied` what `ctx.step` and `ctx.advance` return. `unread` is
+   * what code made of an outcome, and `unknown` what code gives that is not among the files.
    */
   readonly kind:
-    "applied" | "children" | "completed" | "failed" | "plain" | "release" | "retry" | "transition" | "unread";
+    "applied" | "children" | "completed" | "failed" | "plain" | "release" | "retry" | "transition" | "unknown" | "unread";
   readonly node?: Node;
   readonly targets?: Names | undefined;
   /** Where a parent goes after its children. */
@@ -48,14 +48,24 @@ export function union(...sets: readonly Values[]): Values {
   return [...new Set(sets.flat())].sort((one, other) => one.id - other.id);
 }
 
-/** The outcomes among some values, without plain ones. */
+/** The outcomes among some values. What may be one, or not, is taken for a value. */
 export function outcomesIn(values: Values): Values {
+  return values.filter(({ kind }) => kind !== "plain" && kind !== "unknown");
+}
+
+/** All but plain values. */
+export function notPlain(values: Values): Values {
   return values.filter(({ kind }) => kind !== "plain");
+}
+
+/** What nobody can tell, if something in some values is that. */
+export function unclear(values: Values): Values {
+  return values.filter(({ kind }) => kind === "unknown" || kind === "unread");
 }
 
 /** Whether `transition`, `complete` or another one made this. */
 export function isMade(outcome: Outcome): boolean {
-  return outcome.kind !== "plain" && outcome.kind !== "unread" && outcome.kind !== "applied";
+  return !["applied", "plain", "unknown", "unread"].includes(outcome.kind);
 }
 
 export function byPlace(one: Outcome, other: Outcome): number {

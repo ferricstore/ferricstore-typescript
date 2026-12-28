@@ -8,6 +8,7 @@ import { runInThisContext } from "node:vm";
 import ts from "typescript";
 
 import * as sdk from "../../src/index.js";
+import * as langgraph from "../../src/langgraph.js";
 import type { DocumentationExample } from "./examples.js";
 
 const { EmbeddedNode, FerricStoreClient, JsonCodec, NativeAdapter } = sdk;
@@ -213,7 +214,10 @@ async function run(example: DocumentationExample, scope: Readonly<Record<string,
     `(async (exports, require, ${names.join(", ")}) => { await (async () => {\n${javascript}\n})(); })`,
     { filename: `${example.file}:${example.line}` }
   ) as (...values: unknown[]) => Promise<void>;
-  const required = (name: string): unknown => name.startsWith("@ferricstore/") ? scope : nodeRequire(name);
+  const required = (name: string): unknown => {
+    if (name === "@ferricstore/ferricstore/langgraph") return langgraph;
+    return name.startsWith("@ferricstore/") ? scope : nodeRequire(name);
+  };
   await program({}, required, ...names.map((name) => scope[name]));
 }
 

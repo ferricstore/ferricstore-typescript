@@ -133,7 +133,7 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   }
 
   /**
-   * Reads the role this node has in the cluster. Both servers have it.
+   * Reads the role this node has in its group.
    *
    * @returns A `Buffer`: `voter` for a node that takes part in decisions, `replica` for one that
    *   only follows.
@@ -256,15 +256,15 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
   /**
    * Turns a replica into a voter for all shards, so it takes part in decisions and can lead.
    *
-   * Keep an odd number of voters. Both servers have it; ferricstore2 only when the node is in a
-   * group.
+   * Keep an odd number of voters.
    *
-   * @param node - The replica, such as `ferricstore@10.0.0.4`, or `ferricstore2-3` on ferricstore2.
+   * @param node - The replica, such as `ferricstore2-3`.
    * @returns `true` when the node is a voter.
+   * @throws {@link FerricStoreError} when the node you are connected to is not in a group.
    *
    * @example Replace a lost voter
    * ```ts
-   * await client.clusterPromote("ferricstore@10.0.0.4");
+   * await client.clusterPromote("ferricstore2-3");
    * ```
    */
   async clusterPromote(node: string): Promise<boolean> {
@@ -275,15 +275,17 @@ export class FerricStoreAdministrationClient extends FerricStoreClientBase {
    * Turns a voter into a replica for all shards. It keeps a copy but no longer takes part in
    * decisions.
    *
-   * Do not go below the number of voters you need to survive a failure. Both servers have it;
-   * ferricstore2 refuses it when too few of the voters that are left could vote.
+   * Do not go below the number of voters you need to survive a failure. The server refuses it when
+   * too few of the voters that are left could vote.
    *
-   * @param node - The voter, such as `ferricstore@10.0.0.2`, or `ferricstore2-3` on ferricstore2.
+   * @param node - The voter, such as `ferricstore2-3`.
    * @returns `true` when the node is a replica.
+   * @throws {@link FerricStoreError} when the node you are connected to is not in a group, or when
+   *   too few voters would be left.
    *
    * @example Make a distant node follow only
    * ```ts
-   * await client.clusterDemote("ferricstore@10.0.0.2");
+   * await client.clusterDemote("ferricstore2-3");
    * ```
    */
   async clusterDemote(node: string): Promise<boolean> {
