@@ -213,7 +213,9 @@ await client.completeJobs(sent);
 ## Stop a worker
 
 Call `drain()` when your process is told to stop. See
-[Production](production.md#stopping-without-losing-time).
+[Production](production.md#stopping-without-losing-time). When a worker connects with a
+self-renewable [temporary login](security.md), `run()` renews it automatically and drains cleanly
+when its maximum lifetime is reached (notifying `onLoginExpiring` if set).
 
 ## Next
 

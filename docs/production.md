@@ -175,13 +175,15 @@ request size limit, the worker marks only that job or Flow as `failed` and keeps
 
 - `ferrics://` or `https://` wherever others can reach the network.
 - A user of its own for each program, with the commands and key names it needs. Keep the
-  password in a secret store, not in the URL.
+  password in a secret store, not in the URL. For ephemeral or scaled-out workers, issue short-lived
+  [temporary logins](security.md): workers automatically renew them up to their hard lifetime cap
+  and drain gracefully before expiry.
 - Error texts of your functions are stored with the Flow. Do not put secrets into them.
 - For payloads that the server must not read, write an [encrypting codec](payloads.md).
 
 ## Versions
 
-This version of the SDK, 0.25.0, targets Rust `ferricstore2` `0.2.15` (and native protocol v1).
+This version of the SDK, 0.25.0, targets Rust `ferricstore2` `0.2.17` (and native protocol v1).
 
 The SDK negotiates capabilities with the server at the start of each connection. Update the
 servers first, then the programs.

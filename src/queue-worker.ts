@@ -43,6 +43,7 @@ import {
   waitForRoom
 } from "./worker-recovery.js";
 import { runQueueWorkerInWaves } from "./queue-worker-run-loop.js";
+import { WorkerLoginKeeper } from "./worker-login-keeper.js";
 
 interface GuardedQueueJob {
   readonly held: HeldJob;
@@ -71,6 +72,7 @@ export class QueueWorker {
   /** Its settings. */
   readonly options: WorkerConfig;
   private activeBatcher?: QueueCompletionBatcher;
+  private activeLoginKeeper?: WorkerLoginKeeper;
   private readonly holding: WorkerDrain;
   private readonly pendingCompletions: QueuePendingCompletions;
 
@@ -418,10 +420,25 @@ export class QueueWorker {
    * ```
    */
   async run(handler: QueueHandler): Promise<void> {
+    const keeper = new WorkerLoginKeeper(this.queue.client, {
+      onDrain: (reason, timeoutMs) => {
+        void this.drain({
+          reason: reason === "max_lifetime_reached" ? "login_expiring" : "login_revoked",
+          ...(timeoutMs == null ? {} : { timeoutMs })
+        }).catch(() => undefined);
+      },
+      onLoginExpiring: this.options.onLoginExpiring,
+      signal: this.options.signal
+    });
+    this.activeLoginKeeper = keeper;
+    keeper.start();
     try {
       await this.holding.track(async () => await this.runUntilStopped(handler), undefined);
     } catch (error) {
       throwUnknown(error);
+    } finally {
+      if (this.activeLoginKeeper === keeper) this.activeLoginKeeper = undefined;
+      await keeper.stop();
     }
   }
 
@@ -494,11 +511,16 @@ export class QueueWorker {
       () => this.holding.draining || workerSignalAborted(this.options.signal),
       async (blockMs) => {
         const claim = queueClaimOptions(this.queue, claimConfig, { ...options, blockMs, useBlocking: blockMs != null });
-        return await claimWithinLimit(
-          claim.limit ?? 1,
-          async (limit) => await this.queue.client.claimDue(this.queue.type, { ...claim, limit }),
-          async () => await waitForRoom(blockMs, claimConfig.signal)
-        );
+        try {
+          return await claimWithinLimit(
+            claim.limit ?? 1,
+            async (limit) => await this.queue.client.claimDue(this.queue.type, { ...claim, limit }),
+            async () => await waitForRoom(blockMs, claimConfig.signal)
+          );
+        } catch (error) {
+          if (this.activeLoginKeeper?.handleAuthFailure(error) === true) return [];
+          throw error;
+        }
       }
     );
   }

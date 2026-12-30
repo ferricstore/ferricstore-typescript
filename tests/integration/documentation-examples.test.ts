@@ -11,8 +11,8 @@ const binary = process.env.FERRICSTORE_BINARY;
 // Files whose examples are about Flows, which is all that ferricstore2 has. The pages left out are
 // about the key-value stores, agent memory, and clusters and certificates.
 const flowFiles = new RegExp([
-  "src/(client|claim-preference|outcomes|types|queue|queue-worker|worker-(types|drain|lease-guard)|workflow[a-z-]*)",
-  "src/client-(claims|producer|releases|mutations|flow-support|management|schedules|flow-query|options|admin-options)",
+  "src/(client|claim-preference|outcomes|temporary-logins|types|queue|queue-worker|worker-(types|drain|lease-guard)|workflow[a-z-]*)",
+  "src/client-(claims|producer|releases|mutations|flow-support|management|schedules|flow-query|options|admin-options|temporary-logins)",
   "src/flow-(fork|policy|child-results|query-types|query-projection)",
   "README|docs/(?!key-value|agent-frameworks|connections)[a-z-]+"
 ].map((name) => `^(${name})[.](ts|md)$`).join("|"), "u");

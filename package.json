@@ -36,7 +36,7 @@
     "node": ">=22.22"
   },
   "ferricstore": {
-    "minimumServerVersion": "0.2.15",
+    "minimumServerVersion": "0.2.17",
     "nativeProtocolVersion": 1
   },
   "packageManager": "npm@11.6.2",

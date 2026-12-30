@@ -102,7 +102,7 @@ npx @ferricstore/ferricstore2 --data-dir ./flows --host 127.0.0.1 --port 6388
 Or download the `ferricstore2` release binary directly:
 
 ```bash
-VERSION=0.2.15 PLATFORM=darwin-arm64  # or darwin-x64, linux-x64, linux-arm64
+VERSION=0.2.17 PLATFORM=darwin-arm64  # or darwin-x64, linux-x64, linux-arm64
 curl -L https://github.com/ferricstore/ferricstore2/releases/download/v$VERSION/ferricstore2-v$VERSION-$PLATFORM.tar.gz | tar -xz
 ./ferricstore2-v$VERSION-$PLATFORM/ferricstore2 --data-dir ./flows --host 127.0.0.1 --port 6388
 ```

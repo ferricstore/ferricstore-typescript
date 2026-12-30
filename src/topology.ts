@@ -51,6 +51,7 @@ import { topologyRouteData } from "./topology-route-planner.js";
 import { TopologyScatterExecutor } from "./topology-scatter.js";
 import { isCasMutation } from "./command-retry-policy.js";
 import { canRetrySafeReroute } from "./topology-reroute-retry.js";
+import { linkRuntimeMeta, setConfiguredUsername } from "./client-runtime-meta.js";
 /**
  * Connections to all nodes of a cluster, with each command sent to the node that holds its key.
  *
@@ -102,6 +103,7 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
     this.warmConnections = options.warmConnections ?? false;
     this.tls = tls;
     const adapterOptions = nativeOnlyOptions(withSeedAuthDefaults(urls, options));
+    setConfiguredUsername(this, adapterOptions.username);
     const userOnEvent = adapterOptions.onEvent;
     this.adapterOptions = {
       ...adapterOptions,
@@ -513,7 +515,9 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
 
   private async adapterForSeedUrl(url: string): Promise<NativeAdapter> {
     const key = connectionKeyFromUrl(url);
-    return await this.adapterRegistry.get(key, url, this.seedAdapterOptions);
+    const adapter = await this.adapterRegistry.get(key, url, this.seedAdapterOptions);
+    linkRuntimeMeta(this, adapter);
+    return adapter;
   }
 
   private async adapterForEndpoint(endpoint: RoutingEndpoint): Promise<NativeAdapter> {
@@ -523,7 +527,9 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
     if (seedUrl != null) {
       return await this.adapterForSeedUrl(seedUrl);
     }
-    return await this.adapterRegistry.get(key, urlFromEndpoint(endpoint, this.tls), this.adapterOptions);
+    const adapter = await this.adapterRegistry.get(key, urlFromEndpoint(endpoint, this.tls), this.adapterOptions);
+    linkRuntimeMeta(this, adapter);
+    return adapter;
   }
 
   private async adapterForCurrentRoute(route: RoutingRoute): Promise<NativeAdapter | undefined> {

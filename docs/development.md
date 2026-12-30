@@ -13,7 +13,7 @@ its exports, and makes the reference. It needs no server. Use Node.js 24.
 
 ## Tests against a server
 
-All integration scripts target Rust `ferricstore2` (`v0.2.15`). If `FERRICSTORE_BINARY`
+All integration scripts target Rust `ferricstore2` (`v0.2.17`). If `FERRICSTORE_BINARY`
 is unset, `scripts/ensure-ferricstore2.sh` downloads and SHA-256-verifies the matching
 platform binary into your user cache directory automatically:
 

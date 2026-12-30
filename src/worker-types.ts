@@ -1,4 +1,5 @@
 import type { PreferredPartitions } from "./claim-preference.js";
+import type { LoginExpiringEvent } from "./temporary-logins.js";
 
 /**
  * What a worker does when a handler throws: `"retry"`, the default, tries the Flow again later;
@@ -203,6 +204,11 @@ export interface WorkerConfig {
    * longer held a Flow when it was done with it. By default Node prints it as a warning.
    */
   onWarning?: (message: string, error: unknown) => void;
+  /**
+   * Called once when a temporary login used by this worker reaches its maximum lifetime
+   * (`maxExpiresAtMs`) or is revoked/expired and the worker begins draining gracefully.
+   */
+  onLoginExpiring?: (event: LoginExpiringEvent) => void | Promise<void>;
   /** Take only Flows of this priority: 0, 1 or 2. All by default, higher ones first. */
   priority?: number;
   /**

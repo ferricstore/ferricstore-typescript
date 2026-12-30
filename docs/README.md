@@ -36,6 +36,7 @@ New here? Read [Quickstart](quickstart.md), then [Concepts](concepts.md).
 | Guide | When you need it |
 | --- | --- |
 | [Connections](connections.md) | Native and HTTP, TLS, sign-in, clusters, timeouts, batching, codecs |
+| [Security and temporary logins](security.md) | Short-lived worker logins, redaction, and automatic self-renewal |
 | [Embedded node](embedded.md) | The server as a part of your program: desktop tools, tests, one machine |
 | [Production](production.md) | Shutdown, doing things once, monitoring, sizes |
 | [Testing](testing.md) | Test queues and workflows without waiting |
@@ -61,7 +62,7 @@ Your editor shows the same text when you point at a name.
 
 ## Server
 
-This SDK targets the Rust **`ferricstore2`** server (`v0.2.15` or newer), which runs either
+This SDK targets the Rust **`ferricstore2`** server (`v0.2.17` or newer), which runs either
 [embedded inside your program](embedded.md) or [standalone / clustered](quickstart.md#use-a-server).
 It provides durable queues, workflows, children, signals, schedules, queries, history, rewind,
 forks, named values, push delivery, and governance (limits, budgets, circuits, approvals, effects).

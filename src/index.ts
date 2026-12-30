@@ -299,6 +299,16 @@ export type {
   WorkerRefillStrategy
 } from "./types.js";
 export {
+  TemporaryLogin,
+  type IssueTemporaryLoginOptions,
+  type IssuedTemporaryLogin,
+  type ListTemporaryLoginsOptions,
+  type LoginExpiringEvent,
+  type RevokeTemporaryLoginsOptions,
+  type TemporaryLoginJSON,
+  type TemporaryLoginRenewal
+} from "./temporary-logins.js";
+export {
   FERRICSTORE_MINIMUM_SERVER_VERSION,
   FERRICSTORE_NATIVE_PROTOCOL_VERSION,
   FERRICSTORE_SDK_VERSION

@@ -38,10 +38,11 @@ import {
 } from "./types.js";
 import { validateFlowBlockMs } from "./flow-block-validation.js";
 import { hydrateOmittedPayloads } from "./client-payload-hydration.js";
+import { calibrateServerClockFromClaims } from "./client-runtime-meta.js";
 
 type ClaimHydrationOptions = Pick<
   ClaimDueOptions,
-  "partitionKey" | "payload" | "payloadMaxBytes" | "valueMaxBytes" | "values"
+  "leaseMs" | "nowMs" | "partitionKey" | "payload" | "payloadMaxBytes" | "valueMaxBytes" | "values"
 >;
 
 /**
@@ -161,7 +162,9 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
   ): Promise<(FlowRecord | ClaimedItem)[]> {
     const items = requiredArrayResponse(response, command);
     if (jobOnly) {
-      return this.claimedItems(items, type, command);
+      const claimed = this.claimedItems(items, type, command);
+      calibrateServerClockFromClaims(this, claimed, options.leaseMs, options.nowMs);
+      return claimed;
     }
     if (items.length > 0 && isCompactClaimTuple(items[0])) {
       const claimed = this.claimedItems(items, type, command);
@@ -184,10 +187,12 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
         }
       );
       await hydrateOmittedPayloads(this, hydrated, options);
+      calibrateServerClockFromClaims(this, hydrated, options.leaseMs, options.nowMs);
       return hydrated;
     }
     const records = this.records(items);
     await hydrateOmittedPayloads(this, records, options);
+    calibrateServerClockFromClaims(this, records, options.leaseMs, options.nowMs);
     return records;
   }
 
@@ -404,7 +409,9 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
       await this.recordOrGet(response, id, partitionKey);
       return true;
     }
-    return await this.recordOrGet(response, id, partitionKey);
+    const record = await this.recordOrGet(response, id, partitionKey);
+    calibrateServerClockFromClaims(this, [record], options.leaseMs, options.nowMs);
+    return record;
   }
 
   /**

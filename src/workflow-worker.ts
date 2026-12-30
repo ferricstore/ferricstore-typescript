@@ -30,6 +30,7 @@ import { executeWorkflowJob } from "./workflow-job-execution.js";
 import { routeWorkflowJob, type WorkflowJobRoute } from "./workflow-job-routing.js";
 import type { WorkflowWorkerResult } from "./workflow-types.js";
 import { resolveWorkflowStates, type ResolvedWorkflowState } from "./workflow-utilities.js";
+import { WorkerLoginKeeper } from "./worker-login-keeper.js";
 
 interface HeldWorkflowJob {
   readonly held: HeldJob;
@@ -62,6 +63,7 @@ export class WorkflowWorker {
     /** The states it works on. All registered ones when not set. */
     states?: string[];
   };
+  private activeLoginKeeper?: WorkerLoginKeeper;
   private readonly holding: WorkerDrain;
 
   /**
@@ -223,10 +225,25 @@ export class WorkflowWorker {
    * ```
    */
   async run(): Promise<void> {
+    const keeper = new WorkerLoginKeeper(this.workflow.client, {
+      onDrain: (reason, timeoutMs) => {
+        void this.drain({
+          reason: reason === "max_lifetime_reached" ? "login_expiring" : "login_revoked",
+          ...(timeoutMs == null ? {} : { timeoutMs })
+        }).catch(() => undefined);
+      },
+      onLoginExpiring: this.options.onLoginExpiring,
+      signal: this.options.signal
+    });
+    this.activeLoginKeeper = keeper;
+    keeper.start();
     try {
       await this.holding.track(async () => await this.runUntilStopped(), undefined);
     } catch (error) {
       throwUnknown(error);
+    } finally {
+      if (this.activeLoginKeeper === keeper) this.activeLoginKeeper = undefined;
+      await keeper.stop();
     }
   }
 
@@ -325,14 +342,21 @@ export class WorkflowWorker {
       useBlocking,
       singleSlice,
       () => this.holding.draining || workerSignalAborted(this.options.signal),
-      async (blockMs) => await claimWithinLimit(
-        limit,
-        async (size) => await this.workflow.client.claimDue(
-          this.workflow.type,
-          workflowClaimOptions(claim, this.options, worker, size, blockMs)
-        ),
-        async () => await waitForRoom(blockMs, claimConfig.signal)
-      )
+      async (blockMs) => {
+        try {
+          return await claimWithinLimit(
+            limit,
+            async (size) => await this.workflow.client.claimDue(
+              this.workflow.type,
+              workflowClaimOptions(claim, this.options, worker, size, blockMs)
+            ),
+            async () => await waitForRoom(blockMs, claimConfig.signal)
+          );
+        } catch (error) {
+          if (this.activeLoginKeeper?.handleAuthFailure(error) === true) return [];
+          throw error;
+        }
+      }
     );
   }
 
