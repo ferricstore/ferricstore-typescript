@@ -18,6 +18,8 @@ import { assertCommandHasStableConnectionState } from "./protocol.js";
 import type { RoutingRoute, RoutingTopology } from "./topology.js";
 import { isCasMutation } from "./command-retry-policy.js";
 import { routesByKey } from "./executor-routing.js";
+import { linkRuntimeMeta } from "./client-runtime-meta.js";
+import { isPermanentAuthRejection } from "./worker-login-keeper.js";
 
 /**
  * Wraps a connection and makes a new one when it is lost.
@@ -66,7 +68,10 @@ export class ReconnectingExecutor implements CommandExecutor {
     );
     this.jitterPct = Math.min(100, normalizeNonNegativeInteger(captured.jitterPct ?? 20, 20));
     this.maxRetries = normalizeNonNegativeInteger(captured.maxRetries ?? 1, 1);
-    this.executorPromise = createExecutor(this.retryAbortController.signal);
+    this.executorPromise = createExecutor(this.retryAbortController.signal).then((executor) => {
+      linkRuntimeMeta(this, executor);
+      return executor;
+    });
     void this.executorPromise.catch(() => undefined);
   }
 
@@ -292,7 +297,9 @@ export class ReconnectingExecutor implements CommandExecutor {
             executor = await this.reconnect(executor);
             break;
           } catch (reconnectError) {
-            if (this.closed || retries >= this.maxRetries) throw reconnectError;
+            if (this.closed || retries >= this.maxRetries || isPermanentAuthRejection(reconnectError)) {
+              throw reconnectError;
+            }
             await this.waitBeforeReconnect(retries);
           }
         }
@@ -329,6 +336,7 @@ export class ReconnectingExecutor implements CommandExecutor {
         await Promise.resolve(nextExecutor.close?.()).catch(() => undefined);
         throw new RequestNotSentError("FerricStore client is closed");
       }
+      linkRuntimeMeta(this, nextExecutor);
       this.executorPromise = Promise.resolve(nextExecutor);
       return nextExecutor;
     })().finally(() => {

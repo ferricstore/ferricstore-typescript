@@ -193,6 +193,8 @@ export interface ClaimedItem<TPayload = unknown> {
   payload?: TPayload | null;
   /** Its attributes, when the claim asked for them. Text values are bytes; use `String(value)`. */
   attributes?: Record<string, unknown>;
+  /** Server Unix timestamp in milliseconds when the current lease expires, when reported. */
+  leaseExpiresAtMs?: number;
   /** @internal */
   [CLAIMED_ITEM_WIRE]?: ClaimedItemWire;
 }
@@ -459,6 +461,8 @@ export interface FlowRecord<TPayload = unknown> {
   stateMeta?: Record<string, unknown>;
   /** The state fact that the type's policy indexes, when there is one. */
   indexedStateMeta?: string;
+  /** Server Unix timestamp in milliseconds when the current lease expires, when reported. */
+  leaseExpiresAtMs?: number;
   /** The server's answer as it came, for fields the SDK does not know. */
   raw?: unknown;
 }
@@ -514,6 +518,10 @@ export function claimedItemFromResp<TPayload = unknown>(
 
   assertResponseRecord(value, "FLOW claim");
   const payload = field(value, "payload");
+  const leaseExpiresAtMs = optionalLeaseExpiresAtMs(
+    field(value, "lease_expires_at_ms") ?? field(value, "lease_deadline_ms"),
+    "FLOW claim lease_deadline_ms"
+  );
   return {
     id: requiredTextField(value, "id", "FLOW claim"),
     leaseToken: requiredBytes(field(value, "lease_token"), "FLOW claim lease_token"),
@@ -523,6 +531,7 @@ export function claimedItemFromResp<TPayload = unknown>(
     state: requiredTextField(value, "state", "FLOW claim"),
     runState: optionalResponseString(field(value, "run_state"), "FLOW claim run_state"),
     attributes: optionalMapField(value, "attributes", "FLOW claim", true),
+    ...(leaseExpiresAtMs == null ? {} : { leaseExpiresAtMs }),
     payload: payload == null ? undefined : (decodePayload(codec, payload) as TPayload | null)
   };
 }
@@ -543,6 +552,10 @@ export function flowRecordFromResp<TPayload = unknown>(
   const rawError = field(value, "error");
   const error = flowError(rawError, codec);
   const failureReason = optionalResponseString(field(rawError, "reason"), "FLOW record error reason");
+  const leaseExpiresAtMs = optionalLeaseExpiresAtMs(
+    field(value, "lease_expires_at_ms") ?? field(value, "lease_deadline_ms"),
+    "FLOW record lease_deadline_ms"
+  );
 
   return {
     id: requiredTextField(value, "id", "FLOW record"),
@@ -571,6 +584,7 @@ export function flowRecordFromResp<TPayload = unknown>(
     attributes: optionalMapField(value, "attributes", "FLOW record", true),
     stateMeta: optionalMapField(value, "state_meta", "FLOW record", true),
     indexedStateMeta: optionalResponseString(field(value, "indexed_state_meta"), "FLOW record indexed_state_meta"),
+    ...(leaseExpiresAtMs == null ? {} : { leaseExpiresAtMs }),
     raw: value
   };
 }
@@ -736,4 +750,10 @@ function optionalPositiveResponseInteger(value: unknown, context: string): numbe
     throw new TypeError(`${context} returned an unexpected response`);
   }
   return result;
+}
+
+function optionalLeaseExpiresAtMs(value: unknown, context: string): number | undefined {
+  if (value == null || value === "") return undefined;
+  const result = requiredInteger(value, context);
+  return result > 0 ? result : undefined;
 }

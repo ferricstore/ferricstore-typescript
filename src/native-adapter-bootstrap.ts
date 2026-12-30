@@ -14,6 +14,7 @@ import {
 import { connect, nativeBootstrapAbortError, parseFerricUrl } from "./native-connection.js";
 import { snapshotNativeAdapterOptions } from "./client-native-options.js";
 import { DEFAULT_MAX_FRAME_BYTES } from "./protocol.js";
+import { setConfiguredUsername } from "./client-runtime-meta.js";
 
 export type NativeAdapterConstructorArguments = [
   socket: net.Socket | tls.TLSSocket,
@@ -80,8 +81,12 @@ export async function bootstrapNativeAdapter<T>(
       );
     }
     if (signsIn) {
-      await handle.auth(nativeOptions.username ?? parsed.username ?? "default", password);
+      const resolvedUsername = nativeOptions.username ?? parsed.username ?? "default";
+      await handle.auth(resolvedUsername, password);
+      setConfiguredUsername(handle.adapter as object, resolvedUsername);
       if (events.length > 0) await handle.subscribe(events);
+    } else if ((nativeOptions.username ?? parsed.username) != null) {
+      setConfiguredUsername(handle.adapter as object, nativeOptions.username ?? parsed.username);
     }
     if (signal?.aborted) throw nativeBootstrapAbortError(signal.reason);
     handle.startHeartbeat();

@@ -14,6 +14,7 @@ import {
 import { HTTPTransport } from "./http-transport.js";
 import { combinedServerBlockMs, serverResponseTimeoutMs } from "./server-response-timeout.js";
 import { markUnstorableError } from "./unstorable-error.js";
+import { recordHttpDateHeader, resolveHttpUsername, setConfiguredUsername } from "./client-runtime-meta.js";
 
 interface HTTPResult {
   readonly error?: unknown;
@@ -58,7 +59,9 @@ export class HTTPAdapter implements CommandExecutor {
    * ```
    */
   static async fromUrl(url: string, options: HTTPAdapterOptions = {}): Promise<HTTPAdapter> {
-    return new HTTPAdapter(normalizeHTTPOptions(url, options));
+    const adapter = new HTTPAdapter(normalizeHTTPOptions(url, options));
+    setConfiguredUsername(adapter, resolveHttpUsername(options));
+    return adapter;
   }
 
   private constructor(config: HTTPAdapterConfig) {
@@ -168,6 +171,7 @@ export class HTTPAdapter implements CommandExecutor {
       body,
       serverResponseTimeoutMs(this.#config.timeoutMs, serverBlockMs)
     );
+    recordHttpDateHeader(this, response.headers.date);
     let envelope: Record<string, unknown> = {};
     try {
       if (response.body.byteLength > 0) envelope = decodeHTTPEnvelope(response.body);

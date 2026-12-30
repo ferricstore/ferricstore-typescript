@@ -21,7 +21,7 @@ npm run check
 
 ## Local ferricstore2
 
-For examples and integration testing against Rust `ferricstore2` (`v0.2.15`):
+For examples and integration testing against Rust `ferricstore2` (`v0.2.17`):
 
 ```bash
 npm run test:integration:isolated
@@ -30,7 +30,7 @@ npm run test:integration:http
 ```
 
 Each runner resolves `ferricstore2` via `$FERRICSTORE_BINARY` or downloads and
-SHA-256-verifies `ferricstore2 v0.2.15` automatically. To run against an already
+SHA-256-verifies `ferricstore2 v0.2.17` automatically. To run against an already
 running local node:
 
 ```bash

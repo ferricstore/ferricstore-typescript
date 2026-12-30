@@ -40,7 +40,7 @@ jobs:
       - run: npm run pack:dry-run
 
   integration:
-    name: integration node-${{ matrix.node-version }} ferricstore2-0.2.15
+    name: integration node-${{ matrix.node-version }} ferricstore2-0.2.17
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -59,7 +59,7 @@ jobs:
         env:
           FERRICSTORE_BINARY: node_modules/@ferricstore/ferricstore2-linux-x64/bin/ferricstore2
         run: |
-          npm install --no-save --ignore-scripts @ferricstore/ferricstore2@0.2.15
+          npm install --no-save --ignore-scripts @ferricstore/ferricstore2@0.2.17
           npx vitest run tests/integration/documentation-examples.test.ts
 
   authenticated-integration:

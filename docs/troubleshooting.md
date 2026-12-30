@@ -145,8 +145,8 @@ An `independent` batch does not throw this. It answers `["error", message]` for 
 - With `client.kv`, `client.hash` and the other legacy key-value stores: `ferricstore2` is
   a workflow-only server and does not implement key-value, stream, pub/sub, or legacy admin
   commands.
-- With `client.release()`, `drain()`, or `preferPartitions`: make sure your `ferricstore2`
-  node is `v0.2.15` or newer ([Versions](production.md#versions)).
+- With `client.release()`, `drain()`, `preferPartitions`, or temporary logins: make sure your
+  `ferricstore2` node is `v0.2.17` or newer ([Versions](production.md#versions)).
 
 ## Calls time out
 

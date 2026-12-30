@@ -22,6 +22,7 @@ import type { RoutingRoute, RoutingTopology } from "./topology.js";
 import type { BackpressurePolicy } from "./types.js";
 import { RequestNotSentError } from "./errors.js";
 import { assertAtomicKeyValueCommandSharesSlot } from "./key-slot-validation.js";
+import { linkRuntimeMeta, setClientCloseSignal } from "./client-runtime-meta.js";
 
 const DEFAULT_FLOW_MANY_BATCH_LIMIT = 1_000;
 
@@ -94,6 +95,8 @@ export class FerricStoreClientBase {
   constructor(executor: CommandExecutor, options: FerricStoreClientOptions = {}) {
     const captured = snapshotClientOptions(options);
     this.given = executor;
+    linkRuntimeMeta(this, executor);
+    setClientCloseSignal(this, this.closeAbortController.signal);
     this.executor = maybeAutoBatchExecutor(new ErrorMappingExecutor(executor), captured.autoBatch);
     this.codec = captured.codec ?? new RawCodec();
     this.flowManyBatchLimit = normalizeFlowManyBatchLimit(captured.flowManyBatchLimit);

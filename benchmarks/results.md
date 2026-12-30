@@ -1,6 +1,6 @@
 # FerricStore TypeScript SDK benchmark results
 
-CI and release validation target Rust `ferricstore2` (`v0.2.15`). The historical
+CI and release validation target Rust `ferricstore2` (`v0.2.17`). The historical
 tables below record earlier baseline runs; see the commands below for measuring
 your current `ferricstore2` deployment.
 

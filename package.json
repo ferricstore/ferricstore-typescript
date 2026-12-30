@@ -11,8 +11,9 @@
   "overrides": {
     "esbuild": "0.28.1",
     "@openai/agents-core": {
-      "tar": "8.0.2"
-    }
+      "tar": "8.2.3"
+    },
+    "ws": "8.23.4"
   },
   "author": "FerricStore",
   "homepage": "https://github.com/ferricstore/ferricstore-typescript#readme",
@@ -36,7 +37,7 @@
     "node": ">=22.22"
   },
   "ferricstore": {
-    "minimumServerVersion": "0.2.15",
+    "minimumServerVersion": "0.2.17",
     "nativeProtocolVersion": 1
   },
   "packageManager": "npm@11.6.2",

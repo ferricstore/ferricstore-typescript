@@ -61,7 +61,9 @@ const client = await FerricStoreClient.fromUrl("ferrics://db.example.com:6389", 
 });
 ```
 
-Give each service its own user with only the rights it needs: see `client.aclSetUser()`.
+Give each service its own user with only the rights it needs: see `client.aclSetUser()`, or issue
+short-lived worker credentials with `client.issueTemporaryLogin()` ([Security and temporary
+logins](security.md)).
 
 ## HTTP
 

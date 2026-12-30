@@ -92,4 +92,5 @@ It needs a native connection; HTTP has no push. One connection can hold up to 64
 ## Next
 
 - [Connections](connections.md)
+- [Security and temporary logins](security.md)
 - [Queues](queues.md)

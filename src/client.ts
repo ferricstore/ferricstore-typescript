@@ -127,6 +127,7 @@ import { snapshotClientOptions } from "./client-config.js";
 import { snapshotFencedItem, snapshotFlowManyOptions } from "./flow-many-snapshot.js";
 import { advanceClaim, runDurableStep } from "./client-durable-step.js";
 import { stepContinueArguments } from "./client-step-continue.js";
+import { recordClientFromUrlMeta, recordClientFromUrlsMeta } from "./client-runtime-meta.js";
 
 /**
  * Your connection to a `ferricstore2` server, and the start of everything in this SDK.
@@ -205,7 +206,9 @@ export class FerricStoreClient extends FerricStoreProducerClient {
         throw new TypeError("nativeOptions are not valid for an HTTP FerricStore URL");
       }
       const executor = await HTTPAdapter.fromUrl(url, clientOptions.httpOptions);
-      return new FerricStoreClient(executor, clientOptions);
+      const client = new FerricStoreClient(executor, clientOptions);
+      recordClientFromUrlMeta(client, executor, url, clientOptions);
+      return client;
     }
     const nativeOptions = snapshotNativeClientOptions(clientOptions.nativeOptions ?? {});
     const reconnectOptions = clientOptions.reconnect ?? nativeOptions.autoReconnect ?? true;
@@ -228,7 +231,9 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     if (executor instanceof ReconnectingExecutor) {
       await executor.ready();
     }
-    return new FerricStoreClient(executor, clientOptions);
+    const client = new FerricStoreClient(executor, clientOptions);
+    recordClientFromUrlMeta(client, executor, url, clientOptions);
+    return client;
   }
 
   /**
@@ -269,7 +274,9 @@ export class FerricStoreClient extends FerricStoreProducerClient {
     if (executor instanceof ReconnectingExecutor) {
       await executor.ready();
     }
-    return new FerricStoreClient(executor, clientOptions);
+    const client = new FerricStoreClient(executor, clientOptions);
+    recordClientFromUrlsMeta(client, executor, seedUrls, nativeOptions);
+    return client;
   }
 
   /**

@@ -11,6 +11,8 @@ import {
   type FlowPushBatchMessage,
   type ProtocolCommand
 } from "./protocol.js";
+import type { LoginExpiringEvent } from "./temporary-logins.js";
+import { WorkerLoginKeeper, type LoginKeeperTarget } from "./worker-login-keeper.js";
 
 /**
  * What a {@link FlowPushSubscription} needs from its connection. {@link NativeAdapter} provides it.
@@ -101,6 +103,7 @@ export class FlowPushSubscription {
   private readonly waiters: PushWaiter[] = [];
   private closedState = false;
   private closedByCaller = false;
+  private loginKeeper?: WorkerLoginKeeper;
 
   /**
    * Made by {@link NativeAdapter.openFlowPushSubscription}; call it yourself only in a test.
@@ -134,9 +137,17 @@ export class FlowPushSubscription {
     }
   }
 
+  /** @internal Attach an automatic login self-renewal keeper to this push subscription. */
+  attachLoginKeeper(keeper: WorkerLoginKeeper): void {
+    this.loginKeeper = keeper;
+  }
+
   /** @internal Called by `NativeAdapter` when the connection closes. */
   fail(error: Error): void {
     this.closedState = true;
+    const keeper = this.loginKeeper;
+    this.loginKeeper = undefined;
+    if (keeper != null) void keeper.stop();
     this.pushItem({ kind: "error", error });
   }
 
@@ -232,6 +243,9 @@ export class FlowPushSubscription {
     if (this.closedState) return;
     this.closedState = true;
     this.closedByCaller = true;
+    const keeper = this.loginKeeper;
+    this.loginKeeper = undefined;
+    if (keeper != null) void keeper.stop();
     this.transport.unregisterFlowPushSubscription(this.subscriptionId);
     const error = new FerricStoreError("flow push subscription is closed");
     for (const waiter of this.waiters.splice(0)) {
@@ -314,6 +328,11 @@ export interface OpenFlowPushOptions {
   readonly maxBatch: number;
   /** The lane of the connection to use, 1 when left out. */
   readonly laneId?: number;
+  /**
+   * Called once when a temporary login on this connection reaches its maximum lifetime or is
+   * revoked/expired and the subscription closes gracefully.
+   */
+  readonly onLoginExpiring?: (event: LoginExpiringEvent) => void | Promise<void>;
 }
 
 /** @internal Per-connection registry for active push subscriptions and no-reply writes. */
@@ -357,7 +376,8 @@ export class FlowPushRegistry {
     timeoutMs: number,
     maxFrameBytes: number,
     claimPreference: boolean,
-    isUnavailable: () => boolean
+    isUnavailable: () => boolean,
+    keeperTarget?: LoginKeeperTarget & object
   ): Promise<FlowPushSubscription> {
     const transport: FlowPushTransport = {
       executeProtocolCommand: execute,
@@ -383,6 +403,14 @@ export class FlowPushRegistry {
     } catch (error) {
       this.subscriptions.delete(subscriptionId);
       throw error;
+    }
+    if (keeperTarget != null) {
+      const keeper = new WorkerLoginKeeper(keeperTarget, {
+        onDrain: () => { void subscription.close(); },
+        onLoginExpiring: options.onLoginExpiring
+      });
+      subscription.attachLoginKeeper(keeper);
+      keeper.start();
     }
     return subscription;
   }

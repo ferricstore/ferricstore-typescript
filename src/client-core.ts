@@ -20,7 +20,7 @@ import {
   type CommandArgument
 } from "./internal.js";
 import type { CommandExecutor } from "./adapters.js";
-import { FerricStoreAdministrationClient } from "./client-administration.js";
+import { FerricStoreTemporaryLoginClient } from "./client-temporary-logins.js";
 import {
   BloomFilterStore,
   CountMinSketchStore,
@@ -57,7 +57,7 @@ import { fetchOrComputeResultFromResp, keyInfoFromResp, rateLimitResultFromResp,
  * }
  * ```
  */
-export class FerricStoreClientCore extends FerricStoreAdministrationClient {
+export class FerricStoreClientCore extends FerricStoreTemporaryLoginClient {
   /**
    * Whether the server knows the short answer to {@link FerricStoreClient.extendLease}: found out
    * at the first call. For the SDK's own use.

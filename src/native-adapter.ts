@@ -25,6 +25,7 @@ import { compactResponseOpcodeSupports } from "./native-negotiation.js";
 import { nativeStartupPayload } from "./native-startup-payload.js";
 import { withFlowQueryDeadline } from "./flow-query-deadline.js";
 import { encodeNativeRequest, prepareNativeCommand } from "./native-command-preparation.js";
+import { recordStartupServerClock } from "./client-runtime-meta.js";
 /**
  * One native connection to one server, without reconnecting.
  *
@@ -277,7 +278,7 @@ export class NativeAdapter implements CommandExecutor {
     return await this.pushRegistry.open(
       (cmd, lane) => this.executeProtocolCommand(cmd, lane), options, this.writeQueue,
       this.requestScheduler, this.timeoutMs, this.capabilities.requestFrameBytes,
-      this.capabilities.claimPreference, () => this.isUnavailable
+      this.capabilities.claimPreference, () => this.isUnavailable, this
     );
   }
 
@@ -600,6 +601,7 @@ export class NativeAdapter implements CommandExecutor {
   }
 
   private applyStartupLimits(value: unknown): void {
+    recordStartupServerClock(this, value);
     this.applyFlowControlLimits(value);
     const capabilities = this.capabilities.apply(value);
     if (capabilities.maxResponseBytes != null) {
