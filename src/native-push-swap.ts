@@ -1,8 +1,8 @@
+import { FerricStoreError } from "./errors.js";
 import type { Command, CommandArgument } from "./internal.js";
 import type { NativeFeatureCapabilities } from "./native-feature-gates.js";
 import { asText, isBoolToken } from "./protocol-core.js";
 import {
-  buildFlowPushCreditCommand,
   buildFlowPushSubscribeCommand,
   buildFlowPushUnsubscribeCommand,
   type ProtocolCommand
@@ -17,14 +17,16 @@ import {
   type PreferredStates
 } from "./claim-preference.js";
 import { snapshotWorkerPoolOptions, type WorkerPoolOptions } from "./worker-heartbeat.js";
-import { uniqueWorkerInstanceName, type WorkerPoolCoordinator } from "./worker-pool-coordinator.js";
+import type { WorkerPoolCoordinator } from "./worker-pool-coordinator.js";
 
 /**
  * New preference settings for an open {@link FlowPushSubscription}.
  *
  * Calling {@link FlowPushSubscription.updatePreferences} opens a replacement push subscription
- * with the updated preferences first and then unsubscribes the previous one, so any Flows already
- * delivered on the old subscription stay leased and continue to be yielded without loss.
+ * with `0` initial credits and routes subsequent credit grants to it while keeping the previous
+ * subscription open until its remaining credits finish draining. Until those credits are consumed,
+ * up to that many Flows may still arrive under the previous preference (preferences are advisory,
+ * and draining prevents leaking leased Flows).
  *
  * @example Switch a push subscription to a newly warmed state
  * ```ts
@@ -72,6 +74,19 @@ export interface PushPreferenceState {
   preferWindowMs?: number;
 }
 
+/** @internal Per-subscription-ID credit and draining lifecycle state. */
+export interface PushSubscriptionState {
+  readonly id: bigint;
+  active: boolean;
+  credits: number;
+  inFlightGrants: number;
+  closedByServer: boolean;
+  unsubscribing: boolean;
+}
+
+/** @internal Swap trigger mode: explicit caller update vs coalesced background pool rebalance. */
+export type PushSwapMode = "background" | "explicit";
+
 /** @internal Context passed from `FlowPushSubscription` when swapping subscriptions. */
 export interface PushSwapContext {
   readonly laneId: number;
@@ -80,16 +95,17 @@ export interface PushSwapContext {
   readonly capabilities: NativeFeatureCapabilities;
   readonly preferenceState: PushPreferenceState;
   readonly workerPool?: WorkerPoolCoordinator;
-  readonly knownIds: Set<bigint>;
-  readonly creditsById: Map<bigint, number>;
   readonly isClosed: () => boolean;
-  readonly getActiveId: () => bigint;
   readonly getPreferenceKey: () => string;
-  readonly setActive: (id: bigint, key: string) => void;
-  readonly allocateAndRegister: () => bigint;
-  readonly unregister: (id: bigint) => void;
+  readonly needsDrainingSlot: () => boolean;
+  readonly waitForDrainingSlot: () => Promise<boolean>;
+  readonly markBackgroundSwapDeferred: () => void;
+  readonly allocateAndRegister: () => PushSubscriptionState;
+  readonly forgetSub: (id: bigint) => void;
+  readonly swapActive: (newSub: PushSubscriptionState, key: string) => PushSubscriptionState;
+  readonly keepDraining: (oldSub: PushSubscriptionState) => void;
+  readonly unsubscribeImmediately: (oldSub: PushSubscriptionState) => Promise<void>;
   readonly executeProtocolCommand: (command: ProtocolCommand, laneId?: number) => Promise<unknown>;
-  readonly sendNoReplyProtocolCommand: (command: ProtocolCommand, laneId?: number) => Promise<void>;
   readonly emitWarning: (message: string, error: unknown) => void;
 }
 
@@ -261,7 +277,7 @@ export function createPushPreferenceState(options: {
     ...(preferStates == null ? {} : { preferStates }),
     ...(options.preferWindowMs == null ? {} : { preferWindowMs: options.preferWindowMs })
   };
-  const defaultWorkerName = uniqueWorkerInstanceName(base.workerPrefix ?? "push");
+  const defaultWorkerName = base.workerPrefix ?? "push";
   return { state, ...(validatedPool == null ? {} : { validatedPool }), defaultWorkerName };
 }
 
@@ -359,33 +375,49 @@ export function hasDynamicPushPreferences(state: PushPreferenceState): boolean {
 }
 
 /**
- * Subscribe replacement push subscription FIRST, then unsubscribe the old subscription SECOND,
- * keeping already-delivered Flows on the old subscription queued and transferring unconsumed
- * credits to the new subscription.
+ * Open a replacement push subscription with `0` initial credits and install it as `active` so all
+ * subsequent `grantCredits` go to it. Keep the old subscription open in `draining` while it still
+ * has `credits > 0` or `inFlightGrants > 0`; unsubscribe it immediately only when both are `0`.
  */
 export async function executePushPreferenceSwap(
   ctx: PushSwapContext,
-  rethrow: boolean
+  mode: PushSwapMode
 ): Promise<void> {
-  if (ctx.isClosed()) return;
-  let next: { readonly command: Command; readonly key: string };
-  try {
-    next = buildEffectivePushClaimCommand(ctx.preferenceState, ctx.workerPool?.assignedPartitions);
-  } catch (error) {
-    if (rethrow) throw error;
-    ctx.emitWarning("push subscription preference evaluation failed; keeping current subscription", error);
+  const rethrow = mode === "explicit";
+  if (ctx.isClosed()) {
+    if (rethrow) throw new FerricStoreError("flow push subscription is closed");
     return;
   }
-  if (next.key === ctx.getPreferenceKey()) return;
 
-  const oldId = ctx.getActiveId();
-  const newId = ctx.allocateAndRegister();
-  ctx.knownIds.add(newId);
-  ctx.creditsById.set(newId, 0);
+  let next = evaluateNextPreference(ctx, rethrow);
+  if (next == null || next.key === ctx.getPreferenceKey()) return;
 
+  while (!ctx.isClosed() && ctx.needsDrainingSlot()) {
+    if (mode === "background") {
+      // Never block background pool heartbeats or the swap queue when draining slots are full.
+      ctx.markBackgroundSwapDeferred();
+      return;
+    }
+    const ready = await ctx.waitForDrainingSlot();
+    if (ctx.isClosed()) {
+      throw new FerricStoreError("flow push subscription is closed");
+    }
+    next = evaluateNextPreference(ctx, rethrow);
+    if (next == null || next.key === ctx.getPreferenceKey()) return;
+    if (!ready && ctx.needsDrainingSlot()) {
+      throw new FerricStoreError("timed out waiting for a draining push subscription slot to free");
+    }
+  }
+
+  if (ctx.isClosed()) {
+    if (rethrow) throw new FerricStoreError("flow push subscription is closed");
+    return;
+  }
+
+  const newSub = ctx.allocateAndRegister();
   try {
     const subscribeCmd = buildFlowPushSubscribeCommand(
-      newId,
+      newSub.id,
       0,
       ctx.maxBatch,
       next.command,
@@ -394,47 +426,44 @@ export async function executePushPreferenceSwap(
     );
     await ctx.executeProtocolCommand(subscribeCmd, ctx.laneId);
   } catch (error) {
-    ctx.knownIds.delete(newId);
-    ctx.creditsById.delete(newId);
-    ctx.unregister(newId);
+    ctx.forgetSub(newSub.id);
     if (rethrow) throw error;
     ctx.emitWarning("push subscription preference swap failed; keeping current subscription", error);
     return;
   }
 
   if (ctx.isClosed()) {
-    ctx.knownIds.delete(newId);
-    ctx.creditsById.delete(newId);
-    ctx.unregister(newId);
+    ctx.forgetSub(newSub.id);
     try {
-      await ctx.executeProtocolCommand(buildFlowPushUnsubscribeCommand(newId), ctx.laneId);
+      await ctx.executeProtocolCommand(buildFlowPushUnsubscribeCommand(newSub.id), ctx.laneId);
     } catch {
       // Best-effort cleanup after concurrent close.
     }
     return;
   }
 
-  ctx.setActive(newId, next.key);
+  const oldSub = ctx.swapActive(newSub, next.key);
+  if (oldSub.closedByServer || oldSub.unsubscribing) return;
 
-  try {
-    await ctx.executeProtocolCommand(buildFlowPushUnsubscribeCommand(oldId), ctx.laneId);
-  } catch {
-    // Old subscription may already have closed; still clean up and transfer credits.
+  if (oldSub.inFlightGrants === 0 && oldSub.credits <= 0) {
+    // Old subscription already has zero credits and no in-flight grants; unsubscribe immediately.
+    await ctx.unsubscribeImmediately(oldSub);
+    return;
   }
-  ctx.knownIds.delete(oldId);
-  ctx.unregister(oldId);
-  const remaining = ctx.creditsById.get(oldId) ?? 0;
-  ctx.creditsById.delete(oldId);
-  if (remaining > 0 && !ctx.isClosed() && ctx.getActiveId() === newId) {
-    ctx.creditsById.set(newId, (ctx.creditsById.get(newId) ?? 0) + remaining);
-    try {
-      await ctx.sendNoReplyProtocolCommand(
-        buildFlowPushCreditCommand(newId, remaining, true),
-        ctx.laneId
-      );
-    } catch {
-      // Connection closed while transferring credits.
-    }
+
+  ctx.keepDraining(oldSub);
+}
+
+function evaluateNextPreference(
+  ctx: PushSwapContext,
+  rethrow: boolean
+): { readonly command: Command; readonly key: string } | undefined {
+  try {
+    return buildEffectivePushClaimCommand(ctx.preferenceState, ctx.workerPool?.assignedPartitions);
+  } catch (error) {
+    if (rethrow) throw error;
+    ctx.emitWarning("push subscription preference evaluation failed; keeping current subscription", error);
+    return undefined;
   }
 }
 

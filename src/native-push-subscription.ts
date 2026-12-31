@@ -1,31 +1,22 @@
-import { unsentConnectionClosedError } from "./adapter-connection-errors.js";
 import type { PreferredPartitions, PreferredStates } from "./claim-preference.js";
 import { FerricStoreError } from "./errors.js";
 import type { Command } from "./internal.js";
-import { encodeNativeRequest } from "./native-command-preparation.js";
-import { resolveNativeCapabilities, type NativeFeatureCapabilities } from "./native-feature-gates.js";
+import type { NativeFeatureCapabilities } from "./native-feature-gates.js";
+import { PushSubCreditTracker } from "./native-push-draining.js";
 import {
   applyPushPreferenceUpdate,
   buildEffectivePushClaimCommand,
-  createPushPreferenceState,
   executePushPreferenceSwap,
   hasDynamicPushPreferences,
   type FlowPushPreferenceUpdate,
-  type PushPreferenceState
+  type PushPreferenceState,
+  type PushSwapMode
 } from "./native-push-swap.js";
-import type { NativeRequestScheduler } from "./native-request-scheduler.js";
-import type { NativeWriteQueue } from "./native-write-queue.js";
-import {
-  buildFlowPushCreditCommand,
-  buildFlowPushSubscribeCommand,
-  buildFlowPushUnsubscribeCommand,
-  type FlowPushBatchMessage,
-  type ProtocolCommand
-} from "./protocol.js";
+import type { FlowPushBatchMessage, ProtocolCommand } from "./protocol.js";
 import type { LoginExpiringEvent } from "./temporary-logins.js";
 import type { WorkerPoolOptions } from "./worker-heartbeat.js";
-import { WorkerLoginKeeper, type LoginKeeperTarget } from "./worker-login-keeper.js";
-import { WorkerPoolCoordinator } from "./worker-pool-coordinator.js";
+import type { WorkerLoginKeeper } from "./worker-login-keeper.js";
+import type { WorkerPoolCoordinator } from "./worker-pool-coordinator.js";
 
 export type { FlowPushPreferenceUpdate } from "./native-push-swap.js";
 
@@ -94,7 +85,8 @@ interface PushWaiter {
   timer?: NodeJS.Timeout;
 }
 
-interface PushLifecycleConfig {
+/** @internal Lifecycle hooks attached by `FlowPushRegistry.open()`. */
+export interface PushLifecycleConfig {
   readonly maxBatch: number;
   readonly maxFrameBytes: number;
   readonly capabilities: NativeFeatureCapabilities;
@@ -104,6 +96,8 @@ interface PushLifecycleConfig {
   readonly allocateAndRegister: (subscription: FlowPushSubscription) => bigint;
   readonly workerPool?: WorkerPoolCoordinator;
   readonly onWarning?: (message: string, error: unknown) => void;
+  readonly maxDrainingSubscriptions?: number;
+  readonly drainingSlotTimeoutMs?: number;
 }
 
 /**
@@ -128,15 +122,15 @@ interface PushLifecycleConfig {
 export class FlowPushSubscription {
   private readonly queue: PushQueueItem[] = [];
   private readonly waiters: PushWaiter[] = [];
-  private readonly creditsById = new Map<bigint, number>();
-  private readonly knownIds = new Set<bigint>();
-  private activeSubscriptionId: bigint;
+  private readonly tracker: PushSubCreditTracker;
   private closedState = false;
   private closedByCaller = false;
   private loginKeeper?: WorkerLoginKeeper;
   private lifecycle?: PushLifecycleConfig;
   private currentPreferenceKey = "";
   private swapChain: Promise<void> = Promise.resolve();
+  private backgroundSwapQueued = false;
+  private deferredBackgroundSwap = false;
 
   /**
    * Made by {@link NativeAdapter.openFlowPushSubscription}; call it yourself only in a test.
@@ -150,13 +144,19 @@ export class FlowPushSubscription {
     subscriptionId: bigint,
     private readonly laneId: number
   ) {
-    this.activeSubscriptionId = subscriptionId;
-    this.knownIds.add(subscriptionId);
+    this.tracker = new PushSubCreditTracker(
+      transport,
+      laneId,
+      subscriptionId,
+      () => this.closedState,
+      (message, error) => this.emitWarning(message, error),
+      () => this.onDrainingSlotReady()
+    );
   }
 
   /** The number of the currently active subscription on its connection. */
   get subscriptionId(): bigint {
-    return this.activeSubscriptionId;
+    return this.tracker.activeId;
   }
 
   /**
@@ -171,23 +171,35 @@ export class FlowPushSubscription {
   configureLifecycle(config: PushLifecycleConfig): void {
     this.lifecycle = config;
     this.currentPreferenceKey = config.initialPreferenceKey;
-    this.creditsById.set(this.activeSubscriptionId, config.initialCredits);
+    this.tracker.addInitialCredits(config.initialCredits);
+    this.tracker.configureLimits({
+      ...(config.maxDrainingSubscriptions == null ? {} : { maxDrainingSubscriptions: config.maxDrainingSubscriptions }),
+      ...(config.drainingSlotTimeoutMs == null ? {} : { drainingSlotTimeoutMs: config.drainingSlotTimeoutMs })
+    });
+  }
+
+  /** @internal Override draining cap and wait timeout in unit tests. */
+  configureDrainingLimits(options: {
+    readonly maxDrainingSubscriptions?: number;
+    readonly drainingSlotTimeoutMs?: number;
+  }): void {
+    this.tracker.configureLimits(options);
   }
 
   /** @internal Called by `NativeAdapter` when an unsolicited `0x0260` frame arrives. */
   enqueue(message: FlowPushBatchMessage): void {
     if (message.kind === "jobs") {
-      const remaining = this.creditsById.get(message.subscriptionId);
-      if (remaining != null) {
-        this.creditsById.set(message.subscriptionId, Math.max(0, remaining - message.jobs.length));
-      }
+      this.tracker.recordDelivery(message.subscriptionId, message.jobs.length);
       this.pushItem({ kind: "jobs", jobs: message.jobs });
       return;
     }
-    this.knownIds.delete(message.subscriptionId);
-    this.creditsById.delete(message.subscriptionId);
-    if (message.subscriptionId !== this.activeSubscriptionId) return;
-    this.closedState = true;
+    const closingActive = message.subscriptionId === this.tracker.activeId;
+    if (closingActive) {
+      this.closedState = true;
+      this.deferredBackgroundSwap = false;
+    }
+    const activeClosed = this.tracker.handleTerminated(message.subscriptionId);
+    if (!activeClosed) return;
     const keeper = this.loginKeeper;
     this.loginKeeper = undefined;
     if (keeper != null) void keeper.stop();
@@ -204,8 +216,8 @@ export class FlowPushSubscription {
   /** @internal Called by `NativeAdapter` when the connection closes. */
   fail(error: Error): void {
     this.closedState = true;
-    this.knownIds.clear();
-    this.creditsById.clear();
+    this.deferredBackgroundSwap = false;
+    this.tracker.failAll();
     const keeper = this.loginKeeper;
     this.loginKeeper = undefined;
     if (keeper != null) void keeper.stop();
@@ -216,8 +228,10 @@ export class FlowPushSubscription {
   /**
    * Updates preferred partitions, preferred states, or preference window on a live subscription.
    *
-   * Opens the replacement subscription first and unsubscribes the old one second, keeping any
-   * already-delivered Flows leased and queued for processing.
+   * Opens a replacement subscription with `0` initial credits and directs subsequent credit grants
+   * to it while keeping the previous subscription open until its remaining credits drain. Until
+   * those credits are consumed, up to that many Flows may still arrive under the old preference
+   * (preferences are advisory, and draining prevents leaking leased Flows).
    *
    * @param preferences - The new preference settings.
    * @returns A promise that resolves once the replacement subscription is active.
@@ -237,13 +251,22 @@ export class FlowPushSubscription {
       throw new FerricStoreError("flow push subscription does not support live preference updates");
     }
     applyPushPreferenceUpdate(lifecycle.preferenceState, preferences);
-    await this.requestPreferenceSwap(true);
+    await this.requestPreferenceSwap("explicit");
   }
 
-  /** @internal Trigger a background preference swap when worker-pool assignments change. */
+  /** @internal Trigger a coalesced background preference swap when worker-pool assignments change. */
   notifyWorkerPoolAssignmentChanged(): void {
     if (this.closedState || this.lifecycle == null) return;
-    void this.requestPreferenceSwap(false);
+    if (this.backgroundSwapQueued) return;
+    this.backgroundSwapQueued = true;
+    void this.requestPreferenceSwap("background").finally(() => {
+      this.backgroundSwapQueued = false;
+      if (!this.closedState && !this.deferredBackgroundSwap && this.hasPendingPreferenceChangeSafe()) {
+        queueMicrotask(() => {
+          if (!this.closedState) this.notifyWorkerPoolAssignmentChanged();
+        });
+      }
+    });
   }
 
   /**
@@ -310,15 +333,20 @@ export class FlowPushSubscription {
     if (this.closedState) throw new FerricStoreError("flow push subscription is closed");
     if (credits <= 0) return;
     if (this.lifecycle != null && hasDynamicPushPreferences(this.lifecycle.preferenceState)) {
-      await this.requestPreferenceSwap(true);
-      if (this.closedState) throw new FerricStoreError("flow push subscription is closed");
+      const next = buildEffectivePushClaimCommand(
+        this.lifecycle.preferenceState,
+        this.lifecycle.workerPool?.assignedPartitions
+      );
+      if (next.key !== this.currentPreferenceKey) {
+        if (this.tracker.needsDrainingSlot()) {
+          this.deferredBackgroundSwap = true;
+        } else {
+          await this.requestPreferenceSwap("explicit");
+          if (this.closedState) throw new FerricStoreError("flow push subscription is closed");
+        }
+      }
     }
-    const targetId = this.activeSubscriptionId;
-    const prev = this.creditsById.get(targetId);
-    if (prev != null) this.creditsById.set(targetId, prev + credits);
-    const command = buildFlowPushCreditCommand(targetId, credits, noReply);
-    if (noReply) await this.transport.sendNoReplyProtocolCommand(command, this.laneId);
-    else await this.transport.executeProtocolCommand(command, this.laneId);
+    await this.tracker.grantCreditsOnActive(credits, noReply, true);
   }
 
   /**
@@ -340,25 +368,17 @@ export class FlowPushSubscription {
     if (this.closedState) return;
     this.closedState = true;
     this.closedByCaller = true;
+    this.deferredBackgroundSwap = false;
     const keeper = this.loginKeeper;
     this.loginKeeper = undefined;
     if (keeper != null) void keeper.stop();
-    const ids = [...this.knownIds];
-    this.knownIds.clear();
-    this.creditsById.clear();
-    for (const id of ids) this.transport.unregisterFlowPushSubscription(id);
+
     const error = new FerricStoreError("flow push subscription is closed");
     for (const waiter of this.waiters.splice(0)) {
       clearTimeout(waiter.timer);
       waiter.reject(error);
     }
-    for (const id of ids) {
-      try {
-        await this.transport.executeProtocolCommand(buildFlowPushUnsubscribeCommand(id), this.laneId);
-      } catch {
-        // Best-effort unsubscribe if connection already closed.
-      }
-    }
+    await this.tracker.closeAll();
     const pool = this.lifecycle?.workerPool;
     if (pool != null) await pool.stopAndLeave();
   }
@@ -393,7 +413,29 @@ export class FlowPushSubscription {
     }
   }
 
-  private requestPreferenceSwap(rethrow: boolean): Promise<void> {
+  private onDrainingSlotReady(): void {
+    if (!this.deferredBackgroundSwap || this.closedState) return;
+    this.deferredBackgroundSwap = false;
+    queueMicrotask(() => {
+      if (!this.closedState) this.notifyWorkerPoolAssignmentChanged();
+    });
+  }
+
+  private hasPendingPreferenceChangeSafe(): boolean {
+    const lifecycle = this.lifecycle;
+    if (lifecycle == null) return false;
+    try {
+      const next = buildEffectivePushClaimCommand(
+        lifecycle.preferenceState,
+        lifecycle.workerPool?.assignedPartitions
+      );
+      return next.key !== this.currentPreferenceKey;
+    } catch {
+      return false;
+    }
+  }
+
+  private requestPreferenceSwap(mode: PushSwapMode): Promise<void> {
     const lifecycle = this.lifecycle;
     if (lifecycle == null) return Promise.resolve();
     const run = (): Promise<void> => executePushPreferenceSwap({
@@ -403,21 +445,22 @@ export class FlowPushSubscription {
       capabilities: lifecycle.capabilities,
       preferenceState: lifecycle.preferenceState,
       workerPool: lifecycle.workerPool,
-      knownIds: this.knownIds,
-      creditsById: this.creditsById,
       isClosed: () => this.closedState,
-      getActiveId: () => this.activeSubscriptionId,
       getPreferenceKey: () => this.currentPreferenceKey,
-      setActive: (id, key) => {
-        this.activeSubscriptionId = id;
+      needsDrainingSlot: () => this.tracker.needsDrainingSlot(),
+      waitForDrainingSlot: () => this.tracker.waitForDrainingSlot(),
+      markBackgroundSwapDeferred: () => { this.deferredBackgroundSwap = true; },
+      allocateAndRegister: () => this.tracker.registerCandidate(lifecycle.allocateAndRegister(this)),
+      forgetSub: (id) => this.tracker.forgetSub(id),
+      swapActive: (newSub, key) => {
         this.currentPreferenceKey = key;
+        return this.tracker.swapActive(newSub);
       },
-      allocateAndRegister: () => lifecycle.allocateAndRegister(this),
-      unregister: (id) => this.transport.unregisterFlowPushSubscription(id),
+      keepDraining: (oldSub) => this.tracker.keepDraining(oldSub),
+      unsubscribeImmediately: (oldSub) => this.tracker.unsubscribeImmediately(oldSub),
       executeProtocolCommand: (cmd, lane) => this.transport.executeProtocolCommand(cmd, lane),
-      sendNoReplyProtocolCommand: (cmd, lane) => this.transport.sendNoReplyProtocolCommand(cmd, lane),
       emitWarning: (message, error) => this.emitWarning(message, error)
-    }, rethrow);
+    }, mode);
     const task = this.swapChain.then(run, run);
     this.swapChain = task.catch(() => undefined);
     return task;
@@ -429,8 +472,12 @@ export class FlowPushSubscription {
       try { onWarning(message, error); } catch { /* isolate callback errors */ }
       return;
     }
-    const detail = error instanceof Error ? error.message : String(error);
-    process.emitWarning(`${message}: ${detail}`, "FerricStoreWorkerWarning");
+    try {
+      const detail = error instanceof Error ? error.message : String(error);
+      process.emitWarning(`${message}: ${detail}`, "FerricStoreWorkerWarning");
+    } catch {
+      // Never allow warning formatting to escape background handlers.
+    }
   }
 
   private pushItem(item: PushQueueItem): void {
@@ -493,161 +540,4 @@ export interface OpenFlowPushOptions {
    * revoked/expired and the subscription closes gracefully.
    */
   readonly onLoginExpiring?: (event: LoginExpiringEvent) => void | Promise<void>;
-}
-
-/** @internal Per-connection registry for active push subscriptions and no-reply writes. */
-export class FlowPushRegistry {
-  private readonly subscriptions = new Map<bigint, FlowPushSubscription>();
-  private readonly noReplyWrites = new Set<bigint>();
-  private nextId = 1n;
-
-  consumeNoReplyWrite(requestId: bigint): boolean {
-    return this.noReplyWrites.delete(requestId);
-  }
-
-  unregister(subscriptionId: bigint): void {
-    this.subscriptions.delete(subscriptionId);
-  }
-
-  handleBatch(batch: unknown): void {
-    if (batch == null || typeof batch !== "object") return;
-    const msg = batch as FlowPushBatchMessage;
-    const subscription = this.subscriptions.get(msg.subscriptionId);
-    if (subscription == null) return;
-    if (msg.kind === "terminated") this.subscriptions.delete(msg.subscriptionId);
-    subscription.enqueue(msg);
-  }
-
-  failAll(error: Error): void {
-    this.noReplyWrites.clear();
-    const seen = new Set<FlowPushSubscription>();
-    for (const subscription of this.subscriptions.values()) {
-      if (seen.has(subscription)) continue;
-      seen.add(subscription);
-      subscription.fail(error);
-    }
-    this.subscriptions.clear();
-  }
-
-  async open(
-    execute: (command: ProtocolCommand, laneId?: number) => Promise<unknown>,
-    options: OpenFlowPushOptions,
-    writeQueue: NativeWriteQueue,
-    scheduler: NativeRequestScheduler,
-    timeoutMs: number,
-    maxFrameBytes: number,
-    capabilities: boolean | NativeFeatureCapabilities,
-    isUnavailable: () => boolean,
-    keeperTarget?: LoginKeeperTarget & object
-  ): Promise<FlowPushSubscription> {
-    const resolvedCapabilities = resolveNativeCapabilities(capabilities);
-    const { state: preferenceState, validatedPool, defaultWorkerName } = createPushPreferenceState(options);
-    const transport: FlowPushTransport = {
-      executeProtocolCommand: execute,
-      sendNoReplyProtocolCommand: (cmd, lane = 1) =>
-        this.sendNoReply(cmd, lane, writeQueue, scheduler, timeoutMs, maxFrameBytes, isUnavailable),
-      unregisterFlowPushSubscription: (id) => this.unregister(id)
-    };
-    const laneId = options.laneId ?? 1;
-    const holder: { subscription?: FlowPushSubscription } = {};
-    let workerPool: WorkerPoolCoordinator | undefined;
-    if (validatedPool != null) {
-      if (keeperTarget == null) {
-        throw new FerricStoreError("workerPool requires a connection that can execute commands");
-      }
-      workerPool = new WorkerPoolCoordinator(keeperTarget, {
-        poolOptions: validatedPool,
-        workerName: defaultWorkerName,
-        onWarning: options.onWarning,
-        onAssignedChanged: () => { holder.subscription?.notifyWorkerPoolAssignmentChanged(); }
-      });
-      await workerPool.start();
-    }
-
-    const initial = buildEffectivePushClaimCommand(preferenceState, workerPool?.assignedPartitions);
-    const subscriptionId = this.allocateId();
-    let command: ProtocolCommand;
-    try {
-      command = buildFlowPushSubscribeCommand(
-        subscriptionId,
-        options.initialCredits,
-        options.maxBatch,
-        initial.command,
-        maxFrameBytes,
-        resolvedCapabilities
-      );
-    } catch (error) {
-      if (workerPool != null) await workerPool.stopAndLeave();
-      throw error;
-    }
-
-    const subscription = new FlowPushSubscription(transport, subscriptionId, laneId);
-    holder.subscription = subscription;
-    subscription.configureLifecycle({
-      maxBatch: options.maxBatch,
-      maxFrameBytes,
-      capabilities: resolvedCapabilities,
-      preferenceState,
-      initialPreferenceKey: initial.key,
-      initialCredits: options.initialCredits,
-      allocateAndRegister: (sub) => {
-        const id = this.allocateId();
-        this.subscriptions.set(id, sub);
-        return id;
-      },
-      ...(workerPool == null ? {} : { workerPool }),
-      ...(options.onWarning == null ? {} : { onWarning: options.onWarning })
-    });
-    this.subscriptions.set(subscriptionId, subscription);
-    try {
-      await execute(command, laneId);
-    } catch (error) {
-      this.subscriptions.delete(subscriptionId);
-      if (workerPool != null) await workerPool.stopAndLeave();
-      throw error;
-    }
-    if (keeperTarget != null) {
-      const keeper = new WorkerLoginKeeper(keeperTarget, {
-        onDrain: () => { void subscription.close(); },
-        onLoginExpiring: options.onLoginExpiring
-      });
-      subscription.attachLoginKeeper(keeper);
-      keeper.start();
-    }
-    return subscription;
-  }
-
-  async sendNoReply(
-    command: ProtocolCommand,
-    laneId: number,
-    writeQueue: NativeWriteQueue,
-    scheduler: NativeRequestScheduler,
-    timeoutMs: number,
-    maxFrameBytes: number,
-    isUnavailable: () => boolean
-  ): Promise<void> {
-    if (isUnavailable()) throw unsentConnectionClosedError();
-    const room = writeQueue.room(timeoutMs);
-    const admitted = room != null;
-    if (room != null) await room;
-    if (admitted && isUnavailable()) {
-      writeQueue.admitted();
-      throw unsentConnectionClosedError();
-    }
-    try {
-      const requestId = scheduler.nextRequestId();
-      const frame = encodeNativeRequest({ ...command, laneId }, requestId, maxFrameBytes);
-      this.noReplyWrites.add(requestId);
-      writeQueue.write(requestId, frame);
-      if (!writeQueue.has(requestId)) this.noReplyWrites.delete(requestId);
-    } finally {
-      if (admitted) writeQueue.admitted();
-    }
-  }
-
-  private allocateId(): bigint {
-    const id = this.nextId;
-    this.nextId += 1n;
-    return id;
-  }
 }

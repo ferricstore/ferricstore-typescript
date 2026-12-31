@@ -45,7 +45,7 @@ import {
 } from "./worker-recovery.js";
 import { runQueueWorkerInWaves } from "./queue-worker-run-loop.js";
 import { WorkerLoginKeeper } from "./worker-login-keeper.js";
-import { WorkerPoolCoordinator, uniqueWorkerInstanceName } from "./worker-pool-coordinator.js";
+import { WorkerPoolCoordinator } from "./worker-pool-coordinator.js";
 
 interface GuardedQueueJob {
   readonly held: HeldJob;
@@ -103,7 +103,7 @@ export class QueueWorker {
     if (this.options.workerPool != null) {
       this.poolCoordinator = new WorkerPoolCoordinator(queue.client, {
         onWarning: this.options.onWarning, poolOptions: this.options.workerPool,
-        workerName: this.options.worker ?? uniqueWorkerInstanceName(queue.type)
+        workerName: this.options.worker ?? queue.type
       });
     }
   }

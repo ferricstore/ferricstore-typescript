@@ -296,6 +296,341 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         await adapter.close();
       }
     });
+
+    it.skipIf(httpIntegration())("conserves credits and leaks zero leased Flows during rapid push updatePreferences switches", async () => {
+      const type = `ts-sdk-push-switch-${suffix()}`;
+      const partitions = ["p-0", "p-1", "p-2", "p-3"];
+      const totalFlows = 1_500;
+      const initialCredits = 1;
+
+      for (let start = 0; start < totalFlows; start += 500) {
+        const batchSize = Math.min(500, totalFlows - start);
+        const args: (string | number)[] = ["FLOW.CREATE_MANY", "MIXED", "TYPE", type, "STATE", "queued", "ITEMS"];
+        for (let k = start; k < start + batchSize; k += 1) {
+          const partition = partitions[k % partitions.length] ?? "p-0";
+          args.push(`${type}-${k}`, partition, "");
+        }
+        await client.commandArgs(args);
+      }
+
+      const infoRunning = async (): Promise<number> => {
+        let sum = 0;
+        for (const p of partitions) {
+          const info = await client.command("FLOW.INFO", type, "PARTITION", p);
+          const running = info instanceof Map
+            ? Number(info.get("running") ?? info.get(Buffer.from("running")) ?? 0)
+            : Number((info as Record<string, unknown>)?.running ?? 0);
+          sum += running;
+        }
+        return sum;
+      };
+
+      const adapter = await NativeAdapter.fromUrl(url());
+      const switchControl = new AbortController();
+      const watchControl = new AbortController();
+      let switches = 0;
+      let switchErrors = 0;
+      let maxRunning = 0;
+      let completed = 0;
+      let stalled = false;
+      try {
+        const sub = await adapter.openFlowPushSubscription({
+          claimCommand: [
+            "FLOW.CLAIM_DUE", type, "STATE", "queued", "WORKER", "w-push-switch",
+            "LEASE_MS", 60_000, "LIMIT", 1, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"
+          ],
+          initialCredits,
+          maxBatch: 1
+        });
+
+        const switcher = (async () => {
+          for (let i = 0; !switchControl.signal.aborted; i += 1) {
+            const partition = partitions[i % partitions.length] ?? "p-0";
+            try {
+              await sub.updatePreferences({ preferPartitions: [partition] });
+              switches += 1;
+            } catch {
+              if (!switchControl.signal.aborted) switchErrors += 1;
+            }
+            await new Promise((r) => setTimeout(r, 5));
+          }
+        })();
+
+        const watcher = (async () => {
+          while (!watchControl.signal.aborted) {
+            const running = await infoRunning();
+            if (running > maxRunning) maxRunning = running;
+            await new Promise((r) => setTimeout(r, 20));
+          }
+        })();
+
+        const deadline = Date.now() + 3_000;
+        while (Date.now() < deadline && completed < totalFlows) {
+          const batch = await sub.next(2_000);
+          if (batch == null) {
+            stalled = true;
+            break;
+          }
+          for (const raw of batch) {
+            const [id, partitionKey, leaseToken, fencingToken] = raw as [Buffer, Buffer, Buffer, number | bigint];
+            await client.complete(String(id), {
+              fencingToken: Number(fencingToken),
+              leaseToken,
+              partitionKey: String(partitionKey)
+            });
+            completed += 1;
+          }
+          await sub.grantCredits(batch.length);
+        }
+
+        switchControl.abort();
+        await switcher;
+        // Drain any remaining delivered batches (at most initialCredits) and complete them.
+        for (;;) {
+          const batch = await sub.next(300);
+          if (batch == null) break;
+          for (const raw of batch) {
+            const [id, partitionKey, leaseToken, fencingToken] = raw as [Buffer, Buffer, Buffer, number | bigint];
+            await client.complete(String(id), {
+              fencingToken: Number(fencingToken),
+              leaseToken,
+              partitionKey: String(partitionKey)
+            });
+            completed += 1;
+          }
+        }
+        await sub.close();
+        watchControl.abort();
+        await watcher;
+
+        const endRunning = await infoRunning();
+        expect({ completed, endRunning, maxRunning, stalled, switchErrors, switches }).toMatchObject({
+          endRunning: 0,
+          stalled: false,
+          switchErrors: 0
+        });
+        expect(completed).toBeGreaterThan(10);
+        expect(switches).toBeGreaterThan(10);
+        expect(maxRunning).toBeLessThanOrEqual(initialCredits + 2);
+      } finally {
+        switchControl.abort();
+        watchControl.abort();
+        await adapter.close();
+      }
+    }, 30_000);
+
+    it.skipIf(httpIntegration())("conserves credits and leaks zero leased Flows on a pool push worker during rebalances", async () => {
+      const pool = `ts-sdk-pool-push-${suffix()}`;
+      const type = `ts-sdk-pool-push-type-${suffix()}`;
+      const partitions = ["p-0", "p-1", "p-2", "p-3"];
+      const totalFlows = 1_500;
+      const initialCredits = 2;
+
+      for (let start = 0; start < totalFlows; start += 500) {
+        const batchSize = Math.min(500, totalFlows - start);
+        const args: (string | number)[] = ["FLOW.CREATE_MANY", "MIXED", "TYPE", type, "STATE", "queued", "ITEMS"];
+        for (let k = start; k < start + batchSize; k += 1) {
+          const partition = partitions[k % partitions.length] ?? "p-0";
+          args.push(`${type}-${k}`, partition, "");
+        }
+        await client.commandArgs(args);
+      }
+
+      const infoRunning = async (): Promise<number> => {
+        let sum = 0;
+        for (const p of partitions) {
+          const info = await client.command("FLOW.INFO", type, "PARTITION", p);
+          const running = info instanceof Map
+            ? Number(info.get("running") ?? info.get(Buffer.from("running")) ?? 0)
+            : Number((info as Record<string, unknown>)?.running ?? 0);
+          sum += running;
+        }
+        return sum;
+      };
+
+      const adapter = await NativeAdapter.fromUrl(url());
+      const churnControl = new AbortController();
+      const watchControl = new AbortController();
+      let maxRunning = 0;
+      let completed = 0;
+      let stalled = false;
+      try {
+        const sub = await adapter.openFlowPushSubscription({
+          claimCommand: [
+            "FLOW.CLAIM_DUE", type, "STATE", "queued", "WORKER", "pool-push-w",
+            "LEASE_MS", 60_000, "LIMIT", 2, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"
+          ],
+          initialCredits,
+          maxBatch: 2,
+          workerPool: { partitionKeys: partitions, pool, ttlMs: 1_000 }
+        });
+
+        const firstSubId = sub.subscriptionId;
+        const churner = (async () => {
+          const activePeers: string[] = [];
+          try {
+            for (let round = 0; !churnControl.signal.aborted; round += 1) {
+              if (round % 2 === 0) {
+                for (let p = 0; p < 4 && !churnControl.signal.aborted; p += 1) {
+                  const peer = `churn-peer-${round}-${p}`;
+                  activePeers.push(peer);
+                  await client.workerHeartbeat({ partitionKeys: partitions, pool, ttlMs: 2_000, worker: peer });
+                }
+              } else {
+                while (activePeers.length > 0) {
+                  const leaving = activePeers.shift();
+                  if (leaving != null) await client.workerLeave({ pool, worker: leaving });
+                }
+              }
+              await new Promise((r) => setTimeout(r, 400));
+            }
+          } finally {
+            for (const peer of activePeers) {
+              await client.workerLeave({ pool, worker: peer }).catch(() => undefined);
+            }
+          }
+        })();
+
+        const watcher = (async () => {
+          while (!watchControl.signal.aborted) {
+            const running = await infoRunning();
+            if (running > maxRunning) maxRunning = running;
+            await new Promise((r) => setTimeout(r, 20));
+          }
+        })();
+
+        const deadline = Date.now() + 3_000;
+        while (Date.now() < deadline && completed < totalFlows) {
+          const batch = await sub.next(2_000);
+          if (batch == null) {
+            stalled = true;
+            break;
+          }
+          for (const raw of batch) {
+            const [id, partitionKey, leaseToken, fencingToken] = raw as [Buffer, Buffer, Buffer, number | bigint];
+            await client.complete(String(id), {
+              fencingToken: Number(fencingToken),
+              leaseToken,
+              partitionKey: String(partitionKey)
+            });
+            completed += 1;
+          }
+          await sub.grantCredits(batch.length);
+        }
+
+        churnControl.abort();
+        await churner;
+        for (;;) {
+          const batch = await sub.next(300);
+          if (batch == null) break;
+          for (const raw of batch) {
+            const [id, partitionKey, leaseToken, fencingToken] = raw as [Buffer, Buffer, Buffer, number | bigint];
+            await client.complete(String(id), {
+              fencingToken: Number(fencingToken),
+              leaseToken,
+              partitionKey: String(partitionKey)
+            });
+            completed += 1;
+          }
+        }
+        const finalSubId = sub.subscriptionId;
+        await sub.close();
+        watchControl.abort();
+        await watcher;
+
+        const endRunning = await infoRunning();
+        expect({ completed, endRunning, finalSubId, firstSubId, maxRunning, stalled }).toMatchObject({
+          endRunning: 0,
+          stalled: false
+        });
+        expect(completed).toBeGreaterThan(10);
+        expect(finalSubId).toBeGreaterThan(firstSubId);
+        expect(maxRunning).toBeLessThanOrEqual(initialCredits + 2);
+      } finally {
+        churnControl.abort();
+        watchControl.abort();
+        await adapter.close();
+      }
+    }, 30_000);
+
+    it("registers 3 workers sharing worker: 'render' as 3 distinct pool members sharing partitions", async () => {
+      const pool = `ts-sdk-names-${suffix()}`;
+      const partitions = Array.from({ length: 48 }, (_, i) => `p-${i}`);
+      const clients: FerricStoreClient[] = [];
+      const workers: ReturnType<ReturnType<QueueClient["queue"]>["worker"]>[] = [];
+      const runs: Promise<void>[] = [];
+
+      try {
+        for (let i = 0; i < 3; i += 1) {
+          const workerClient = await integrationClient({ codec: new JsonCodec() });
+          clients.push(workerClient);
+          const w = new QueueClient(workerClient).queue(pool).worker({
+            maxIdleSleepMs: 50,
+            partitionKey: "ANY",
+            worker: "render",
+            workerPool: { partitionKeys: partitions, pool, ttlMs: 3_000 }
+          });
+          workers.push(w);
+          runs.push(w.run(async () => undefined));
+        }
+
+        const listed = await eventually(
+          async () => await client.listWorkers({ pool }),
+          (res) => res.count === 3 && res.workers.reduce((sum, item) => sum + item.assigned, 0) === 48
+            && res.workers.every((item) => item.assigned >= 1),
+          "expected 3 distinct workers sharing all 48 partitions in the pool",
+          { intervalMs: 100, timeoutMs: 5_000 }
+        );
+
+        expect(listed.count).toBe(3);
+        expect(new Set(listed.workers.map((w) => w.worker)).size).toBe(3);
+        expect(listed.workers.every((w) => w.worker.startsWith("render-"))).toBe(true);
+        expect(listed.workers.reduce((sum, w) => sum + w.assigned, 0)).toBe(48);
+      } finally {
+        await Promise.allSettled(workers.map((w) => w.drain({ timeoutMs: 2_000 })));
+        await Promise.allSettled(runs);
+        await Promise.allSettled(clients.map((c) => c.close()));
+      }
+
+      // Verify the same distinct pool membership for 3 WorkflowWorkers sharing worker: "render".
+      const wfPool = `ts-sdk-wf-names-${suffix()}`;
+      const wfClients: FerricStoreClient[] = [];
+      const wfWorkers: ReturnType<ReturnType<WorkflowClient["workflow"]>["worker"]>[] = [];
+      const wfRuns: Promise<void>[] = [];
+      try {
+        for (let i = 0; i < 3; i += 1) {
+          const workerClient = await integrationClient({ codec: new JsonCodec() });
+          wfClients.push(workerClient);
+          const wf = new WorkflowClient(workerClient)
+            .workflow({ initialState: "queued", type: wfPool })
+            .state("queued", () => complete());
+          const w = wf.worker({
+            maxIdleSleepMs: 50,
+            partitionKey: "ANY",
+            worker: "render",
+            workerPool: { partitionKeys: partitions, pool: wfPool, ttlMs: 3_000 }
+          });
+          wfWorkers.push(w);
+          wfRuns.push(w.run());
+        }
+
+        const listedWf = await eventually(
+          async () => await client.listWorkers({ pool: wfPool }),
+          (res) => res.count === 3 && res.workers.reduce((sum, item) => sum + item.assigned, 0) === 48
+            && res.workers.every((item) => item.assigned >= 1),
+          "expected 3 distinct workflow workers sharing all 48 partitions in the pool",
+          { intervalMs: 100, timeoutMs: 5_000 }
+        );
+
+        expect(listedWf.count).toBe(3);
+        expect(new Set(listedWf.workers.map((w) => w.worker)).size).toBe(3);
+        expect(listedWf.workers.every((w) => w.worker.startsWith("render-"))).toBe(true);
+      } finally {
+        await Promise.allSettled(wfWorkers.map((w) => w.drain({ timeoutMs: 2_000 })));
+        await Promise.allSettled(wfRuns);
+        await Promise.allSettled(wfClients.map((c) => c.close()));
+      }
+    }, 20_000);
   });
 
   describe("ADR-068 archive status on unconfigured node", () => {
