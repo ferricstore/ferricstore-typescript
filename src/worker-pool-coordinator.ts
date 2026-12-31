@@ -32,6 +32,7 @@ export interface WorkerPoolCoordinatorOptions {
   readonly workerName: string;
   readonly onWarning?: (message: string, error: unknown) => void;
   readonly onAssignedChanged?: (assignedPartitions: readonly string[]) => void;
+  readonly onHeartbeatAdopted?: (assignedPartitions: readonly string[]) => void;
   readonly leaveTimeoutMs?: number;
 }
 
@@ -75,6 +76,7 @@ export class WorkerPoolCoordinator {
   private readonly target: WorkerPoolCommandTarget;
   private readonly onWarning?: (message: string, error: unknown) => void;
   private readonly onAssignedChanged?: (assignedPartitions: readonly string[]) => void;
+  private readonly onHeartbeatAdopted?: (assignedPartitions: readonly string[]) => void;
   private readonly leaveTimeoutMs: number;
   private assigned: readonly string[] | undefined;
   private timer?: LongTimer;
@@ -92,6 +94,7 @@ export class WorkerPoolCoordinator {
     this.ttlMs = validated.ttlMs ?? DEFAULT_WORKER_HEARTBEAT_TTL_MS;
     this.onWarning = options.onWarning;
     this.onAssignedChanged = options.onAssignedChanged;
+    this.onHeartbeatAdopted = options.onHeartbeatAdopted;
     this.leaveTimeoutMs = options.leaveTimeoutMs ?? LEAVE_TIMEOUT_MS;
   }
 
@@ -190,6 +193,11 @@ export class WorkerPoolCoordinator {
       } catch (error) {
         this.emitWarning("worker pool assignment listener failed", error);
       }
+    }
+    try {
+      this.onHeartbeatAdopted?.(next);
+    } catch (error) {
+      this.emitWarning("worker pool assignment listener failed", error);
     }
   }
 
