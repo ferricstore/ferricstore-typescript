@@ -4,9 +4,17 @@ import type { Command, CommandArgument } from "./internal.js";
 import { flowQueryPayload } from "./flow-query-request.js";
 
 import * as flow from "./protocol-flow.js";
+import { flowArchiveCommandPayload } from "./protocol-flow-archive.js";
 import { flowReleaseManyPayload, flowReleasePayload } from "./protocol-flow-release.js";
 import { flowSignalPayload } from "./protocol-flow-signal.js";
 import { flowPolicyGetPayload, flowPolicySetPayload } from "./protocol-flow-policy.js";
+import { flowWorkerCommandPayload } from "./protocol-flow-workers.js";
+import {
+  assertCommandCapabilities,
+  resolveNativeCapabilities,
+  type NativeFeatureCapabilities
+} from "./native-feature-gates.js";
+import { getCommandTimeoutOverride } from "./server-response-timeout.js";
 import {
   assertNormalizedCommandDoesNotRequirePinnedConnection,
   commandMutatesConnectionState
@@ -114,13 +122,25 @@ export function buildProtocolCommand(
   args: readonly CommandArgument[],
   maxBodyBytes = Number.MAX_SAFE_INTEGER,
   allowCustomPayload = true,
-  claimPreference = false
+  capabilities: boolean | NativeFeatureCapabilities = false
+): wire.ProtocolCommand {
+  const timeoutOverrideMs = getCommandTimeoutOverride(args);
+  const built = buildProtocolCommandCore(args, maxBodyBytes, allowCustomPayload, capabilities);
+  return timeoutOverrideMs == null ? built : { ...built, timeoutOverrideMs };
+}
+
+function buildProtocolCommandCore(
+  args: readonly CommandArgument[],
+  maxBodyBytes: number,
+  allowCustomPayload: boolean,
+  capabilities: boolean | NativeFeatureCapabilities
 ): wire.ProtocolCommand {
   if (args.length === 0) {
     throw new FerricStoreError("command requires at least one argument");
   }
   const command = asText(args[0]).toUpperCase();
   assertNormalizedCommandDoesNotRequirePinnedConnection(args, command);
+  assertCommandCapabilities(args, resolveNativeCapabilities(capabilities));
   if (command === "MSET" || command === "MSETNX") {
     assertKeyValueCommandSharesSlot(args, command);
   }
@@ -210,31 +230,17 @@ export function buildProtocolCommand(
   }
   const collectionCommand = collectionProtocolCommand(command, commandArgs);
   if (collectionCommand != null) return collectionCommand;
-  if (command === "FLOW.HISTORY") {
-    return flow.flowHistoryPayload(commandArgs) ?? commandExec(args);
-  }
-  if (command === "FLOW.QUERY") {
-    return { opcode: wire.OPCODES.flowQuery, payload: flowQueryPayload(commandArgs) };
-  }
-  if (command === "FLOW.POLICY.SET") {
-    return flowPolicySetPayload(commandArgs) ?? commandExec(args);
-  }
-  if (command === "FLOW.POLICY.GET") {
-    return flowPolicyGetPayload(commandArgs) ?? commandExec(args);
-  }
+  if (command === "FLOW.HISTORY") return flow.flowHistoryPayload(commandArgs) ?? commandExec(args);
+  if (command === "FLOW.QUERY") return { opcode: wire.OPCODES.flowQuery, payload: flowQueryPayload(commandArgs) };
+  if (command === "FLOW.POLICY.SET") return flowPolicySetPayload(commandArgs) ?? commandExec(args);
+  if (command === "FLOW.POLICY.GET") return flowPolicyGetPayload(commandArgs) ?? commandExec(args);
   const flowAdmin = flow.FLOW_ADMIN_COMMANDS[command];
   if (flowAdmin != null) {
     return flow.flowAdminPayload(flowAdmin.opcode, commandArgs, flowAdmin.leadingFields) ?? commandExec(args);
   }
-  if (command === "FLOW.CREATE") {
-    return flow.flowCreatePayload(commandArgs) ?? commandExec(args);
-  }
-  if (command === "FLOW.GET") {
-    return flow.flowGetPayload(commandArgs) ?? commandExec(args);
-  }
-  if (command === "FLOW.VALUE.PUT") {
-    return flow.flowValuePutPayload(commandArgs) ?? commandExec(args);
-  }
+  if (command === "FLOW.CREATE") return flow.flowCreatePayload(commandArgs) ?? commandExec(args);
+  if (command === "FLOW.GET") return flow.flowGetPayload(commandArgs) ?? commandExec(args);
+  if (command === "FLOW.VALUE.PUT") return flow.flowValuePutPayload(commandArgs) ?? commandExec(args);
   if (command === "FLOW.VALUE.MGET") {
     return flow.flowValueMGetPayload(commandArgs, maxBodyBytes, allowCustomPayload) ?? commandExec(args);
   }
@@ -242,17 +248,13 @@ export function buildProtocolCommand(
     return flow.flowCreateManyPayload(commandArgs, maxBodyBytes, allowCustomPayload) ?? commandExec(args);
   }
   if (command === "FLOW.CLAIM_DUE") {
-    return flow.flowClaimDuePayload(commandArgs, maxBodyBytes, allowCustomPayload, claimPreference) ?? commandExec(args);
+    return flow.flowClaimDuePayload(commandArgs, maxBodyBytes, allowCustomPayload, capabilities) ?? commandExec(args);
   }
-  if (command === "FLOW.RECLAIM") {
-    return flow.flowReclaimPayload(commandArgs) ?? commandExec(args);
-  }
-  if (command === "FLOW.COMPLETE") {
-    return flow.flowCompletePayload(commandArgs) ?? commandExec(args);
-  }
-  if (command === "FLOW.TRANSITION") {
-    return flow.flowTransitionPayload(commandArgs) ?? commandExec(args);
-  }
+  const v0218Flow = flowWorkerCommandPayload(command, commandArgs) ?? flowArchiveCommandPayload(command, commandArgs);
+  if (v0218Flow != null) return v0218Flow;
+  if (command === "FLOW.RECLAIM") return flow.flowReclaimPayload(commandArgs) ?? commandExec(args);
+  if (command === "FLOW.COMPLETE") return flow.flowCompletePayload(commandArgs) ?? commandExec(args);
+  if (command === "FLOW.TRANSITION") return flow.flowTransitionPayload(commandArgs) ?? commandExec(args);
   if (command === "FLOW.RETRY") {
     return flow.flowLeaseMutationPayload(wire.OPCODES.flowRetry, commandArgs, new Set([
       "FENCING", "NOW", "PARTITION", "ERROR", "PAYLOAD", "RUN_AT", "STATE_META",
@@ -339,20 +341,28 @@ export function buildProtocolCommand(
   return command;
 }
 
-export function tryCompleteAndClaimCommand(commands: readonly Command[], maxBodyBytes = wire.DEFAULT_MAX_FRAME_BYTES, claimPreference = false): wire.ProtocolCommand | undefined {
-  return buildCompleteAndClaimCommand(commands, buildProtocolCommand, maxBodyBytes, claimPreference);
+export function tryCompleteAndClaimCommand(commands: readonly Command[], maxBodyBytes = wire.DEFAULT_MAX_FRAME_BYTES, capabilities: boolean | NativeFeatureCapabilities = false): wire.ProtocolCommand | undefined {
+  return buildCompleteAndClaimCommand(commands, buildProtocolCommand, maxBodyBytes, capabilities);
 }
 
-export function buildFlowPushSubscribeCommand(subscriptionId: bigint, initialCredits: number, maxBatch: number, claimCommand: Command, maxBodyBytes = Number.MAX_SAFE_INTEGER, claimPreference = false): wire.ProtocolCommand {
-  return buildPushSubscribeProtocolCommand(subscriptionId, initialCredits, maxBatch, claimCommand, buildProtocolCommand, maxBodyBytes, claimPreference);
+export function buildFlowPushSubscribeCommand(subscriptionId: bigint, initialCredits: number, maxBatch: number, claimCommand: Command, maxBodyBytes = Number.MAX_SAFE_INTEGER, capabilities: boolean | NativeFeatureCapabilities = false): wire.ProtocolCommand {
+  return buildPushSubscribeProtocolCommand(subscriptionId, initialCredits, maxBatch, claimCommand, buildProtocolCommand, maxBodyBytes, capabilities);
 }
 
 export function tryPipelineCommand(
   commands: readonly Command[],
   maxBodyBytes = Number.MAX_SAFE_INTEGER,
   allowStreamXAdd = true,
-  allowPubSubPublish = true
+  allowPubSubPublish = true,
+  capabilities: boolean | NativeFeatureCapabilities = false
 ): wire.ProtocolCommand | undefined {
+  const resolvedCaps = resolveNativeCapabilities(capabilities);
+  for (let index = 0; index < commands.length; index += 1) {
+    const command = commands[index];
+    if (Object.hasOwn(commands, index) && Array.isArray(command)) {
+      assertCommandCapabilities(command, resolvedCaps);
+    }
+  }
   const compact = compactPipelinePayload(
     commands,
     maxBodyBytes,
@@ -374,7 +384,7 @@ export function tryPipelineCommand(
     if (!Object.hasOwn(commands, index) || !Array.isArray(command)) {
       throw new TypeError("pipeline commands must be a dense array of command arrays");
     }
-    protocols[index] = buildProtocolCommand(command, maxBodyBytes, false);
+    protocols[index] = buildProtocolCommand(command, maxBodyBytes, false, capabilities);
   }
   let hasControlCommand = false;
   let hasConnectionSensitiveCommand = false;

@@ -1,5 +1,10 @@
 /** Central command classifications shared by routing, batching, and connection policy. */
-export { flowScheduleCommands, flowStateIdCommands } from "./command-metadata-flow.js";
+export {
+  anyMemberFlowCommands,
+  flowScheduleCommands,
+  flowStateIdCommands,
+  leaderRoutedFlowCommands
+} from "./command-metadata-flow.js";
 
 export const safeAutoBatchCommands = new Set([
   "DEL",
@@ -99,9 +104,17 @@ export const neverAutoBatchCommandPrefixes = new Set([
 ]);
 
 export const neverAutoBatchCommands = new Set([
+  "FLOW.ARCHIVE.ERASE",
+  "FLOW.ARCHIVE.GET",
+  "FLOW.ARCHIVE.LIST",
+  "FLOW.ARCHIVE.RESTORE",
+  "FLOW.ARCHIVE.STATUS",
   "FLOW.CLAIM_DUE",
   "FLOW.RECLAIM",
-  "FLOW.SCHEDULE.FIRE_DUE"
+  "FLOW.SCHEDULE.FIRE_DUE",
+  "FLOW.WORKER_HEARTBEAT",
+  "FLOW.WORKER_LEAVE",
+  "FLOW.WORKERS"
 ]);
 
 export const flowIdReadAutoBatchCommands = new Set([

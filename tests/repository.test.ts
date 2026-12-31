@@ -4,12 +4,14 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
-const testedServerVersion = "0.2.17";
+const minimumServerVersion = "0.2.17";
+const embeddedPackageVersion = "0.2.17";
+const testedServerVersion = "0.2.18";
 const pinnedChecksums = [
-  "44d339b9c078e80094b7c913dd74d457ba94ef4b19f0607218b28d474d3351b0",
-  "ff10e8c7c29c35ff45ce2760dbe4ab33f70991533d6970c02f02119c80bce3fb",
-  "9aa4dda45d706ce1f0cf7cc487d08b529b9eb5017b1b521f6f2a144377789746",
-  "82923f77740c5f6aa7a13191b7559825867390bcb6ce4857880547914438bf72"
+  "1f449163c59319009c25c954e3423054a566e8f7dda78babc8de8909a4e04c8f",
+  "086a38b4b6a617616622cc5a0e29df852d7de63277d9c4199b7637f6b612b4f6",
+  "8f6d7c9275af33820c7b7114ee5f01e990eb3c36a37e7f568ebf6cd5e53524aa",
+  "807edc74bd1a634d4aa0c3ac1ace9e0cff81513aa2ae1108861305c1c7fdbe6c"
 ] as const;
 
 function workflowJob(source: string, name: string): string {
@@ -74,6 +76,7 @@ describe("release workflow", () => {
       "tests/integration/live-rewind-reason.test.ts",
       "tests/integration/live-store-flow.test.ts",
       "tests/integration/live-temporary-logins.test.ts",
+      "tests/integration/live-v0-2-18.test.ts",
       "tests/integration/live-governance-workflow.test.ts"
     ]) {
       expect(isolated).toContain(file);
@@ -144,7 +147,7 @@ describe("ferricstore2 CI contract", () => {
 
     expect(metadata.version).toBe("0.26.0");
     expect(metadata.ferricstore).toEqual({
-      minimumServerVersion: testedServerVersion,
+      minimumServerVersion,
       nativeProtocolVersion: 1
     });
     expect(manifest).toMatchObject({ magic: "FSNP", requestVersion: 1 });
@@ -174,7 +177,7 @@ describe("ferricstore2 CI contract", () => {
       expect(integration).toContain(`ferricstore2-${testedServerVersion}`);
       expect(integration).toContain("22.22.0");
       expect(integration).toContain("24.x");
-      expect(integration).toContain(`@ferricstore/ferricstore2@${testedServerVersion}`);
+      expect(integration).toContain(`@ferricstore/ferricstore2@${embeddedPackageVersion}`);
       expect(integration).toContain("tests/integration/documentation-examples.test.ts");
     }
   });

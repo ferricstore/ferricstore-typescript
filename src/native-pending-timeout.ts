@@ -52,5 +52,10 @@ export function nativeResponseTimeoutMs(
   command: ProtocolCommand,
   requestTimeoutMs: number
 ): number | undefined {
-  return serverResponseTimeoutMs(requestTimeoutMs, command.serverBlockMs);
+  return serverResponseTimeoutMs(
+    requestTimeoutMs,
+    command.serverBlockMs,
+    command.minTimeoutMs,
+    command.timeoutOverrideMs
+  );
 }

@@ -1,5 +1,6 @@
 import type { Command, CommandArgument } from "./internal.js";
 import { snapshotCommandRequestContext } from "./request-context.js";
+import { copyCommandTimeoutOverride } from "./server-response-timeout.js";
 
 const commandSnapshots = new WeakSet<readonly CommandArgument[]>();
 
@@ -24,6 +25,7 @@ export function snapshotCommandArguments(
     || firstByte === 105
   ) snapshotCommandRequestContext(snapshot);
   Object.freeze(snapshot);
+  copyCommandTimeoutOverride(args, snapshot);
   commandSnapshots.add(snapshot);
   return snapshot;
 }

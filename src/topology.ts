@@ -16,7 +16,7 @@ import {
   type NativeAdapterOptions,
   type TopologyNativeAdapterOptions
 } from "./adapters.js";
-import { singleRouteForCommands } from "./topology-routing.js";
+import { leaderRouteFromTopology, singleRouteForCommands } from "./topology-routing.js";
 import { RoutingTopology, type RoutingRoute } from "./routing-topology.js";
 export { RoutingTopology, type RoutingRoute } from "./routing-topology.js";
 import {
@@ -483,7 +483,13 @@ export class TopologyNativeAdapterPool implements CommandExecutor {
   }
 
   private routeData(args: readonly CommandArgument[]): RoutedCommandData | undefined {
-    return topologyRouteData(args, (key) => this.route(key));
+    return topologyRouteData(args, (key) => this.route(key), () => this.leaderRoute());
+  }
+
+  private leaderRoute(): RoutingRoute | undefined {
+    const route = leaderRouteFromTopology(this.topologyValue);
+    if (route != null) this.endpointTrust.validate(route.endpoint);
+    return route;
   }
 
   private async executeOnRoute(args: readonly CommandArgument[], route: RoutingRoute): Promise<unknown> {

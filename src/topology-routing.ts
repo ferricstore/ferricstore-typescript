@@ -1,9 +1,11 @@
 import { Buffer } from "node:buffer";
 import {
+  anyMemberFlowCommands,
   flowApprovalIdCommands,
   flowGovernanceScopeCommands,
   flowScheduleCommands,
   flowStateIdCommands,
+  leaderRoutedFlowCommands,
   typeScopedFlowCommands
 } from "./command-metadata.js";
 import {
@@ -15,7 +17,7 @@ import {
 import { FerricStoreError } from "./errors.js";
 import { flowLogicalPartitionRoutingKey } from "./flow-partition-route-cache.js";
 import type { Command, CommandArgument } from "./internal.js";
-import type { RoutingRoute } from "./routing-topology.js";
+import type { RoutingRoute, RoutingTopology } from "./routing-topology.js";
 import type { RoutedCommandData, RoutedKeyGroup } from "./topology-execution-types.js";
 import {
   buildProtocolCommand,
@@ -106,6 +108,10 @@ export function flowRoutingData(name: string, args: readonly CommandArgument[]):
 
   // FLOW.QUERY routing and ACL keys come from the server-prepared FQL plan.
   if (name === "FLOW.QUERY") return undefined;
+
+  if (leaderRoutedFlowCommands.has(name) || anyMemberFlowCommands.has(name)) {
+    return undefined;
+  }
 
   if (flowApprovalIdCommands.has(name)) {
     const id = flowArgs[0];
@@ -335,6 +341,15 @@ export function routedKeyGroups(
     else group.entries.push(entry);
   }
   return [...groups.values()];
+}
+
+export function leaderRouteFromTopology(topology: RoutingTopology): RoutingRoute | undefined {
+  for (let slot = 0; slot < topology.slots.length; slot += 1) {
+    const route = topology.slots[slot];
+    if (route?.shard === 0) return { ...route, slot };
+  }
+  const fallback = topology.slots[0];
+  return fallback == null ? undefined : { ...fallback, slot: 0 };
 }
 
 export function singleRouteForCommands(

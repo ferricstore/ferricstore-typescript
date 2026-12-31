@@ -41,6 +41,7 @@ import {
   validateFlowBlockMs,
   validateRawFlowClaimBlockOptions
 } from "./flow-block-validation.js";
+import type { NativeFeatureCapabilities } from "./native-feature-gates.js";
 
 export function flowCreatePayload(args: readonly CommandArgument[]): wire.ProtocolCommand | undefined {
   if (args.length < 5) return undefined;
@@ -179,7 +180,7 @@ export function flowClaimDuePayload(
   args: readonly CommandArgument[],
   maxBodyBytes: number,
   allowCompact: boolean,
-  claimPreference = false
+  capabilities: boolean | NativeFeatureCapabilities = false
 ): wire.ProtocolCommand | undefined {
   if (args.length < 1) return undefined;
   validateRawFlowClaimBlockOptions(args);
@@ -209,6 +210,7 @@ export function flowClaimDuePayload(
       "ARM",
       "FORK_ARM",
       "PREFER_PARTITIONS",
+      "PREFER_STATES",
       "PREFER_WINDOW_MS"
     ]),
     readValues: true
@@ -223,7 +225,7 @@ export function flowClaimDuePayload(
     return withFlowPartitionRouting(fallback, options);
   }
   const compact = allowCompact
-    ? compactFlowClaimDuePayload(args[0], options, maxBodyBytes, claimPreference)
+    ? compactFlowClaimDuePayload(args[0], options, maxBodyBytes, capabilities)
     : undefined;
   const compactClaimMode = core.compactClaimResponseMode(options.return);
   const serverBlockMs = typeof options.block_ms === "number" && options.block_ms >= 0

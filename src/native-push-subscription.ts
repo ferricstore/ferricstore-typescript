@@ -1,7 +1,18 @@
 import { unsentConnectionClosedError } from "./adapter-connection-errors.js";
+import type { PreferredPartitions, PreferredStates } from "./claim-preference.js";
 import { FerricStoreError } from "./errors.js";
 import type { Command } from "./internal.js";
 import { encodeNativeRequest } from "./native-command-preparation.js";
+import { resolveNativeCapabilities, type NativeFeatureCapabilities } from "./native-feature-gates.js";
+import {
+  applyPushPreferenceUpdate,
+  buildEffectivePushClaimCommand,
+  createPushPreferenceState,
+  executePushPreferenceSwap,
+  hasDynamicPushPreferences,
+  type FlowPushPreferenceUpdate,
+  type PushPreferenceState
+} from "./native-push-swap.js";
 import type { NativeRequestScheduler } from "./native-request-scheduler.js";
 import type { NativeWriteQueue } from "./native-write-queue.js";
 import {
@@ -12,7 +23,11 @@ import {
   type ProtocolCommand
 } from "./protocol.js";
 import type { LoginExpiringEvent } from "./temporary-logins.js";
+import type { WorkerPoolOptions } from "./worker-heartbeat.js";
 import { WorkerLoginKeeper, type LoginKeeperTarget } from "./worker-login-keeper.js";
+import { WorkerPoolCoordinator } from "./worker-pool-coordinator.js";
+
+export type { FlowPushPreferenceUpdate } from "./native-push-swap.js";
 
 /**
  * What a {@link FlowPushSubscription} needs from its connection. {@link NativeAdapter} provides it.
@@ -79,6 +94,18 @@ interface PushWaiter {
   timer?: NodeJS.Timeout;
 }
 
+interface PushLifecycleConfig {
+  readonly maxBatch: number;
+  readonly maxFrameBytes: number;
+  readonly capabilities: NativeFeatureCapabilities;
+  readonly preferenceState: PushPreferenceState;
+  readonly initialPreferenceKey: string;
+  readonly initialCredits: number;
+  readonly allocateAndRegister: (subscription: FlowPushSubscription) => bigint;
+  readonly workerPool?: WorkerPoolCoordinator;
+  readonly onWarning?: (message: string, error: unknown) => void;
+}
+
 /**
  * Receives due Flows that the server sends by itself.
  *
@@ -101,9 +128,15 @@ interface PushWaiter {
 export class FlowPushSubscription {
   private readonly queue: PushQueueItem[] = [];
   private readonly waiters: PushWaiter[] = [];
+  private readonly creditsById = new Map<bigint, number>();
+  private readonly knownIds = new Set<bigint>();
+  private activeSubscriptionId: bigint;
   private closedState = false;
   private closedByCaller = false;
   private loginKeeper?: WorkerLoginKeeper;
+  private lifecycle?: PushLifecycleConfig;
+  private currentPreferenceKey = "";
+  private swapChain: Promise<void> = Promise.resolve();
 
   /**
    * Made by {@link NativeAdapter.openFlowPushSubscription}; call it yourself only in a test.
@@ -114,10 +147,17 @@ export class FlowPushSubscription {
    */
   constructor(
     private readonly transport: FlowPushTransport,
-    /** The number of the subscription on its connection. */
-    readonly subscriptionId: bigint,
+    subscriptionId: bigint,
     private readonly laneId: number
-  ) {}
+  ) {
+    this.activeSubscriptionId = subscriptionId;
+    this.knownIds.add(subscriptionId);
+  }
+
+  /** The number of the currently active subscription on its connection. */
+  get subscriptionId(): bigint {
+    return this.activeSubscriptionId;
+  }
 
   /**
    * Whether the subscription has ended: closed by you, ended by the server, or its connection was
@@ -127,14 +167,33 @@ export class FlowPushSubscription {
     return this.closedState;
   }
 
+  /** @internal Attach preference-swap and worker-pool lifecycle hooks. */
+  configureLifecycle(config: PushLifecycleConfig): void {
+    this.lifecycle = config;
+    this.currentPreferenceKey = config.initialPreferenceKey;
+    this.creditsById.set(this.activeSubscriptionId, config.initialCredits);
+  }
+
   /** @internal Called by `NativeAdapter` when an unsolicited `0x0260` frame arrives. */
   enqueue(message: FlowPushBatchMessage): void {
     if (message.kind === "jobs") {
+      const remaining = this.creditsById.get(message.subscriptionId);
+      if (remaining != null) {
+        this.creditsById.set(message.subscriptionId, Math.max(0, remaining - message.jobs.length));
+      }
       this.pushItem({ kind: "jobs", jobs: message.jobs });
-    } else {
-      this.closedState = true;
-      this.pushItem({ kind: "error", error: message.error });
+      return;
     }
+    this.knownIds.delete(message.subscriptionId);
+    this.creditsById.delete(message.subscriptionId);
+    if (message.subscriptionId !== this.activeSubscriptionId) return;
+    this.closedState = true;
+    const keeper = this.loginKeeper;
+    this.loginKeeper = undefined;
+    if (keeper != null) void keeper.stop();
+    const pool = this.lifecycle?.workerPool;
+    if (pool != null) void pool.stopAndLeave();
+    this.pushItem({ kind: "error", error: message.error });
   }
 
   /** @internal Attach an automatic login self-renewal keeper to this push subscription. */
@@ -145,10 +204,46 @@ export class FlowPushSubscription {
   /** @internal Called by `NativeAdapter` when the connection closes. */
   fail(error: Error): void {
     this.closedState = true;
+    this.knownIds.clear();
+    this.creditsById.clear();
     const keeper = this.loginKeeper;
     this.loginKeeper = undefined;
     if (keeper != null) void keeper.stop();
+    this.lifecycle?.workerPool?.stopTimer();
     this.pushItem({ kind: "error", error });
+  }
+
+  /**
+   * Updates preferred partitions, preferred states, or preference window on a live subscription.
+   *
+   * Opens the replacement subscription first and unsubscribes the old one second, keeping any
+   * already-delivered Flows leased and queued for processing.
+   *
+   * @param preferences - The new preference settings.
+   * @returns A promise that resolves once the replacement subscription is active.
+   * @throws {@link FerricStoreError} when the subscription is closed or cannot swap.
+   *
+   * @example Prefer a newly loaded state on an open subscription
+   * ```ts
+   * async function preferRender(jobs: FlowPushSubscription): Promise<void> {
+   *   await jobs.updatePreferences({ preferStates: ["render"] });
+   * }
+   * ```
+   */
+  async updatePreferences(preferences: FlowPushPreferenceUpdate): Promise<void> {
+    if (this.closedState) throw new FerricStoreError("flow push subscription is closed");
+    const lifecycle = this.lifecycle;
+    if (lifecycle == null) {
+      throw new FerricStoreError("flow push subscription does not support live preference updates");
+    }
+    applyPushPreferenceUpdate(lifecycle.preferenceState, preferences);
+    await this.requestPreferenceSwap(true);
+  }
+
+  /** @internal Trigger a background preference swap when worker-pool assignments change. */
+  notifyWorkerPoolAssignmentChanged(): void {
+    if (this.closedState || this.lifecycle == null) return;
+    void this.requestPreferenceSwap(false);
   }
 
   /**
@@ -174,9 +269,7 @@ export class FlowPushSubscription {
       if (queued.kind === "jobs") return queued.jobs;
       throw queued.error;
     }
-    if (this.closedState) {
-      throw new FerricStoreError("flow push subscription is closed");
-    }
+    if (this.closedState) throw new FerricStoreError("flow push subscription is closed");
     return await new Promise<unknown[] | undefined>((resolve, reject) => {
       const waiter: PushWaiter = { resolve, reject };
       if (timeoutMs != null) {
@@ -194,7 +287,8 @@ export class FlowPushSubscription {
   /**
    * Allows the server to send this many more jobs.
    *
-   * Grant as many as you finished. Without new credits the server sends nothing.
+   * Grant as many as you finished. Without new credits the server sends nothing. If dynamic
+   * preference providers changed, the subscription swaps before granting credits to the new one.
    *
    * @param credits - How many jobs to add. `0` or less does nothing.
    * @param noReply - `true`, the default, does not wait for the server's answer.
@@ -213,22 +307,25 @@ export class FlowPushSubscription {
    * ```
    */
   async grantCredits(credits: number, noReply = true): Promise<void> {
-    if (this.closedState) {
-      throw new FerricStoreError("flow push subscription is closed");
-    }
+    if (this.closedState) throw new FerricStoreError("flow push subscription is closed");
     if (credits <= 0) return;
-    const command = buildFlowPushCreditCommand(this.subscriptionId, credits, noReply);
-    if (noReply) {
-      await this.transport.sendNoReplyProtocolCommand(command, this.laneId);
-    } else {
-      await this.transport.executeProtocolCommand(command, this.laneId);
+    if (this.lifecycle != null && hasDynamicPushPreferences(this.lifecycle.preferenceState)) {
+      await this.requestPreferenceSwap(true);
+      if (this.closedState) throw new FerricStoreError("flow push subscription is closed");
     }
+    const targetId = this.activeSubscriptionId;
+    const prev = this.creditsById.get(targetId);
+    if (prev != null) this.creditsById.set(targetId, prev + credits);
+    const command = buildFlowPushCreditCommand(targetId, credits, noReply);
+    if (noReply) await this.transport.sendNoReplyProtocolCommand(command, this.laneId);
+    else await this.transport.executeProtocolCommand(command, this.laneId);
   }
 
   /**
    * Ends the subscription. A `for await` loop finishes after the jobs it already has.
    *
-   * Jobs that arrived but that you did not work on stay claimed until their lease runs out.
+   * Jobs that arrived but that you did not work on stay claimed until their lease runs out. When
+   * `workerPool` is configured, stops heartbeats and sends a best-effort `FLOW.WORKER_LEAVE`.
    *
    * @returns A promise that resolves when the server knows.
    *
@@ -246,20 +343,24 @@ export class FlowPushSubscription {
     const keeper = this.loginKeeper;
     this.loginKeeper = undefined;
     if (keeper != null) void keeper.stop();
-    this.transport.unregisterFlowPushSubscription(this.subscriptionId);
+    const ids = [...this.knownIds];
+    this.knownIds.clear();
+    this.creditsById.clear();
+    for (const id of ids) this.transport.unregisterFlowPushSubscription(id);
     const error = new FerricStoreError("flow push subscription is closed");
     for (const waiter of this.waiters.splice(0)) {
       clearTimeout(waiter.timer);
       waiter.reject(error);
     }
-    try {
-      await this.transport.executeProtocolCommand(
-        buildFlowPushUnsubscribeCommand(this.subscriptionId),
-        this.laneId
-      );
-    } catch {
-      // Best-effort unsubscribe if connection already closed.
+    for (const id of ids) {
+      try {
+        await this.transport.executeProtocolCommand(buildFlowPushUnsubscribeCommand(id), this.laneId);
+      } catch {
+        // Best-effort unsubscribe if connection already closed.
+      }
     }
+    const pool = this.lifecycle?.workerPool;
+    if (pool != null) await pool.stopAndLeave();
   }
 
   /**
@@ -290,6 +391,46 @@ export class FlowPushSubscription {
       }
       if (batch != null) yield batch;
     }
+  }
+
+  private requestPreferenceSwap(rethrow: boolean): Promise<void> {
+    const lifecycle = this.lifecycle;
+    if (lifecycle == null) return Promise.resolve();
+    const run = (): Promise<void> => executePushPreferenceSwap({
+      laneId: this.laneId,
+      maxBatch: lifecycle.maxBatch,
+      maxFrameBytes: lifecycle.maxFrameBytes,
+      capabilities: lifecycle.capabilities,
+      preferenceState: lifecycle.preferenceState,
+      workerPool: lifecycle.workerPool,
+      knownIds: this.knownIds,
+      creditsById: this.creditsById,
+      isClosed: () => this.closedState,
+      getActiveId: () => this.activeSubscriptionId,
+      getPreferenceKey: () => this.currentPreferenceKey,
+      setActive: (id, key) => {
+        this.activeSubscriptionId = id;
+        this.currentPreferenceKey = key;
+      },
+      allocateAndRegister: () => lifecycle.allocateAndRegister(this),
+      unregister: (id) => this.transport.unregisterFlowPushSubscription(id),
+      executeProtocolCommand: (cmd, lane) => this.transport.executeProtocolCommand(cmd, lane),
+      sendNoReplyProtocolCommand: (cmd, lane) => this.transport.sendNoReplyProtocolCommand(cmd, lane),
+      emitWarning: (message, error) => this.emitWarning(message, error)
+    }, rethrow);
+    const task = this.swapChain.then(run, run);
+    this.swapChain = task.catch(() => undefined);
+    return task;
+  }
+
+  private emitWarning(message: string, error: unknown): void {
+    const onWarning = this.lifecycle?.onWarning;
+    if (onWarning != null) {
+      try { onWarning(message, error); } catch { /* isolate callback errors */ }
+      return;
+    }
+    const detail = error instanceof Error ? error.message : String(error);
+    process.emitWarning(`${message}: ${detail}`, "FerricStoreWorkerWarning");
   }
 
   private pushItem(item: PushQueueItem): void {
@@ -329,6 +470,25 @@ export interface OpenFlowPushOptions {
   /** The lane of the connection to use, 1 when left out. */
   readonly laneId?: number;
   /**
+   * Partitions to prefer first, or a provider re-checked when credits are granted. Cannot be
+   * combined with `workerPool`.
+   */
+  readonly preferPartitions?: PreferredPartitions;
+  /**
+   * States to prefer first (`ferricstore2 0.2.18` or newer), or a provider re-checked when credits
+   * are granted.
+   */
+  readonly preferStates?: PreferredStates;
+  /** How far ahead a preferred Flow may be pulled, in milliseconds. */
+  readonly preferWindowMs?: number;
+  /**
+   * Opt-in worker heartbeat pool membership (`ferricstore2 0.2.18` or newer). Off by default. When
+   * set, the subscription swaps smoothly whenever the assigned partitions change.
+   */
+  readonly workerPool?: WorkerPoolOptions;
+  /** Receives non-fatal warnings from periodic worker-pool heartbeats or preference swaps. */
+  readonly onWarning?: (message: string, error: unknown) => void;
+  /**
    * Called once when a temporary login on this connection reaches its maximum lifetime or is
    * revoked/expired and the subscription closes gracefully.
    */
@@ -354,15 +514,16 @@ export class FlowPushRegistry {
     const msg = batch as FlowPushBatchMessage;
     const subscription = this.subscriptions.get(msg.subscriptionId);
     if (subscription == null) return;
-    if (msg.kind === "terminated") {
-      this.subscriptions.delete(msg.subscriptionId);
-    }
+    if (msg.kind === "terminated") this.subscriptions.delete(msg.subscriptionId);
     subscription.enqueue(msg);
   }
 
   failAll(error: Error): void {
     this.noReplyWrites.clear();
+    const seen = new Set<FlowPushSubscription>();
     for (const subscription of this.subscriptions.values()) {
+      if (seen.has(subscription)) continue;
+      seen.add(subscription);
       subscription.fail(error);
     }
     this.subscriptions.clear();
@@ -375,33 +536,74 @@ export class FlowPushRegistry {
     scheduler: NativeRequestScheduler,
     timeoutMs: number,
     maxFrameBytes: number,
-    claimPreference: boolean,
+    capabilities: boolean | NativeFeatureCapabilities,
     isUnavailable: () => boolean,
     keeperTarget?: LoginKeeperTarget & object
   ): Promise<FlowPushSubscription> {
+    const resolvedCapabilities = resolveNativeCapabilities(capabilities);
+    const { state: preferenceState, validatedPool, defaultWorkerName } = createPushPreferenceState(options);
     const transport: FlowPushTransport = {
       executeProtocolCommand: execute,
       sendNoReplyProtocolCommand: (cmd, lane = 1) =>
         this.sendNoReply(cmd, lane, writeQueue, scheduler, timeoutMs, maxFrameBytes, isUnavailable),
       unregisterFlowPushSubscription: (id) => this.unregister(id)
     };
-    const subscriptionId = this.nextId;
-    this.nextId += 1n;
     const laneId = options.laneId ?? 1;
-    const command = buildFlowPushSubscribeCommand(
-      subscriptionId,
-      options.initialCredits,
-      options.maxBatch,
-      options.claimCommand,
-      maxFrameBytes,
-      claimPreference
-    );
+    const holder: { subscription?: FlowPushSubscription } = {};
+    let workerPool: WorkerPoolCoordinator | undefined;
+    if (validatedPool != null) {
+      if (keeperTarget == null) {
+        throw new FerricStoreError("workerPool requires a connection that can execute commands");
+      }
+      workerPool = new WorkerPoolCoordinator(keeperTarget, {
+        poolOptions: validatedPool,
+        workerName: defaultWorkerName,
+        onWarning: options.onWarning,
+        onAssignedChanged: () => { holder.subscription?.notifyWorkerPoolAssignmentChanged(); }
+      });
+      await workerPool.start();
+    }
+
+    const initial = buildEffectivePushClaimCommand(preferenceState, workerPool?.assignedPartitions);
+    const subscriptionId = this.allocateId();
+    let command: ProtocolCommand;
+    try {
+      command = buildFlowPushSubscribeCommand(
+        subscriptionId,
+        options.initialCredits,
+        options.maxBatch,
+        initial.command,
+        maxFrameBytes,
+        resolvedCapabilities
+      );
+    } catch (error) {
+      if (workerPool != null) await workerPool.stopAndLeave();
+      throw error;
+    }
+
     const subscription = new FlowPushSubscription(transport, subscriptionId, laneId);
+    holder.subscription = subscription;
+    subscription.configureLifecycle({
+      maxBatch: options.maxBatch,
+      maxFrameBytes,
+      capabilities: resolvedCapabilities,
+      preferenceState,
+      initialPreferenceKey: initial.key,
+      initialCredits: options.initialCredits,
+      allocateAndRegister: (sub) => {
+        const id = this.allocateId();
+        this.subscriptions.set(id, sub);
+        return id;
+      },
+      ...(workerPool == null ? {} : { workerPool }),
+      ...(options.onWarning == null ? {} : { onWarning: options.onWarning })
+    });
     this.subscriptions.set(subscriptionId, subscription);
     try {
       await execute(command, laneId);
     } catch (error) {
       this.subscriptions.delete(subscriptionId);
+      if (workerPool != null) await workerPool.stopAndLeave();
       throw error;
     }
     if (keeperTarget != null) {
@@ -437,11 +639,15 @@ export class FlowPushRegistry {
       const frame = encodeNativeRequest({ ...command, laneId }, requestId, maxFrameBytes);
       this.noReplyWrites.add(requestId);
       writeQueue.write(requestId, frame);
-      if (!writeQueue.has(requestId)) {
-        this.noReplyWrites.delete(requestId);
-      }
+      if (!writeQueue.has(requestId)) this.noReplyWrites.delete(requestId);
     } finally {
       if (admitted) writeQueue.admitted();
     }
+  }
+
+  private allocateId(): bigint {
+    const id = this.nextId;
+    this.nextId += 1n;
+    return id;
   }
 }

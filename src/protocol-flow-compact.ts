@@ -10,6 +10,7 @@ import {
 } from "./protocol-flow-compact-common.js";
 import { findItemToken } from "./protocol-flow-items.js";
 import { parseFlowOptions } from "./protocol-flow-options.js";
+import { resolveNativeCapabilities, type NativeFeatureCapabilities } from "./native-feature-gates.js";
 export { compactManyRequestTag } from "./protocol-flow-compact-common.js";
 export { compactFlowTransitionManyPayload } from "./protocol-flow-compact-transition.js";
 
@@ -90,25 +91,35 @@ export function compactFlowCreateManyPayload(
 }
 
 /**
- * A claim that prefers partitions is left to the map form, which an older server
- * refuses by the option's name, unless `allowPreference` says this one reads it.
+ * A claim that prefers partitions or states is left to the map form unless the server
+ * advertised the matching capability (`claim_preference` / `claim_state_preference`).
  */
 export function compactFlowClaimDuePayload(
   type: CommandArgument,
   options: Record<string, unknown>,
   maxBodyBytes: number,
-  allowPreference = false
+  capabilities: boolean | NativeFeatureCapabilities = false
 ): wire.ProtocolCommand | undefined {
+  const caps = resolveNativeCapabilities(capabilities);
   const leaseMs = options.lease_ms;
   const limit = options.limit;
   const blockMs = options.block_ms;
   const reclaimRatio = options.reclaim_ratio ?? 25;
   const priority = options.priority;
-  const prefers = "prefer_partitions" in options || "prefer_window_ms" in options;
-  const preferred = Array.isArray(options.prefer_partitions) ? options.prefer_partitions : undefined;
+  const preferred = Array.isArray(options.prefer_partitions) && options.prefer_partitions.length > 0
+    ? options.prefer_partitions
+    : undefined;
+  const preferredStates = Array.isArray(options.prefer_states) && options.prefer_states.length > 0
+    ? options.prefer_states
+    : undefined;
+  const prefersPartitions = "prefer_partitions" in options;
+  const prefersStates = "prefer_states" in options;
+  const prefers = prefersPartitions || prefersStates || "prefer_window_ms" in options;
   const windowMs = options.prefer_window_ms;
   if (
-    (prefers && (!allowPreference || preferred == null)) ||
+    (prefers && preferred == null && preferredStates == null) ||
+    (preferred != null && !caps.claimPreference) ||
+    (preferredStates != null && !caps.claimStatePreference) ||
     !(windowMs == null || (isSafeIntegerNumber(windowMs) && windowMs > 0 && windowMs <= MAX_PREFER_WINDOW_MS)) ||
     "states" in options || "now_ms" in options || "payload_max_bytes" in options ||
     "value_max_bytes" in options || "values" in options || "include_state" in options ||
@@ -124,7 +135,8 @@ export function compactFlowClaimDuePayload(
   const partitionKeys = Array.isArray(options.partition_keys) ? options.partition_keys : undefined;
   if (
     (partitionKeys != null && partitionKeys.length > 0xffff_ffff) ||
-    (preferred != null && preferred.length > 0xffff_ffff)
+    (preferred != null && preferred.length > 0xffff_ffff) ||
+    (preferredStates != null && preferredStates.length > 0xffff_ffff)
   ) return undefined;
   const typeLen = core.compactBinaryByteLength(type);
   const stateLen = options.state == null ? 0 : core.compactBinaryByteLength(options.state);
@@ -138,7 +150,11 @@ export function compactFlowClaimDuePayload(
   } else {
     total += options.partition_key == null ? 1 : 5 + partKeyLen;
   }
-  if (preferred != null) total += 12 + compactListEncodedLength(preferred, "PREFER_PARTITIONS");
+  if (preferred != null || preferredStates != null) {
+    total += 8;
+    if (preferred != null) total += 4 + compactListEncodedLength(preferred, "PREFER_PARTITIONS");
+    if (preferredStates != null) total += 4 + compactListEncodedLength(preferredStates, "PREFER_STATES");
+  }
   core.assertCompactPayloadFits(total, maxBodyBytes);
 
   const out = Buffer.allocUnsafe(total);
@@ -155,7 +171,9 @@ export function compactFlowClaimDuePayload(
   out.writeBigInt64BE(core.optionalI64(priority), offset + 33);
   out.writeUInt8(returnMode, offset + 41);
   offset += 42;
-  const mode = preferred == null ? 0 : wire.COMPACT_CLAIM_PREFERENCE;
+  const mode =
+    (preferred == null ? 0 : wire.COMPACT_CLAIM_PREFERENCE)
+    | (preferredStates == null ? 0 : wire.COMPACT_CLAIM_STATE_PREFERENCE);
   if (partitionKeys != null) {
     out.writeUInt8(mode | 2, offset++);
     out.writeUInt32BE(partitionKeys.length, offset);
@@ -166,10 +184,17 @@ export function compactFlowClaimDuePayload(
   } else {
     out.writeUInt8(mode, offset++);
   }
-  if (preferred != null) {
+  if (preferred != null || preferredStates != null) {
     out.writeBigInt64BE(windowMs == null ? -1n : BigInt(windowMs), offset);
-    out.writeUInt32BE(preferred.length, offset + 8);
-    writeCompactBinaryList(out, offset + 12, preferred);
+    offset += 8;
+    if (preferred != null) {
+      out.writeUInt32BE(preferred.length, offset);
+      offset = writeCompactBinaryList(out, offset + 4, preferred);
+    }
+    if (preferredStates != null) {
+      out.writeUInt32BE(preferredStates.length, offset);
+      writeCompactBinaryList(out, offset + 4, preferredStates);
+    }
   }
   return { flags: wire.FLAG_CUSTOM_PAYLOAD, opcode: wire.OPCODES.flowClaimDue, payload: out };
 }

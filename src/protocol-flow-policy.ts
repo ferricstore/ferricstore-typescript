@@ -77,6 +77,13 @@ export function flowPolicySetPayload(
       core.setOwnValue(payload, "max_releases", maxReleases);
       continue;
     }
+    if (token === "ARCHIVE") {
+      if (target !== payload || !isBinaryArgument(value)) return undefined;
+      const name = core.optionalText(value);
+      if (name == null) return undefined;
+      core.setOwnValue(payload, "archive", name.toUpperCase() === "NONE" ? null : value);
+      continue;
+    }
     if (token === "INDEXED_STATE_META") {
       if (target !== payload || !isBinaryArgument(value)) return undefined;
       core.setOwnValue(payload, "indexed_state_meta", value);

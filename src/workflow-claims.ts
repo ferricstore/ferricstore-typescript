@@ -1,5 +1,5 @@
 import type { ClaimDueOptions } from "./client.js";
-import { workerClaimPreference } from "./claim-preference.js";
+import { validatePreferenceBounds, workerClaimPreference } from "./claim-preference.js";
 import type { WorkerConfig } from "./types.js";
 import { workerLeaseMs } from "./worker-internal.js";
 import type { StateRegistration } from "./workflow-types.js";
@@ -27,12 +27,21 @@ export function workflowClaims(
   states: readonly ResolvedWorkflowState[],
   options: WorkerConfig
 ): readonly WorkflowClaim[] {
+  if (Array.isArray(options.preferStates)) {
+    validatePreferenceBounds(
+      Array.isArray(options.preferPartitions) ? options.preferPartitions : [],
+      options.preferStates,
+      undefined,
+      states.map((state) => state.stateName)
+    );
+  }
   const partitions = Math.max(
     1,
     options.partitionKeys?.length ?? 0,
     Array.isArray(options.preferPartitions) ? options.preferPartitions.length : 0
   );
-  if (options.blockMs == null || states.length * partitions > MAX_STATES_TIMES_PARTITIONS) {
+  const combine = options.blockMs != null || options.preferStates != null;
+  if (!combine || states.length * partitions > MAX_STATES_TIMES_PARTITIONS) {
     return states.map((state) => claimOf([state], options));
   }
   return [claimOf(states, options)];
@@ -70,9 +79,20 @@ export function workflowClaimOptions(
   options: WorkerConfig,
   worker: string,
   limit: number,
-  blockMs: number | undefined
+  blockMs: number | undefined,
+  poolPartitions?: readonly string[],
+  splitClaim = false
 ): ClaimDueOptions {
   const names = claim.states.map((state) => state.stateName);
+  const partitionKey = options.partitionKey == null && options.partitionKeys == null && options.workerPool != null
+    ? "ANY"
+    : options.partitionKey;
+  const partitionKeys = options.partitionKeys;
+  const within = partitionKeys ?? (
+    partitionKey != null && partitionKey !== "ANY" && partitionKey !== "AUTO"
+      ? [partitionKey]
+      : undefined
+  );
   return {
     blockMs,
     includeState: !claim.claimRecord,
@@ -81,8 +101,8 @@ export function workflowClaimOptions(
     leaseMs: claim.leaseMs,
     limit,
     nowMs: options.nowMs,
-    partitionKey: options.partitionKey,
-    partitionKeys: options.partitionKeys,
+    partitionKey,
+    partitionKeys,
     payload: claim.claimPayload,
     priority: options.priority,
     reclaimExpired: options.reclaimExpired,
@@ -91,7 +111,7 @@ export function workflowClaimOptions(
     valueMaxBytes: claim.valueMaxBytes,
     values: claim.claimValues == null ? undefined : [...claim.claimValues],
     worker,
-    ...workerClaimPreference(options)
+    ...workerClaimPreference(options, within, splitClaim ? names : undefined, poolPartitions)
   };
 }
 

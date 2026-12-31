@@ -29,6 +29,7 @@ New here? Read [Quickstart](quickstart.md), then [Concepts](concepts.md).
 | --- | --- |
 | [Queries](queries.md) | Find and count Flows: open orders of a customer, failures of today |
 | [History, rewind and forks](history.md) | What happened to one Flow, and how to go back or try another way |
+| [S3 Flow archive](archive.md) | Keep finished Flows in S3, read, list, restore, and permanently erase them (`ferricstore2 0.2.18+`) |
 | [Troubleshooting](troubleshooting.md) | Something is wrong: look it up by what you see |
 
 ## Run it

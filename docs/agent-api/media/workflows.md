@@ -96,6 +96,31 @@ does it takes over: a film that was left in `encode` never goes to `publish` lik
 A program that only starts Flows registers no functions at all: `orders.start(id, ...)`
 is enough.
 
+## Prefer warm states and coordinate worker pools
+
+On `ferricstore2 0.2.18` or newer, a workflow worker serving several states can prefer whichever
+states are warm right now (static list or a function called before each claim), optionally paired
+with `preferPartitions` or an opt-in `workerPool`:
+
+```ts
+let warmState = "encode";
+const worker = workflow.worker({
+  partitionKey: "ANY",
+  preferStates: () => [warmState],
+  preferWindowMs: 60_000,
+  workerPool: {
+    pool: "media-workers",
+    partitionKeys: ["tenant-a", "tenant-b", "tenant-c"]
+  }
+});
+```
+
+- Up to 16 unique non-empty state names (`"running"` and `"any"` are refused), with
+  `max(1, preferPartitions.length) * max(1, preferStates.length) <= 64`.
+- When both preferred partitions and preferred states are active, partition rank decides before
+  state rank inside `preferWindowMs`, and `workerPool` automatically slices assigned partitions to
+  fit within the 64-pair limit.
+
 ## What the function gets
 
 `ctx` has the id, the payload and the values of the Flow:

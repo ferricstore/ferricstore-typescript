@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   integration:
-    name: live integration node-${{ matrix.node-version }} ferricstore2-0.2.17
+    name: live integration node-${{ matrix.node-version }} ferricstore2-0.2.18
     permissions:
       contents: read
     runs-on: ubuntu-latest

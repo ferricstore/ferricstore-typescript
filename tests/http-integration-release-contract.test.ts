@@ -18,7 +18,7 @@ describe("TLS HTTP release gate", () => {
       scripts?: Record<string, string>;
     };
     expectNoLegacyServerImages(runner);
-    expect(ensure).toContain('VERSION="0.2.17"');
+    expect(ensure).toContain('VERSION="0.2.18"');
     for (const required of [
       "ensure-ferricstore2.sh",
       "--http-tls-enabled true",

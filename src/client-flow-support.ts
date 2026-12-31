@@ -37,6 +37,7 @@ import { flowPolicySnapshotFromResp, type FlowPolicySnapshot } from "./flow-poli
 import { encodeFlowValue } from "./flow-value-snapshot.js";
 import { markUnstorableError } from "./unstorable-error.js";
 import { installPolicyArgs } from "./flow-policy-args.js";
+import { mapUnsupportedV0218Error } from "./native-feature-gates.js";
 
 /**
  * @internal
@@ -458,7 +459,15 @@ export class FerricStoreFlowSupportClient extends FerricStoreFlowQueryClient {
    * ```
    */
   async installPolicy(type: string, options: FlowPolicyOptions = {}): Promise<FlowPolicySnapshot> {
-    return flowPolicySnapshotFromResp(await this.commandArgs(installPolicyArgs(type, options)));
+    const args = installPolicyArgs(type, options);
+    try {
+      return flowPolicySnapshotFromResp(await this.commandArgs(args));
+    } catch (error) {
+      if (options.archive !== undefined) {
+        mapUnsupportedV0218Error(error, "FLOW.POLICY.SET ARCHIVE");
+      }
+      throw error;
+    }
   }
 
   /**

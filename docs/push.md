@@ -70,6 +70,32 @@ async function work(jobs: FlowPushSubscription): Promise<void> {
 }
 ```
 
+## Preferred partitions, states, and worker pools
+
+On `ferricstore2 0.2.18` or newer, `openFlowPushSubscription()` accepts `preferPartitions`,
+`preferStates`, `preferWindowMs`, and opt-in `workerPool`:
+
+```ts
+async function openWarmPush(connection: NativeAdapter): Promise<FlowPushSubscription> {
+  const jobs = await connection.openFlowPushSubscription({
+    claimCommand: [
+      "FLOW.CLAIM_DUE", "film", "WORKER", "gpu-1", "LEASE_MS", 30_000,
+      "LIMIT", 4, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT_STATE"
+    ],
+    initialCredits: 4,
+    maxBatch: 4,
+    preferStates: ["encode"],
+    workerPool: { pool: "gpu-pool", partitionKeys: ["tenant-a", "tenant-b"] }
+  });
+  await jobs.updatePreferences({ preferStates: ["publish"] });
+  return jobs;
+}
+```
+
+When preferences or worker-pool assignments change, the subscription opens the replacement push
+subscription first and unsubscribes the old one second, keeping any already-delivered leased Flows
+queued for processing and transferring remaining unconsumed credits cleanly.
+
 ## When the connection breaks
 
 A subscription belongs to one connection, and a `NativeAdapter` does not connect again by itself. The loop then

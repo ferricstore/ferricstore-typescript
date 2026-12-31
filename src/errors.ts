@@ -598,6 +598,117 @@ export class RerouteError extends FerricStoreError {
   override readonly code = "reroute";
 }
 
+/**
+ * Why an S3 Flow archive operation was refused. In {@link ArchiveError.reason}.
+ *
+ * - `later_run_unreadable`: without `toMs`, a newer pack that may hold a later run of the same id
+ *   could not be read; pass `toMs` to restore an earlier run.
+ * - `later_run_deleted`: a later run of the same id was deleted from the bucket; pass `toMs` to
+ *   select which run to restore.
+ * - `reference_conflict`: a value referenced by the archived Flow now holds different bytes on the
+ *   node (for example because the referenced Flow's id was reused).
+ * - `reference_unreadable`: a value referenced by the archived Flow cannot be read on the node.
+ * - `flow_too_large`: the archived Flow exceeds the single log-entry limit for restore (use
+ *   {@link FerricStoreClient.archiveGet} to read it).
+ * - `erase_incomplete`: some packs could not be rewritten or scanned during erase; resolve the
+ *   underlying issue and call {@link FerricStoreClient.archiveErase} again.
+ * - `store_unavailable`: the archive bucket could not be reached.
+ * - `not_configured`: this node was started without an S3 archive configured.
+ * - `unknown_class`: the requested archive class is not configured on this node.
+ *
+ * @example Check whether a restore needs an explicit toMs bound
+ * ```ts
+ * const needsToMs = (reason: ArchiveErrorReason | undefined) =>
+ *   reason === "later_run_unreadable" || reason === "later_run_deleted";
+ * ```
+ */
+export type ArchiveErrorReason =
+  | "erase_incomplete"
+  | "flow_too_large"
+  | "later_run_deleted"
+  | "later_run_unreadable"
+  | "not_configured"
+  | "reference_conflict"
+  | "reference_unreadable"
+  | "store_unavailable"
+  | "unknown_class";
+
+/**
+ * An S3 Flow archive command was refused for an archive-specific reason.
+ *
+ * Check {@link reason} to distinguish a damaged or deleted later run on restore, an incomplete
+ * erase, an unconfigured node, or a temporarily unreachable bucket. `ERR flow already exists`,
+ * `ERR flow not found`, and `busy` still arrive as {@link FlowAlreadyExistsError},
+ * {@link FlowNotFoundError}, and {@link OverloadedError}.
+ *
+ * @example Handle a damaged or deleted later run during restore
+ * ```ts
+ * try {
+ *   await client.archiveRestore("invoice-7", { partitionKey: "acme" });
+ * } catch (error) {
+ *   if (error instanceof ArchiveError && error.reason === "later_run_deleted") {
+ *     console.warn("pass toMs to pick an earlier run");
+ *   } else {
+ *     throw error;
+ *   }
+ * }
+ * ```
+ */
+export class ArchiveError extends FerricStoreError {
+  /** Always `archive_error`. */
+  override readonly code = "archive_error";
+  /** Which archive failure occurred, when classified from the server's answer. */
+  readonly reason: ArchiveErrorReason | undefined;
+
+  /**
+   * Makes an archive error, for a test double.
+   *
+   * @param message - The server's error text.
+   * @param options - The archive error reason, raw response, and retry metadata.
+   */
+  constructor(
+    message: string,
+    options: ConstructorParameters<typeof FerricStoreError>[1] & {
+      reason?: ArchiveErrorReason;
+    } = {}
+  ) {
+    super(message, options);
+    this.reason = options.reason ?? archiveErrorReason(message);
+  }
+}
+
+function archiveErrorReason(message: string): ArchiveErrorReason | undefined {
+  const lower = message.toLowerCase();
+  if (lower.includes("a later flow of the id may be in a pack that cannot be read")) {
+    return "later_run_unreadable";
+  }
+  if (lower.includes("a later flow of the id was in") && lower.includes("deleted")) {
+    return "later_run_deleted";
+  }
+  if (lower.includes("the flow refers to") && lower.includes("names another value")) {
+    return "reference_conflict";
+  }
+  if (lower.includes("the flow refers to") && lower.includes("cannot be read")) {
+    return "reference_unreadable";
+  }
+  if (lower.includes("flow is too large")) {
+    return "flow_too_large";
+  }
+  if (lower.includes("not all is erased")) {
+    return "erase_incomplete";
+  }
+  if (lower.includes("the archive cannot be read now")) {
+    return "store_unavailable";
+  }
+  if (lower.includes("this node has no archive class")) {
+    return "unknown_class";
+  }
+  if (/this node has no archive(?::|\s|$)/u.test(lower)) {
+    return "not_configured";
+  }
+  return undefined;
+}
+
 const OVERLOAD_CODES = new Set([
   "backpressure",
   "busy",
@@ -645,7 +756,7 @@ export function classifyServerError(
     return new OverloadedError(message, {
       cause,
       raw,
-      ...definedRetryMetadata(retry),
+      ...definedRetryMetadata({ ...retry, retryable: retry.retryable ?? true }),
       reason: structuredStringField(raw, "reason") ?? structuredCode ?? stringField(lower, "reason"),
       retryAfterMs: retry.retryAfterMs
     });
@@ -691,6 +802,23 @@ export function classifyServerError(
   }
   if (code === "invalid_command" || lower.includes("wrong number of arguments") || lower.includes("syntax error")) {
     return new InvalidCommandError(message, { cause, raw });
+  }
+  const archiveReason = archiveErrorReason(message);
+  if (archiveReason != null) {
+    const archiveRetryable = retry.retryable ?? (archiveReason === "store_unavailable" ? true : false);
+    const archiveSafeToRetry = retry.safeToRetry ?? (
+      archiveReason === "erase_incomplete" ? false : true
+    );
+    return new ArchiveError(message, {
+      cause,
+      raw,
+      reason: archiveReason,
+      ...definedRetryMetadata({
+        ...retry,
+        retryable: archiveRetryable,
+        safeToRetry: archiveSafeToRetry
+      })
+    });
   }
 
   return new FerricStoreError(message, { cause, raw, ...definedRetryMetadata(retry) });

@@ -5,7 +5,9 @@ import { stopQueueBatchGuards } from "./queue-worker-utilities.js";
 import type { WorkerConfig } from "./types.js";
 import {
   snapshotPreferredPartitions,
+  snapshotPreferredStates,
   validatePreferWindow,
+  validatePreferenceBounds,
   workerClaimPreference
 } from "./claim-preference.js";
 import {
@@ -24,6 +26,11 @@ interface ContinuousQueueCompletion {
   resolve: (result?: ContinuousWorkerHandleResult<QueueJob>) => void;
 }
 
+export interface WorkerPoolClaimContext {
+  readonly assignedPartitions?: readonly string[];
+  readonly workerName?: string;
+}
+
 export function queueClaimOptions(
   queue: Queue,
   options: WorkerConfig,
@@ -33,12 +40,24 @@ export function queueClaimOptions(
     readonly partitionKey?: string;
     readonly partitionKeys?: string[];
     readonly useBlocking?: boolean;
-  } = {}
+  } = {},
+  poolContext?: WorkerPoolClaimContext
 ): ClaimDueOptions {
   const compact = options.claimPayload === false;
   // A claim of some partitions replaces the worker's own scope.
   const narrowed = overrides.partitionKey != null || overrides.partitionKeys != null;
-  const { partitionKey, partitionKeys } = narrowed ? overrides : options;
+  const { partitionKey, partitionKeys } = narrowed
+    ? overrides
+    : options.partitionKey == null && options.partitionKeys == null && options.workerPool != null
+      ? { partitionKey: "ANY", partitionKeys: undefined }
+      : options;
+  const within = narrowed
+    ? partitionKeys ?? [partitionKey ?? ""]
+    : partitionKeys ?? (
+      partitionKey != null && partitionKey !== "ANY" && partitionKey !== "AUTO"
+        ? [partitionKey]
+        : undefined
+    );
   return {
     blockMs: overrides.useBlocking === false
       ? undefined
@@ -58,8 +77,8 @@ export function queueClaimOptions(
     state: queue.state,
     valueMaxBytes: options.valueMaxBytes,
     values: options.claimValues,
-    worker: options.worker ?? queue.defaultWorker,
-    ...workerClaimPreference(options, narrowed ? partitionKeys ?? [partitionKey ?? ""] : undefined)
+    worker: options.worker ?? poolContext?.workerName ?? queue.defaultWorker,
+    ...workerClaimPreference(options, within, undefined, poolContext?.assignedPartitions)
   };
 }
 
@@ -75,7 +94,8 @@ export class QueueCompletionBatcher {
 
   constructor(
     private readonly queue: Queue,
-    private readonly options: WorkerConfig
+    private readonly options: WorkerConfig,
+    private readonly poolContext?: () => WorkerPoolClaimContext | undefined
   ) {
     this.batchSize = workerBatchSize(options, queue.client.flowManyBatchLimit);
     this.maxDepth = finitePositiveInteger(options.completeAsyncDepth ?? 1, 1);
@@ -217,12 +237,27 @@ export class QueueCompletionBatcher {
   } {
     if (!this.refillEnabled || this.closed || workerSignalAborted(this.options.signal)) return {};
     try {
-      const claim = queueClaimOptions(this.queue, this.options, { limit, useBlocking: false });
+      const claim = queueClaimOptions(
+        this.queue,
+        this.options,
+        { limit, useBlocking: false },
+        this.poolContext?.()
+      );
       const preferPartitions = claim.preferPartitions == null
         ? undefined
         : snapshotPreferredPartitions(claim.preferPartitions);
-      validatePreferWindow(preferPartitions, claim.preferWindowMs);
-      return { claim: preferPartitions == null ? claim : { ...claim, preferPartitions } };
+      const preferStates = claim.preferStates == null
+        ? undefined
+        : snapshotPreferredStates(claim.preferStates);
+      validatePreferWindow(preferPartitions, claim.preferWindowMs, preferStates);
+      validatePreferenceBounds(preferPartitions ?? [], preferStates ?? []);
+      return {
+        claim: {
+          ...claim,
+          ...(preferPartitions == null ? {} : { preferPartitions }),
+          ...(preferStates == null ? {} : { preferStates })
+        }
+      };
     } catch (error) {
       this.disableRefill();
       return { failure: { error } };

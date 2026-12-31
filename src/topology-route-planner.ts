@@ -1,3 +1,4 @@
+import { anyMemberFlowCommands, leaderRoutedFlowCommands } from "./command-metadata.js";
 import type { CommandArgument } from "./internal.js";
 import { buildProtocolCommand, type ProtocolCommand } from "./protocol.js";
 import type { RoutingRoute } from "./routing-topology.js";
@@ -12,12 +13,20 @@ import {
 /** Plan one command against the caller's current routing snapshot. */
 export function topologyRouteData(
   args: readonly CommandArgument[],
-  route: (key: string | Buffer) => RoutingRoute
+  route: (key: string | Buffer) => RoutingRoute,
+  leaderRoute?: () => RoutingRoute | undefined
 ): RoutedCommandData | undefined {
   if (args.length === 0) return undefined;
 
   const name = commandName(args);
   if (name?.startsWith("FLOW.") === true) {
+    if (leaderRoutedFlowCommands.has(name)) {
+      const leader = leaderRoute?.();
+      return leader == null ? undefined : { route: leader };
+    }
+    if (anyMemberFlowCommands.has(name)) {
+      return undefined;
+    }
     const routed = flowRoutingData(name, args);
     return routed == null
       ? undefined

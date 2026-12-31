@@ -317,6 +317,22 @@ export const COMMAND_OPCODES = {
   "FLOW.RELEASE": 0x0261,
   /** Hands many back: `client.releaseMany()`. */
   "FLOW.RELEASE_MANY": 0x0262,
+  /** Announces a live worker in a pool and learns its preferred partitions: `client.workerHeartbeat()`. */
+  "FLOW.WORKER_HEARTBEAT": 0x0263,
+  /** Removes a stopping worker from its pool immediately: `client.workerLeave()`. */
+  "FLOW.WORKER_LEAVE": 0x0264,
+  /** Lists live workers in a pool: `client.listWorkers()`. */
+  "FLOW.WORKERS": 0x0265,
+  /** Reads S3 Flow archive totals, backlog and errors: `client.archiveStatus()`. */
+  "FLOW.ARCHIVE.STATUS": 0x0266,
+  /** Reads one archived Flow from S3: `client.archiveGet()`. */
+  "FLOW.ARCHIVE.GET": 0x0267,
+  /** Lists archived Flows of a type: `client.archiveList()`. */
+  "FLOW.ARCHIVE.LIST": 0x0268,
+  /** Brings an archived Flow back onto the node: `client.archiveRestore()`. */
+  "FLOW.ARCHIVE.RESTORE": 0x0269,
+  /** Permanently erases a Flow from the S3 archive: `client.archiveErase()`. */
+  "FLOW.ARCHIVE.ERASE": 0x026a,
   /** Asks whether a cluster is well. */
   "CLUSTER.HEALTH": 0x0301,
   /** Reads a cluster's numbers. */
@@ -387,6 +403,14 @@ export const OPCODES = {
   flowRetry: COMMAND_OPCODES["FLOW.RETRY"],
   flowRelease: COMMAND_OPCODES["FLOW.RELEASE"],
   flowReleaseMany: COMMAND_OPCODES["FLOW.RELEASE_MANY"],
+  flowWorkerHeartbeat: COMMAND_OPCODES["FLOW.WORKER_HEARTBEAT"],
+  flowWorkerLeave: COMMAND_OPCODES["FLOW.WORKER_LEAVE"],
+  flowWorkers: COMMAND_OPCODES["FLOW.WORKERS"],
+  flowArchiveStatus: COMMAND_OPCODES["FLOW.ARCHIVE.STATUS"],
+  flowArchiveGet: COMMAND_OPCODES["FLOW.ARCHIVE.GET"],
+  flowArchiveList: COMMAND_OPCODES["FLOW.ARCHIVE.LIST"],
+  flowArchiveRestore: COMMAND_OPCODES["FLOW.ARCHIVE.RESTORE"],
+  flowArchiveErase: COMMAND_OPCODES["FLOW.ARCHIVE.ERASE"],
   flowFail: COMMAND_OPCODES["FLOW.FAIL"],
   flowValuePut: COMMAND_OPCODES["FLOW.VALUE.PUT"],
   flowValueMGet: COMMAND_OPCODES["FLOW.VALUE.MGET"],
@@ -427,6 +451,8 @@ export const COMPACT_FLOW_CREATE_MANY_REQUEST = 0x90;
 export const COMPACT_FLOW_CLAIM_DUE_REQUEST = 0x91;
 /** Set in a compact claim's partition mode: a window and the preferred partitions follow. */
 export const COMPACT_CLAIM_PREFERENCE = 0x80;
+/** Set in a compact claim's partition mode: a window and the preferred states follow (ADR-066). */
+export const COMPACT_CLAIM_STATE_PREFERENCE = 0x40;
 export const COMPACT_FLOW_COMPLETE_MANY_REQUEST = 0x92;
 export const COMPACT_FLOW_COMPLETE_MANY_OK_REQUEST = 0x93;
 export const COMPACT_PIPELINE_REQUEST = 0x94;
@@ -527,6 +553,10 @@ export interface ProtocolCommand {
   readonly routing?: ProtocolRoutingHints;
   /** @internal Server-side blocking duration used to derive a safe response timeout. */
   readonly serverBlockMs?: number;
+  /** @internal Minimum request timeout in ms (e.g., 60,000 ms for `FLOW.ARCHIVE.ERASE`). */
+  readonly minTimeoutMs?: number;
+  /** @internal Explicit per-command request timeout override in ms. */
+  readonly timeoutOverrideMs?: number;
 }
 
 export type CompactClaimMode = "base" | "attrs" | "state" | "stateAttrs";

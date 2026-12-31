@@ -5,7 +5,7 @@ import type { CommandArgument } from "./internal.js";
 export function isCasMutation(args: readonly CommandArgument[]): boolean {
   const offset = commandName(args[0]) === "COMMAND_EXEC" ? 1 : 0;
   const name = commandName(args[offset]);
-  if (name === "CAS") return true;
+  if (name === "CAS" || name === "FLOW.ARCHIVE.ERASE") return true;
   if (name !== "FLOW.POLICY.SET") return false;
   for (let index = offset + 2; index < args.length; index += 2) {
     if (!Object.hasOwn(args, index)) return false;

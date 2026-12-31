@@ -7,6 +7,12 @@ export type CompactResponseOpcodes = ReadonlyMap<string, ReadonlySet<number>>;
 export interface NativeNegotiation {
   /** The server takes the Flows of preferred partitions first (ferricstore2 0.2.12+). */
   readonly claimPreference: boolean;
+  /** The server takes the Flows of preferred states first (ferricstore2 0.2.18+). */
+  readonly claimStatePreference: boolean;
+  /** The server tracks live worker pools via heartbeats (ferricstore2 0.2.18+). */
+  readonly workerHeartbeat: boolean;
+  /** The server supports S3 Flow archive commands and policy `archive` (ferricstore2 0.2.18+). */
+  readonly flowArchive: boolean;
   readonly compactResponseOpcodes: CompactResponseOpcodes;
   readonly compactPubSubPublish: boolean;
   readonly compactStreamXAdd: boolean;
@@ -40,6 +46,9 @@ export function nativeNegotiation(value: unknown): NativeNegotiation {
   const maxResponseBytes = positiveSafeInteger(field(limits, "max_response_bytes"));
   return {
     claimPreference: field(capabilities, "claim_preference") === true,
+    claimStatePreference: field(capabilities, "claim_state_preference") === true,
+    workerHeartbeat: field(capabilities, "worker_heartbeat") === true,
+    flowArchive: field(capabilities, "flow_archive") === true,
     compactResponseOpcodes: parseCompactResponseOpcodes(
       field(responseCodecs, "compact_response_opcodes")
     ),

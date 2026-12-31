@@ -275,6 +275,9 @@ async function application(client: Client, code: string): Promise<Record<string,
   }
 
   const nothing = async (): Promise<void> => { await Promise.resolve(); };
+  const workflow = new LoudWorkflow(client, { initialState: "draw", type: "page" })
+    .state("draw", () => sdk.complete())
+    .state("encode", () => sdk.complete());
   return {
     chargeCard: async () => await Promise.resolve({ id: "ch_123" }),
     client,
@@ -290,7 +293,8 @@ async function application(client: Client, code: string): Promise<Record<string,
     remaining: has("remaining") ? [await work("email-6", "email")] : [],
     sendEmail: nothing,
     sendReceipt: nothing,
-    webhook: { id: "evt-1" }
+    webhook: { id: "evt-1" },
+    workflow
   };
 }
 

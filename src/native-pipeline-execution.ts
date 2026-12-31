@@ -1,4 +1,5 @@
 import type { Command } from "./internal.js";
+import type { NativeFeatureCapabilities } from "./native-feature-gates.js";
 import {
   RequestFrameTooLargeError,
   tryCompleteAndClaimCommand,
@@ -35,7 +36,7 @@ export async function executeNativeFusedPipeline(
   compactStreamXAdd = true,
   compactPubSubPublish = true,
   supportsCompleteAndClaim = false,
-  claimPreference = false
+  capabilities: boolean | NativeFeatureCapabilities = false
 ): Promise<unknown[] | undefined> {
   commands = snapshotPipelineCommands(commands);
   options = snapshotPipelineOptions(options) ?? options;
@@ -43,13 +44,14 @@ export async function executeNativeFusedPipeline(
   if (maxPipelineCommands === 0 || commands.length > maxPipelineCommands) return undefined;
   try {
     const fused = supportsCompleteAndClaim
-      ? tryCompleteAndClaimCommand(commands, maxRequestFrameBytes, claimPreference)
+      ? tryCompleteAndClaimCommand(commands, maxRequestFrameBytes, capabilities)
       : undefined;
     const command = fused ?? tryPipelineCommand(
       commands,
       maxRequestFrameBytes,
       compactStreamXAdd,
       compactPubSubPublish,
+      capabilities
     );
     if (command == null) return undefined;
     const response = await host.executeProtocolCommand(command, laneId);
@@ -68,7 +70,8 @@ export async function executeNativePipeline(
   maxPipelineCommands: number,
   maxRequestFrameBytes: number,
   compactStreamXAdd = true,
-  compactPubSubPublish = true
+  compactPubSubPublish = true,
+  capabilities: boolean | NativeFeatureCapabilities = false
 ): Promise<unknown[]> {
   commands = snapshotPipelineCommands(commands);
   options = snapshotPipelineOptions(options) ?? options;
@@ -85,6 +88,7 @@ export async function executeNativePipeline(
       maxRequestFrameBytes,
       compactStreamXAdd,
       compactPubSubPublish,
+      capabilities
     );
   }
 
@@ -101,6 +105,7 @@ export async function executeNativePipeline(
       maxRequestFrameBytes,
       compactStreamXAdd,
       compactPubSubPublish,
+      capabilities
     );
     for (let index = 0; index < chunkResults.length; index += 1) results[start + index] = chunkResults[index];
     rejected = collectPipelineRejections(chunkResults, start, rejected);
@@ -116,7 +121,8 @@ async function executeChunk(
   options: ExecutePipelineOptions,
   maxRequestFrameBytes: number,
   compactStreamXAdd: boolean,
-  compactPubSubPublish: boolean
+  compactPubSubPublish: boolean,
+  capabilities: boolean | NativeFeatureCapabilities
 ): Promise<unknown[]> {
   try {
     const pipeline = tryPipelineCommand(
@@ -124,6 +130,7 @@ async function executeChunk(
       maxRequestFrameBytes,
       compactStreamXAdd,
       compactPubSubPublish,
+      capabilities
     );
     if (pipeline != null) {
       const response = await host.executeProtocolCommand(pipeline, laneId);
@@ -145,6 +152,7 @@ async function executeChunk(
       maxRequestFrameBytes,
       compactStreamXAdd,
       compactPubSubPublish,
+      capabilities
     );
     const second = await executeChunk(
       host,
@@ -154,6 +162,7 @@ async function executeChunk(
       maxRequestFrameBytes,
       compactStreamXAdd,
       compactPubSubPublish,
+      capabilities
     );
     return surfaceFirstPipelineItemError(mergePipelineResults(first, second), options);
   }

@@ -6,6 +6,7 @@ import {
   type FlowQueryNegotiation
 } from "./native-negotiation.js";
 import { UNAUTHENTICATED_MAX_FRAME_BYTES } from "./native-adapter-config.js";
+import type { ResolvedNativeCapabilities } from "./native-feature-gates.js";
 
 export interface AppliedNativeCapabilities {
   readonly laneQueue?: number;
@@ -17,6 +18,9 @@ export interface AppliedNativeCapabilities {
 /** Connection-local HELLO capabilities and pre-auth request-size enforcement. */
 export class NativeConnectionCapabilities {
   claimPreference = false;
+  claimStatePreference = false;
+  workerHeartbeat = false;
+  flowArchive = false;
   compactResponseOpcodes: CompactResponseOpcodes = EMPTY_COMPACT_RESPONSE_OPCODES;
   compactPubSubPublish = false;
   compactStreamXAdd = false;
@@ -35,6 +39,9 @@ export class NativeConnectionCapabilities {
     const limits = startupLimits(value);
     const negotiation = nativeNegotiation(value);
     this.claimPreference = negotiation.claimPreference;
+    this.claimStatePreference = negotiation.claimStatePreference;
+    this.workerHeartbeat = negotiation.workerHeartbeat;
+    this.flowArchive = negotiation.flowArchive;
     this.compactResponseOpcodes = negotiation.compactResponseOpcodes;
     this.compactPubSubPublish = negotiation.compactPubSubPublish;
     this.compactStreamXAdd = negotiation.compactStreamXAdd;
@@ -57,5 +64,15 @@ export class NativeConnectionCapabilities {
 
   activateAuthenticated(): void {
     this.requestFrameBytes = this.negotiatedRequestFrameBytes;
+  }
+
+  featureCapabilities(): ResolvedNativeCapabilities {
+    return {
+      claimPreference: this.claimPreference,
+      claimStatePreference: this.claimStatePreference,
+      enforceCapabilities: true,
+      flowArchive: this.flowArchive,
+      workerHeartbeat: this.workerHeartbeat
+    };
   }
 }

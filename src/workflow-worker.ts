@@ -1,3 +1,4 @@
+import { validatePreferenceBounds } from "./claim-preference.js";
 import type { ClaimedItem, FlowRecord, WorkerConfig } from "./types.js";
 import { runWorkerWaves } from "./queue-worker-run-loop.js";
 import { WorkerDrain, type HeldJob, type WorkerDrainOptions, type WorkerDrainResult } from "./worker-drain.js";
@@ -31,6 +32,7 @@ import { routeWorkflowJob, type WorkflowJobRoute } from "./workflow-job-routing.
 import type { WorkflowWorkerResult } from "./workflow-types.js";
 import { resolveWorkflowStates, type ResolvedWorkflowState } from "./workflow-utilities.js";
 import { WorkerLoginKeeper } from "./worker-login-keeper.js";
+import { WorkerPoolCoordinator, uniqueWorkerInstanceName } from "./worker-pool-coordinator.js";
 
 interface HeldWorkflowJob {
   readonly held: HeldJob;
@@ -65,6 +67,7 @@ export class WorkflowWorker {
   };
   private activeLoginKeeper?: WorkerLoginKeeper;
   private readonly holding: WorkerDrain;
+  private readonly poolCoordinator?: WorkerPoolCoordinator;
 
   /**
    * Makes a worker. {@link Workflow.worker} is the shorter way.
@@ -85,7 +88,19 @@ export class WorkflowWorker {
   }) {
     this.workflow = workflow;
     this.options = normalizeWorkflowWorkerConfig(options);
+    if (Array.isArray(this.options.preferStates) && this.options.preferStates.length > 0) {
+      const states = this.options.states ?? workflow.stateNames();
+      const pp = Array.isArray(this.options.preferPartitions) ? this.options.preferPartitions : [];
+      validatePreferenceBounds(pp, this.options.preferStates, undefined, states);
+    }
     this.holding = new WorkerDrain(workflow.client);
+    if (this.options.workerPool != null) {
+      this.poolCoordinator = new WorkerPoolCoordinator(workflow.client, {
+        onWarning: this.options.onWarning,
+        poolOptions: this.options.workerPool,
+        workerName: this.options.worker ?? uniqueWorkerInstanceName(workflow.type)
+      });
+    }
   }
 
   /**
@@ -113,7 +128,9 @@ export class WorkflowWorker {
    * ```
    */
   async drain(options: WorkerDrainOptions = {}): Promise<WorkerDrainResult> {
-    return await this.holding.drain(options, async () => undefined);
+    const result = await this.holding.drain(options, async () => undefined);
+    await this.poolCoordinator?.stopAndLeave();
+    return result;
   }
 
   /**
@@ -137,6 +154,7 @@ export class WorkflowWorker {
    */
   async runOnce(): Promise<WorkflowWorkerResult> {
     try {
+      await this.poolCoordinator?.ensureInitialized();
       return await this.holding.track(async () => await this.claimAndApply(false), emptyResult());
     } catch (error) {
       throwUnknown(error);
@@ -157,7 +175,8 @@ export class WorkflowWorker {
             claim,
             workerClaimLimit(this.options, this.workflow.client.flowManyBatchLimit),
             batch === 0 && claims.length === 1,
-            singleSlice
+            singleSlice,
+            claims.length > 1
           );
           if (jobs.length === 0) {
             result.emptyClaims += 1;
@@ -225,6 +244,7 @@ export class WorkflowWorker {
    * ```
    */
   async run(): Promise<void> {
+    if (this.poolCoordinator != null) await this.poolCoordinator.start();
     const keeper = new WorkerLoginKeeper(this.workflow.client, {
       onDrain: (reason, timeoutMs) => {
         void this.drain({
@@ -242,6 +262,7 @@ export class WorkflowWorker {
     } catch (error) {
       throwUnknown(error);
     } finally {
+      await this.poolCoordinator?.stopAndLeave();
       if (this.activeLoginKeeper === keeper) this.activeLoginKeeper = undefined;
       await keeper.stop();
     }
@@ -271,7 +292,7 @@ export class WorkflowWorker {
         for (const claim of [...claims.slice(next), ...claims.slice(0, next)]) {
           if (workerSignalAborted(options.signal)) break;
           next = (claims.indexOf(claim) + 1) % claims.length;
-          const jobs = await this.claim(claim, limit, useBlocking && claims.length === 1, true);
+          const jobs = await this.claim(claim, limit, useBlocking && claims.length === 1, true, claims.length > 1);
           if (jobs.length > 0) return this.holdJobs(jobs, claim, states);
         }
         return [];
@@ -331,12 +352,13 @@ export class WorkflowWorker {
     claim: WorkflowClaim,
     limit: number,
     useBlocking: boolean,
-    singleSlice: boolean
+    singleSlice: boolean,
+    splitClaim = false
   ): Promise<(FlowRecord | ClaimedItem)[]> {
     const claimConfig = this.options.signal == null
       ? { ...this.options, signal: this.holding.signal() }
       : this.options;
-    const worker = this.options.worker ?? this.workflow.defaultWorker;
+    const worker = this.options.worker ?? this.poolCoordinator?.worker ?? this.workflow.defaultWorker;
     return await claimWithDrainableBlock(
       claimConfig,
       useBlocking,
@@ -348,7 +370,15 @@ export class WorkflowWorker {
             limit,
             async (size) => await this.workflow.client.claimDue(
               this.workflow.type,
-              workflowClaimOptions(claim, this.options, worker, size, blockMs)
+              workflowClaimOptions(
+                claim,
+                this.options,
+                worker,
+                size,
+                blockMs,
+                this.poolCoordinator?.assignedPartitions,
+                splitClaim
+              )
             ),
             async () => await waitForRoom(blockMs, claimConfig.signal)
           );

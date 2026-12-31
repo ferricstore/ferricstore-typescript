@@ -52,7 +52,8 @@ export function validateRawFlowClaimBlockOptions(args: readonly CommandArgument[
         break;
       case "STATES":
       case "PARTITIONS":
-      case "PREFER_PARTITIONS": {
+      case "PREFER_PARTITIONS":
+      case "PREFER_STATES": {
         const count = Number(args[index + 1]);
         const valuesStart = index + 2;
         if (
