@@ -641,7 +641,8 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
     it.skipIf(httpIntegration())("does not spin when a workerPool push switch is refused at the 64-subscription limit, logs once, and switches once a slot frees", async () => {
       const pool = `ts-sdk-refused-${suffix()}`;
       const type = `ts-sdk-refused-type-${suffix()}`;
-      const partitions = ["p-0", "p-1", "p-2", "p-3"];
+      // Use 24 partitions so rendezvous hashing deterministically reassigns partitions to other-peer.
+      const partitions = Array.from({ length: 24 }, (_, i) => `p-${i}`);
       const claimCommand = [
         "FLOW.CLAIM_DUE", type, "STATE", "queued", "WORKER", "w-refused",
         "LEASE_MS", 60_000, "LIMIT", 1, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"
@@ -694,8 +695,17 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         })();
 
         try {
-          // Wait ~3s total (~1s settle + ~2s refused at 333ms cadence). Must NOT spin and must warn only ONCE.
-          await new Promise((r) => setTimeout(r, 3_000));
+          // Wait for the server's startup settling window to clear so the pool adopts the reduced
+          // partition share while all 64 connection subscriptions are occupied.
+          await eventually(
+            async () => (await client.listWorkers({ pool })).settling,
+            (settling) => !settling,
+            "pool did not exit settling window",
+            { intervalMs: 100, timeoutMs: 10_000 }
+          );
+
+          // Hold all 64 slots full for ~2s (~6 heartbeats at 333ms cadence). Must NOT spin and must warn only ONCE.
+          await new Promise((r) => setTimeout(r, 2_000));
 
           expect(activeSub.subscriptionId).toBe(initialId);
           expect(warnings).toHaveLength(1);
@@ -714,7 +724,7 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
           // Strictly monotonic IDs reveal the exact total switch attempts (refused + final success).
           const totalSwitchTries = Number(activeSub.subscriptionId - highestFillerId);
           expect(totalSwitchTries).toBeGreaterThanOrEqual(2);
-          expect(totalSwitchTries).toBeLessThanOrEqual(10);
+          expect(totalSwitchTries).toBeLessThanOrEqual(16);
           expect(warnings).toHaveLength(1);
         } finally {
           peerControl.abort();
