@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -758,6 +758,7 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         const stopStartedAt = Date.now();
         process.kill(isolated.pid, "SIGSTOP");
         try {
+          await waitForProcessStopped(isolated.pid);
           await expect(
             sub.updatePreferences({ preferPartitions: ["p-2"] })
           ).rejects.toBeInstanceOf(RequestTimeoutError);
@@ -828,6 +829,25 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
 export type { FlowRecord };
 
 const READY_PORT_PATTERN = /^READY port=(\d+)/mu;
+
+async function waitForProcessStopped(pid: number): Promise<void> {
+  if (process.platform === "linux") {
+    const deadline = Date.now() + 1_000;
+    while (Date.now() < deadline) {
+      try {
+        const stat = await readFile(`/proc/${pid}/stat`, "utf8");
+        const closeParen = stat.lastIndexOf(")");
+        if (closeParen >= 0 && stat.slice(closeParen + 2).startsWith("T")) {
+          return;
+        }
+      } catch {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 5));
+    }
+  }
+  await new Promise((r) => setTimeout(r, 50));
+}
 
 async function startIsolatedFerricstore2(
   binaryPath: string
