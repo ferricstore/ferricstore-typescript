@@ -113,7 +113,7 @@ Whole programs to read and run:
 
 ## Server
 
-TypeScript SDK `0.25.0` targets Rust `ferricstore2` (`v0.2.17` or newer). It runs either:
+TypeScript SDK `0.26.0` targets Rust `ferricstore2` (`v0.2.17` or newer). It runs either:
 
 - **embedded** inside your Node.js process via `@ferricstore/ferricstore2` and `FerricStoreClient.embedded()`; or
 - **standalone** (single node or cluster) via `npx @ferricstore/ferricstore2` or the `ferricstore2` release binary, connected with `FerricStoreClient.fromUrl()` / `FerricStoreClient.fromUrls()`.

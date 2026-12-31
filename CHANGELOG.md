@@ -6,6 +6,35 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-31
+
+### Added
+
+- Temporary logins API on `FerricStoreClient` for `ferricstore2` `v0.2.17+`:
+  `issueTemporaryLogin()` (`ACL ISSUE`), `renewTemporaryLogin()` (`ACL RENEW`),
+  `revokeTemporaryLogins()` (`ACL REVOKE`), and `listTemporaryLogins()` (`ACL ISSUED`), along with
+  the `TemporaryLogin` class (which redacts `password` as `"[REDACTED]"` in `toString()`,
+  `toJSON()`, `JSON.stringify()`, and `util.inspect()`) and its TypeScript types. See
+  [Security and temporary logins](docs/security.md).
+- Automatic zero-config worker self-renewal for temporary logins: `QueueWorker`,
+  `WorkflowWorker`, and `FlowPushSubscription` automatically probe `ACL RENEW` when connected with
+  a non-`default` username, schedule clock-skew-safe background renewals anchored to the monotonic
+  clock (calibrated from server renewal responses, HTTP `Date` headers, and Flow lease deadlines),
+  drain gracefully when `maxExpiresAtMs` is reached or when a login is revoked or expires, and
+  notify callers once via the new `onLoginExpiring` callback on `WorkerConfig` and
+  `OpenFlowPushOptions`. `ReconnectingExecutor` also stops immediately on permanent authentication
+  rejections (`WRONGPASS` / `NOAUTH`) instead of spinning reconnect retries.
+- Optional `leaseExpiresAtMs` field on `ClaimedItem` and `FlowRecord` when reported by the server.
+
+### Changed
+
+- Migrated the SDK, CI, live integration test suites, and documentation exclusively to Rust
+  `ferricstore2` (native protocol v1), raising `FERRICSTORE_MINIMUM_SERVER_VERSION` and
+  `package.json#ferricstore.minimumServerVersion` to `"0.2.17"` and removing legacy Docker server
+  test harnesses.
+- Bumped overridden dev transitive dependencies (`tar` to `8.2.3`, `ws` to `8.23.4`) to resolve
+  audit advisories.
+
 ## [0.25.0] - 2026-12-27
 
 ### Added
