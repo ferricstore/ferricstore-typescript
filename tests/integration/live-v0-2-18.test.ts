@@ -326,8 +326,8 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
       };
 
       const adapter = await NativeAdapter.fromUrl(url());
-      let stopSwitch = false;
-      let stopWatch = false;
+      const switchControl = new AbortController();
+      const watchControl = new AbortController();
       let switches = 0;
       let switchErrors = 0;
       let maxRunning = 0;
@@ -344,20 +344,20 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         });
 
         const switcher = (async () => {
-          for (let i = 0; !stopSwitch; i += 1) {
+          for (let i = 0; !switchControl.signal.aborted; i += 1) {
             const partition = partitions[i % partitions.length] ?? "p-0";
             try {
               await sub.updatePreferences({ preferPartitions: [partition] });
               switches += 1;
             } catch {
-              if (!stopSwitch) switchErrors += 1;
+              if (!switchControl.signal.aborted) switchErrors += 1;
             }
             await new Promise((r) => setTimeout(r, 5));
           }
         })();
 
         const watcher = (async () => {
-          while (!stopWatch) {
+          while (!watchControl.signal.aborted) {
             const running = await infoRunning();
             if (running > maxRunning) maxRunning = running;
             await new Promise((r) => setTimeout(r, 20));
@@ -383,7 +383,7 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
           await sub.grantCredits(batch.length);
         }
 
-        stopSwitch = true;
+        switchControl.abort();
         await switcher;
         // Drain any remaining delivered batches (at most initialCredits) and complete them.
         for (;;) {
@@ -400,7 +400,7 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
           }
         }
         await sub.close();
-        stopWatch = true;
+        watchControl.abort();
         await watcher;
 
         const endRunning = await infoRunning();
@@ -413,8 +413,8 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         expect(switches).toBeGreaterThan(10);
         expect(maxRunning).toBeLessThanOrEqual(initialCredits + 2);
       } finally {
-        stopSwitch = true;
-        stopWatch = true;
+        switchControl.abort();
+        watchControl.abort();
         await adapter.close();
       }
     }, 30_000);
@@ -449,8 +449,8 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
       };
 
       const adapter = await NativeAdapter.fromUrl(url());
-      let stopChurn = false;
-      let stopWatch = false;
+      const churnControl = new AbortController();
+      const watchControl = new AbortController();
       let maxRunning = 0;
       let completed = 0;
       let stalled = false;
@@ -469,9 +469,9 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         const churner = (async () => {
           const activePeers: string[] = [];
           try {
-            for (let round = 0; !stopChurn; round += 1) {
+            for (let round = 0; !churnControl.signal.aborted; round += 1) {
               if (round % 2 === 0) {
-                for (let p = 0; p < 4 && !stopChurn; p += 1) {
+                for (let p = 0; p < 4 && !churnControl.signal.aborted; p += 1) {
                   const peer = `churn-peer-${round}-${p}`;
                   activePeers.push(peer);
                   await client.workerHeartbeat({ partitionKeys: partitions, pool, ttlMs: 2_000, worker: peer });
@@ -492,7 +492,7 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         })();
 
         const watcher = (async () => {
-          while (!stopWatch) {
+          while (!watchControl.signal.aborted) {
             const running = await infoRunning();
             if (running > maxRunning) maxRunning = running;
             await new Promise((r) => setTimeout(r, 20));
@@ -518,7 +518,7 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
           await sub.grantCredits(batch.length);
         }
 
-        stopChurn = true;
+        churnControl.abort();
         await churner;
         for (;;) {
           const batch = await sub.next(300);
@@ -535,7 +535,7 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         }
         const finalSubId = sub.subscriptionId;
         await sub.close();
-        stopWatch = true;
+        watchControl.abort();
         await watcher;
 
         const endRunning = await infoRunning();
@@ -547,8 +547,8 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         expect(finalSubId).toBeGreaterThan(firstSubId);
         expect(maxRunning).toBeLessThanOrEqual(initialCredits + 2);
       } finally {
-        stopChurn = true;
-        stopWatch = true;
+        churnControl.abort();
+        watchControl.abort();
         await adapter.close();
       }
     }, 30_000);
