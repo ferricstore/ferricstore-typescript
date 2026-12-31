@@ -1,13 +1,19 @@
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   ArchiveError,
   JsonCodec,
   NativeAdapter,
   QueueClient,
+  RequestTimeoutError,
   WorkflowClient,
   complete,
   type ClaimedItem,
   type FerricStoreClient,
+  type FlowPushSubscription,
   type FlowRecord
 } from "../../src/index.js";
 import { eventually, httpIntegration, integrationClient, suffix, url } from "./live-support.js";
@@ -631,6 +637,176 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
         await Promise.allSettled(wfClients.map((c) => c.close()));
       }
     }, 20_000);
+
+    it.skipIf(httpIntegration())("does not spin when a workerPool push switch is refused at the 64-subscription limit, logs once, and switches once a slot frees", async () => {
+      const pool = `ts-sdk-refused-${suffix()}`;
+      const type = `ts-sdk-refused-type-${suffix()}`;
+      const partitions = ["p-0", "p-1", "p-2", "p-3"];
+      const claimCommand = [
+        "FLOW.CLAIM_DUE", type, "STATE", "queued", "WORKER", "w-refused",
+        "LEASE_MS", 60_000, "LIMIT", 1, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"
+      ];
+      const warnings: string[] = [];
+      const adapter = await NativeAdapter.fromUrl(url());
+      const fillers: FlowPushSubscription[] = [];
+      let sub: FlowPushSubscription | undefined;
+      try {
+        sub = await adapter.openFlowPushSubscription({
+          claimCommand,
+          initialCredits: 1,
+          maxBatch: 1,
+          onWarning: (message) => { warnings.push(message); },
+          workerPool: { partitionKeys: partitions, pool, ttlMs: 1_000 }
+        });
+        const activeSub = sub;
+        const initialId = activeSub.subscriptionId;
+
+        // Fill the remaining 63 slots so all 64 subscriptions on this connection are occupied.
+        for (let i = 0; i < 63; i += 1) {
+          fillers.push(await adapter.openFlowPushSubscription({
+            claimCommand,
+            initialCredits: 0,
+            maxBatch: 1
+          }));
+        }
+        const highestFillerId = fillers[fillers.length - 1]?.subscriptionId ?? initialId;
+
+        // Another worker joins the pool with ttlMs=1000 (kept alive) so the pool settles in ~1s
+        // and shrinks our worker's assignment while all 64 connection subscriptions are occupied.
+        const peerControl = new AbortController();
+        await client.workerHeartbeat({
+          partitionKeys: partitions,
+          pool,
+          ttlMs: 1_000,
+          worker: "other-peer"
+        });
+        const peerKeeper = (async () => {
+          while (!peerControl.signal.aborted) {
+            await new Promise((r) => setTimeout(r, 300));
+            if (peerControl.signal.aborted) break;
+            await client.workerHeartbeat({
+              partitionKeys: partitions,
+              pool,
+              ttlMs: 1_000,
+              worker: "other-peer"
+            }).catch(() => undefined);
+          }
+        })();
+
+        try {
+          // Wait ~3s total (~1s settle + ~2s refused at 333ms cadence). Must NOT spin and must warn only ONCE.
+          await new Promise((r) => setTimeout(r, 3_000));
+
+          expect(activeSub.subscriptionId).toBe(initialId);
+          expect(warnings).toHaveLength(1);
+
+          // Free 1 slot on the connection -> next adopted heartbeat switches cleanly within ~2s!
+          const firstFiller = fillers.shift();
+          if (firstFiller != null) await firstFiller.close();
+
+          await eventually(
+            async () => activeSub.subscriptionId,
+            (id) => id !== initialId,
+            "pool push subscription did not switch after a subscription slot freed",
+            { intervalMs: 50, timeoutMs: 2_000 }
+          );
+
+          // Strictly monotonic IDs reveal the exact total switch attempts (refused + final success).
+          const totalSwitchTries = Number(activeSub.subscriptionId - highestFillerId);
+          expect(totalSwitchTries).toBeGreaterThanOrEqual(2);
+          expect(totalSwitchTries).toBeLessThanOrEqual(10);
+          expect(warnings).toHaveLength(1);
+        } finally {
+          peerControl.abort();
+          await peerKeeper;
+        }
+      } finally {
+        await client.workerLeave({ pool, worker: "other-peer" }).catch(() => undefined);
+        await Promise.allSettled(fillers.map((item) => item.close()));
+        await sub?.close().catch(() => undefined);
+        await adapter.close();
+      }
+    }, 30_000);
+
+    it.skipIf(
+      httpIntegration() || process.platform === "win32" || process.env.FERRICSTORE_BINARY == null || process.env.FERRICSTORE_BINARY === ""
+    )("cleans up ghost subscription on timed-out switch (SIGSTOP/SIGCONT), keeps connection healthy, and leaves all 63 slots usable", async () => {
+      const binaryPath = process.env.FERRICSTORE_BINARY;
+      if (binaryPath == null || binaryPath === "") return;
+
+      const isolated = await startIsolatedFerricstore2(binaryPath);
+      const childUrl = `ferric://127.0.0.1:${isolated.port}`;
+      const type = `ts-sdk-timeout-${suffix()}`;
+      const claimCommand = [
+        "FLOW.CLAIM_DUE", type, "STATE", "queued", "WORKER", "w-timeout",
+        "LEASE_MS", 60_000, "LIMIT", 1, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"
+      ];
+      const adapter = await NativeAdapter.fromUrl(childUrl, { timeoutMs: 300 });
+      const auxiliary: FlowPushSubscription[] = [];
+      let sub: FlowPushSubscription | undefined;
+      try {
+        sub = await adapter.openFlowPushSubscription({
+          claimCommand,
+          initialCredits: 0,
+          maxBatch: 1,
+          preferPartitions: ["p-0"]
+        });
+        await sub.updatePreferences({ preferPartitions: ["p-1"] });
+        const idBeforeStop = sub.subscriptionId;
+
+        // Pause only our isolated child ferricstore2 process for ~400ms (SIGCONT guaranteed in finally).
+        const stopStartedAt = Date.now();
+        process.kill(isolated.pid, "SIGSTOP");
+        try {
+          await waitForProcessStopped(isolated.pid);
+          await expect(
+            sub.updatePreferences({ preferPartitions: ["p-2"] })
+          ).rejects.toBeInstanceOf(RequestTimeoutError);
+          const remainingStopMs = Math.max(0, 400 - (Date.now() - stopStartedAt));
+          if (remainingStopMs > 0) {
+            await new Promise((r) => setTimeout(r, remainingStopMs));
+          }
+        } finally {
+          try {
+            process.kill(isolated.pid, "SIGCONT");
+          } catch {
+            // Child already exited.
+          }
+        }
+
+        // Wait briefly for server to process the late SUBSCRIBE and best-effort UNSUBSCRIBE.
+        await new Promise((r) => setTimeout(r, 300));
+        expect(sub.closed).toBe(false);
+        expect(sub.subscriptionId).toBe(idBeforeStop);
+
+        // Next 3 switches succeed and NEVER reuse the timed-out subscription ID!
+        const timedOutId = idBeforeStop + 1n;
+        for (const partition of ["p-2", "p-3", "p-0"]) {
+          await sub.updatePreferences({ preferPartitions: [partition] });
+          expect(sub.subscriptionId).toBeGreaterThan(timedOutId);
+        }
+
+        // All 63 remaining slots of the 64-subscription connection limit MUST be usable (0 leaked slots!).
+        for (let i = 0; i < 63; i += 1) {
+          auxiliary.push(await adapter.openFlowPushSubscription({
+            claimCommand,
+            initialCredits: 0,
+            maxBatch: 1
+          }));
+        }
+        expect(auxiliary).toHaveLength(63);
+
+        // And the 64th auxiliary subscription (65th total) is refused, proving the limit is 64 and 0 slots leaked.
+        await expect(
+          adapter.openFlowPushSubscription({ claimCommand, initialCredits: 0, maxBatch: 1 })
+        ).rejects.toThrow(/subscription|limit|max/iu);
+      } finally {
+        await Promise.allSettled(auxiliary.map((item) => item.close()));
+        await sub?.close().catch(() => undefined);
+        await adapter.close();
+        await isolated.stop();
+      }
+    }, 30_000);
   });
 
   describe("ADR-068 archive status on unconfigured node", () => {
@@ -651,3 +827,118 @@ describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () =>
 });
 
 export type { FlowRecord };
+
+const READY_PORT_PATTERN = /^READY port=(\d+)/mu;
+
+async function waitForProcessStopped(pid: number): Promise<void> {
+  if (process.platform === "linux") {
+    const deadline = Date.now() + 1_000;
+    while (Date.now() < deadline) {
+      try {
+        const stat = await readFile(`/proc/${pid}/stat`, "utf8");
+        const closeParen = stat.lastIndexOf(")");
+        if (closeParen >= 0 && stat.slice(closeParen + 2).startsWith("T")) {
+          return;
+        }
+      } catch {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 5));
+    }
+  }
+  await new Promise((r) => setTimeout(r, 50));
+}
+
+async function startIsolatedFerricstore2(
+  binaryPath: string
+): Promise<{ readonly pid: number; readonly port: number; readonly stop: () => Promise<void> }> {
+  const workDir = await mkdtemp(join(tmpdir(), "ferricstore-ts-v0218-timeout-"));
+  const dataDir = join(workDir, "data");
+  const child = spawn(
+    binaryPath,
+    ["--data-dir", dataDir, "--host", "127.0.0.1", "--port", "0", "--client-clock", "true"],
+    {
+      env: { ...process.env, FERRICSTORE_STOP_WITH_STDIN: "true" },
+      stdio: ["pipe", "pipe", "pipe"]
+    }
+  );
+  child.stdin?.on("error", () => undefined);
+  let output = "";
+  const remember = (chunk: Buffer): void => {
+    output = (output + chunk.toString("utf8")).slice(-16_384);
+  };
+  child.stdout?.on("data", remember);
+  child.stderr?.on("data", remember);
+
+  const exited = new Promise<number | null>((resolve) => {
+    child.once("close", (code) => resolve(code));
+    child.once("error", () => resolve(null));
+  });
+
+  const stop = async (): Promise<void> => {
+    try {
+      if (child.pid != null) {
+        try {
+          process.kill(child.pid, "SIGCONT");
+        } catch {
+          // Process already exited.
+        }
+      }
+      if (child.exitCode == null && child.signalCode == null) {
+        child.stdin?.end();
+        const stopped = await Promise.race([
+          exited.then(() => true),
+          new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2_000))
+        ]);
+        if (!stopped) {
+          child.kill("SIGTERM");
+          const terminated = await Promise.race([
+            exited.then(() => true),
+            new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3_000))
+          ]);
+          if (!terminated) {
+            child.kill("SIGKILL");
+            await exited;
+          }
+        }
+      } else {
+        await exited;
+      }
+    } finally {
+      await rm(workDir, { force: true, recursive: true });
+    }
+  };
+
+  try {
+    const port = await new Promise<number>((resolve, reject) => {
+      const cleanup = (): void => {
+        clearTimeout(timer);
+        child.stdout?.off("data", onData);
+      };
+      const resolveReady = (value: number): void => {
+        cleanup();
+        resolve(value);
+      };
+      const rejectReady = (error: Error): void => {
+        cleanup();
+        reject(error);
+      };
+      const onData = (): void => {
+        const match = READY_PORT_PATTERN.exec(output);
+        if (match?.[1] != null) resolveReady(Number(match[1]));
+      };
+      const timer = setTimeout(() => {
+        rejectReady(new Error(`isolated ferricstore2 did not print READY within 20s\n${output}`));
+      }, 20_000);
+      child.stdout?.on("data", onData);
+      onData();
+      child.once("error", (error) => rejectReady(error));
+      void exited.then((code) => rejectReady(new Error(`isolated ferricstore2 exited early (${String(code)})\n${output}`)));
+    });
+    if (child.pid == null) throw new Error("isolated ferricstore2 spawned without a PID");
+    return { pid: child.pid, port, stop };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}

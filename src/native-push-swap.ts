@@ -1,4 +1,9 @@
-import { FerricStoreError } from "./errors.js";
+import {
+  ConnectionClosedError,
+  FerricStoreError,
+  RequestNotSentError,
+  RequestTimeoutError
+} from "./errors.js";
 import type { Command, CommandArgument } from "./internal.js";
 import type { NativeFeatureCapabilities } from "./native-feature-gates.js";
 import { asText, isBoolToken } from "./protocol-core.js";
@@ -87,6 +92,9 @@ export interface PushSubscriptionState {
 /** @internal Swap trigger mode: explicit caller update vs coalesced background pool rebalance. */
 export type PushSwapMode = "background" | "explicit";
 
+/** @internal Outcome of a preference swap attempt. */
+export type PushSwapOutcome = "closed" | "deferred" | "failed" | "noop" | "swapped";
+
 /** @internal Context passed from `FlowPushSubscription` when swapping subscriptions. */
 export interface PushSwapContext {
   readonly laneId: number;
@@ -100,13 +108,15 @@ export interface PushSwapContext {
   readonly needsDrainingSlot: () => boolean;
   readonly waitForDrainingSlot: () => Promise<boolean>;
   readonly markBackgroundSwapDeferred: () => void;
+  readonly onSwapNoopOrSucceeded: () => void;
   readonly allocateAndRegister: () => PushSubscriptionState;
   readonly forgetSub: (id: bigint) => void;
+  readonly unsubscribeUnknownOutcome: (id: bigint) => void;
   readonly swapActive: (newSub: PushSubscriptionState, key: string) => PushSubscriptionState;
   readonly keepDraining: (oldSub: PushSubscriptionState) => void;
   readonly unsubscribeImmediately: (oldSub: PushSubscriptionState) => Promise<void>;
   readonly executeProtocolCommand: (command: ProtocolCommand, laneId?: number) => Promise<unknown>;
-  readonly emitWarning: (message: string, error: unknown) => void;
+  readonly emitBackgroundSwapWarningOnce: (message: string, error: unknown) => void;
 }
 
 /** Parse a `FLOW.CLAIM_DUE` command with option-arity awareness. */
@@ -375,6 +385,28 @@ export function hasDynamicPushPreferences(state: PushPreferenceState): boolean {
 }
 
 /**
+ * Whether a failed `FLOW.PUSH.SUBSCRIBE` had an unknown server outcome (timeout or abort where the
+ * request may have reached the server on a still-open connection), so a best-effort
+ * `FLOW.PUSH.UNSUBSCRIBE` must be dispatched to prevent leaking a connection subscription slot.
+ */
+export function shouldUnsubscribeUnknownSubscribeOutcome(
+  error: unknown,
+  isUnavailable: () => boolean
+): boolean {
+  if (isUnavailable()) return false;
+  if (error instanceof ConnectionClosedError || error instanceof RequestNotSentError) {
+    return false;
+  }
+  if (error instanceof RequestTimeoutError) {
+    return error.requestDisposition !== "unsent";
+  }
+  if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Open a replacement push subscription with `0` initial credits and install it as `active` so all
  * subsequent `grantCredits` go to it. Keep the old subscription open in `draining` while it still
  * has `credits > 0` or `inFlightGrants > 0`; unsubscribe it immediately only when both are `0`.
@@ -382,28 +414,36 @@ export function hasDynamicPushPreferences(state: PushPreferenceState): boolean {
 export async function executePushPreferenceSwap(
   ctx: PushSwapContext,
   mode: PushSwapMode
-): Promise<void> {
+): Promise<PushSwapOutcome> {
   const rethrow = mode === "explicit";
   if (ctx.isClosed()) {
     if (rethrow) throw new FerricStoreError("flow push subscription is closed");
-    return;
+    return "closed";
   }
 
   let next = evaluateNextPreference(ctx, rethrow);
-  if (next == null || next.key === ctx.getPreferenceKey()) return;
+  if (next == null) return "failed";
+  if (next.key === ctx.getPreferenceKey()) {
+    ctx.onSwapNoopOrSucceeded();
+    return "noop";
+  }
 
   while (!ctx.isClosed() && ctx.needsDrainingSlot()) {
     if (mode === "background") {
       // Never block background pool heartbeats or the swap queue when draining slots are full.
       ctx.markBackgroundSwapDeferred();
-      return;
+      return "deferred";
     }
     const ready = await ctx.waitForDrainingSlot();
     if (ctx.isClosed()) {
       throw new FerricStoreError("flow push subscription is closed");
     }
     next = evaluateNextPreference(ctx, rethrow);
-    if (next == null || next.key === ctx.getPreferenceKey()) return;
+    if (next == null) return "failed";
+    if (next.key === ctx.getPreferenceKey()) {
+      ctx.onSwapNoopOrSucceeded();
+      return "noop";
+    }
     if (!ready && ctx.needsDrainingSlot()) {
       throw new FerricStoreError("timed out waiting for a draining push subscription slot to free");
     }
@@ -411,7 +451,7 @@ export async function executePushPreferenceSwap(
 
   if (ctx.isClosed()) {
     if (rethrow) throw new FerricStoreError("flow push subscription is closed");
-    return;
+    return "closed";
   }
 
   const newSub = ctx.allocateAndRegister();
@@ -427,9 +467,15 @@ export async function executePushPreferenceSwap(
     await ctx.executeProtocolCommand(subscribeCmd, ctx.laneId);
   } catch (error) {
     ctx.forgetSub(newSub.id);
+    if (shouldUnsubscribeUnknownSubscribeOutcome(error, ctx.isClosed)) {
+      ctx.unsubscribeUnknownOutcome(newSub.id);
+    }
     if (rethrow) throw error;
-    ctx.emitWarning("push subscription preference swap failed; keeping current subscription", error);
-    return;
+    ctx.emitBackgroundSwapWarningOnce(
+      "push subscription preference swap failed; keeping current subscription",
+      error
+    );
+    return "failed";
   }
 
   if (ctx.isClosed()) {
@@ -439,19 +485,21 @@ export async function executePushPreferenceSwap(
     } catch {
       // Best-effort cleanup after concurrent close.
     }
-    return;
+    return "closed";
   }
 
   const oldSub = ctx.swapActive(newSub, next.key);
-  if (oldSub.closedByServer || oldSub.unsubscribing) return;
+  ctx.onSwapNoopOrSucceeded();
+  if (oldSub.closedByServer || oldSub.unsubscribing) return "swapped";
 
   if (oldSub.inFlightGrants === 0 && oldSub.credits <= 0) {
     // Old subscription already has zero credits and no in-flight grants; unsubscribe immediately.
     await ctx.unsubscribeImmediately(oldSub);
-    return;
+    return "swapped";
   }
 
   ctx.keepDraining(oldSub);
+  return "swapped";
 }
 
 function evaluateNextPreference(
@@ -462,7 +510,10 @@ function evaluateNextPreference(
     return buildEffectivePushClaimCommand(ctx.preferenceState, ctx.workerPool?.assignedPartitions);
   } catch (error) {
     if (rethrow) throw error;
-    ctx.emitWarning("push subscription preference evaluation failed; keeping current subscription", error);
+    ctx.emitBackgroundSwapWarningOnce(
+      "push subscription preference evaluation failed; keeping current subscription",
+      error
+    );
     return undefined;
   }
 }

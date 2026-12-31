@@ -249,6 +249,27 @@ export class PushSubCreditTracker {
     }
   }
 
+  /**
+   * Dispatch a fire-and-forget best-effort `FLOW.PUSH.UNSUBSCRIBE` for a candidate subscription
+   * whose `FLOW.PUSH.SUBSCRIBE` failed with an unknown outcome (e.g., timeout or abort).
+   */
+  scheduleUnknownOutcomeUnsubscribe(subscriptionId: bigint): void {
+    let commandPromise: Promise<unknown>;
+    try {
+      commandPromise = this.transport.executeProtocolCommand(
+        buildFlowPushUnsubscribeCommand(subscriptionId),
+        this.laneId
+      );
+    } catch {
+      return;
+    }
+    const task = commandPromise.then(() => undefined, () => undefined);
+    this.pendingUnsubscribes.add(task);
+    void task.finally(() => {
+      this.pendingUnsubscribes.delete(task);
+    });
+  }
+
   failAll(): void {
     this.activeEntry.active = false;
     this.draining.clear();

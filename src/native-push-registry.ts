@@ -7,11 +7,16 @@ import {
   type FlowPushTransport,
   type OpenFlowPushOptions
 } from "./native-push-subscription.js";
-import { buildEffectivePushClaimCommand, createPushPreferenceState } from "./native-push-swap.js";
+import {
+  buildEffectivePushClaimCommand,
+  createPushPreferenceState,
+  shouldUnsubscribeUnknownSubscribeOutcome
+} from "./native-push-swap.js";
 import type { NativeRequestScheduler } from "./native-request-scheduler.js";
 import type { NativeWriteQueue } from "./native-write-queue.js";
 import {
   buildFlowPushSubscribeCommand,
+  buildFlowPushUnsubscribeCommand,
   type FlowPushBatchMessage,
   type ProtocolCommand
 } from "./protocol.js";
@@ -82,7 +87,7 @@ export class FlowPushRegistry {
         poolOptions: validatedPool,
         workerName: defaultWorkerName,
         onWarning: options.onWarning,
-        onAssignedChanged: () => { holder.subscription?.notifyWorkerPoolAssignmentChanged(); }
+        onHeartbeatAdopted: () => { holder.subscription?.notifyWorkerPoolAssignmentChanged(); }
       });
       await workerPool.start();
     }
@@ -126,6 +131,13 @@ export class FlowPushRegistry {
       await execute(command, laneId);
     } catch (error) {
       this.subscriptions.delete(subscriptionId);
+      if (shouldUnsubscribeUnknownSubscribeOutcome(error, isUnavailable)) {
+        try {
+          void execute(buildFlowPushUnsubscribeCommand(subscriptionId), laneId).catch(() => undefined);
+        } catch {
+          // Best-effort cleanup after unknown-outcome SUBSCRIBE failure.
+        }
+      }
       if (workerPool != null) await workerPool.stopAndLeave();
       throw error;
     }

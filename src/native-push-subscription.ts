@@ -10,7 +10,8 @@ import {
   hasDynamicPushPreferences,
   type FlowPushPreferenceUpdate,
   type PushPreferenceState,
-  type PushSwapMode
+  type PushSwapMode,
+  type PushSwapOutcome
 } from "./native-push-swap.js";
 import type { FlowPushBatchMessage, ProtocolCommand } from "./protocol.js";
 import type { LoginExpiringEvent } from "./temporary-logins.js";
@@ -131,6 +132,7 @@ export class FlowPushSubscription {
   private swapChain: Promise<void> = Promise.resolve();
   private backgroundSwapQueued = false;
   private deferredBackgroundSwap = false;
+  private backgroundSwapFailureLogged = false;
 
   /**
    * Made by {@link NativeAdapter.openFlowPushSubscription}; call it yourself only in a test.
@@ -254,18 +256,25 @@ export class FlowPushSubscription {
     await this.requestPreferenceSwap("explicit");
   }
 
-  /** @internal Trigger a coalesced background preference swap when worker-pool assignments change. */
+  /** @internal Trigger a coalesced background preference swap on an adopted worker-pool heartbeat. */
   notifyWorkerPoolAssignmentChanged(): void {
     if (this.closedState || this.lifecycle == null) return;
     if (this.backgroundSwapQueued) return;
     this.backgroundSwapQueued = true;
-    void this.requestPreferenceSwap("background").finally(() => {
+    void this.requestPreferenceSwap("background").then((outcome) => {
       this.backgroundSwapQueued = false;
-      if (!this.closedState && !this.deferredBackgroundSwap && this.hasPendingPreferenceChangeSafe()) {
+      if (
+        outcome === "swapped"
+        && !this.closedState
+        && !this.deferredBackgroundSwap
+        && this.hasPendingPreferenceChangeSafe()
+      ) {
         queueMicrotask(() => {
           if (!this.closedState) this.notifyWorkerPoolAssignmentChanged();
         });
       }
+    }, () => {
+      this.backgroundSwapQueued = false;
     });
   }
 
@@ -435,10 +444,10 @@ export class FlowPushSubscription {
     }
   }
 
-  private requestPreferenceSwap(mode: PushSwapMode): Promise<void> {
+  private requestPreferenceSwap(mode: PushSwapMode): Promise<PushSwapOutcome> {
     const lifecycle = this.lifecycle;
-    if (lifecycle == null) return Promise.resolve();
-    const run = (): Promise<void> => executePushPreferenceSwap({
+    if (lifecycle == null) return Promise.resolve("noop");
+    const run = (): Promise<PushSwapOutcome> => executePushPreferenceSwap({
       laneId: this.laneId,
       maxBatch: lifecycle.maxBatch,
       maxFrameBytes: lifecycle.maxFrameBytes,
@@ -450,8 +459,13 @@ export class FlowPushSubscription {
       needsDrainingSlot: () => this.tracker.needsDrainingSlot(),
       waitForDrainingSlot: () => this.tracker.waitForDrainingSlot(),
       markBackgroundSwapDeferred: () => { this.deferredBackgroundSwap = true; },
+      onSwapNoopOrSucceeded: () => {
+        this.backgroundSwapFailureLogged = false;
+        this.deferredBackgroundSwap = false;
+      },
       allocateAndRegister: () => this.tracker.registerCandidate(lifecycle.allocateAndRegister(this)),
       forgetSub: (id) => this.tracker.forgetSub(id),
+      unsubscribeUnknownOutcome: (id) => this.tracker.scheduleUnknownOutcomeUnsubscribe(id),
       swapActive: (newSub, key) => {
         this.currentPreferenceKey = key;
         return this.tracker.swapActive(newSub);
@@ -459,10 +473,14 @@ export class FlowPushSubscription {
       keepDraining: (oldSub) => this.tracker.keepDraining(oldSub),
       unsubscribeImmediately: (oldSub) => this.tracker.unsubscribeImmediately(oldSub),
       executeProtocolCommand: (cmd, lane) => this.transport.executeProtocolCommand(cmd, lane),
-      emitWarning: (message, error) => this.emitWarning(message, error)
+      emitBackgroundSwapWarningOnce: (message, error) => {
+        if (this.backgroundSwapFailureLogged) return;
+        this.backgroundSwapFailureLogged = true;
+        this.emitWarning(message, error);
+      }
     }, mode);
     const task = this.swapChain.then(run, run);
-    this.swapChain = task.catch(() => undefined);
+    this.swapChain = task.then(() => undefined, () => undefined);
     return task;
   }
 
