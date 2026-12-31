@@ -183,7 +183,7 @@ request size limit, the worker marks only that job or Flow as `failed` and keeps
 
 ## Versions
 
-This version of the SDK, 0.25.0, targets Rust `ferricstore2` `0.2.17` (and native protocol v1).
+This version of the SDK, 0.26.0, targets Rust `ferricstore2` `0.2.17` (and native protocol v1).
 
 The SDK negotiates capabilities with the server at the start of each connection. Update the
 servers first, then the programs.

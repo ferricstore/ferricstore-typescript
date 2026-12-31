@@ -8,7 +8,7 @@ describe("public durable workflow documentation", () => {
   it("covers replay, external idempotency, waiting handoff, and migration", () => {
     const workflows = page("docs/workflows.md");
 
-    expect(page("README.md")).toContain("TypeScript SDK `0.25.0` targets Rust `ferricstore2`");
+    expect(page("README.md")).toContain("TypeScript SDK `0.26.0` targets Rust `ferricstore2`");
     for (const required of [
       "The step name must remain stable across retries",
       "external systems still need the same stable provider idempotency key",

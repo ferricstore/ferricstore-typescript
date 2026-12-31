@@ -142,7 +142,7 @@ describe("ferricstore2 CI contract", () => {
       readFileSync(`${repositoryRoot}/src/native-protocol-manifest.json`, "utf8")
     ) as { magic?: string; requestVersion?: number };
 
-    expect(metadata.version).toBe("0.25.0");
+    expect(metadata.version).toBe("0.26.0");
     expect(metadata.ferricstore).toEqual({
       minimumServerVersion: testedServerVersion,
       nativeProtocolVersion: 1
