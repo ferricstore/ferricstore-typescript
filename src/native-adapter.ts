@@ -8,7 +8,8 @@ import { flowControlLimits, normalizeHeartbeatInterval, normalizeNonNegativeInte
 import { NativeFlowControl } from "./native-flow-control.js";
 import { NativeHeartbeat } from "./native-heartbeat.js";
 import { DEFAULT_MAX_FRAME_BYTES, OPCODES, buildProtocolCommand, type ProtocolCommand } from "./protocol.js";
-import { FlowPushRegistry, type FlowPushSubscription, type OpenFlowPushOptions } from "./native-push-subscription.js";
+import { FlowPushRegistry } from "./native-push-registry.js";
+import type { FlowPushSubscription, OpenFlowPushOptions } from "./native-push-subscription.js";
 import type { ExecutePipelineOptions } from "./pipeline-execution.js";
 import type { CommandExecutor, NativeAdapterOptions, NativeProtocolEvent } from "./adapter-types.js";
 import { DEFAULT_MAX_CHUNK_BYTES, DEFAULT_MAX_CHUNK_FRAMES, DEFAULT_MAX_PENDING_CONTROL_REQUESTS, DEFAULT_MAX_QUEUED_REQUESTS, DEFAULT_MAX_QUEUED_WRITE_BYTES, DEFAULT_MAX_RESPONSE_BYTES } from "./native-adapter-config.js";

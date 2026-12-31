@@ -2,7 +2,9 @@ import type { AddressInfo } from "node:net";
 import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
 import {
+  ConnectionClosedError,
   FerricStoreClient,
+  FerricStoreError,
   NativeAdapter,
   QueueClient,
   TopologyNativeAdapterPool,
@@ -14,15 +16,15 @@ import type { CommandArgument } from "../src/internal.js";
 import {
   COMPACT_FLOW_PUSH_BATCH,
   FLAG_CUSTOM_PAYLOAD,
-  HEADER_SIZE,
   OPCODES,
   buildProtocolCommand,
   type ProtocolCommand
 } from "../src/protocol.js";
 import type { CommandExecutor } from "../src/adapters.js";
-import { FlowPushRegistry } from "../src/native-push-subscription.js";
+import { FlowPushRegistry } from "../src/native-push-registry.js";
 import { NativeRequestScheduler } from "../src/native-request-scheduler.js";
 import type { NativeWriteQueue } from "../src/native-write-queue.js";
+import { WorkerPoolCoordinator, uniqueWorkerInstanceName } from "../src/worker-pool-coordinator.js";
 import {
   NO_RESPONSE,
   responseFrame,
@@ -258,12 +260,12 @@ describe("ADR-067 opt-in workerPool on QueueWorker and WorkflowWorker", () => {
     ).toThrow(/mutually exclusive/u);
   });
 
-  it("assigns a unique default worker name per worker instance when workerPool.worker is omitted", async () => {
+  it("assigns unique pool names even when workers share worker: 'render', preserves explicit workerPool.worker, and truncates UTF-8 safely to <= 256 bytes", async () => {
     const calls: CommandArgument[][] = [];
     const runArgs = async (args: readonly CommandArgument[]): Promise<unknown> => {
       calls.push([...args]);
       if (args[0] === "FLOW.WORKER_HEARTBEAT") {
-        return { assigned_partitions: ["p1"], epoch: 1, settling: false, workers: 2 };
+        return { assigned_partitions: ["p1"], epoch: 1, settling: false, workers: 3 };
       }
       return [];
     };
@@ -274,17 +276,96 @@ describe("ADR-067 opt-in workerPool on QueueWorker and WorkflowWorker", () => {
     };
     const client = new FerricStoreClient(executor);
     const queue = new QueueClient(client).queue("jobs");
-    const w1 = queue.worker({ partitionKey: "ANY", workerPool: { partitionKeys: ["p1", "p2"], pool: "gpu" } });
-    const w2 = queue.worker({ partitionKey: "ANY", workerPool: { partitionKeys: ["p1", "p2"], pool: "gpu" } });
+    const q1 = queue.worker({ partitionKey: "ANY", worker: "render", workerPool: { partitionKeys: ["p1", "p2"], pool: "gpu" } });
+    const q2 = queue.worker({ partitionKey: "ANY", worker: "render", workerPool: { partitionKeys: ["p1", "p2"], pool: "gpu" } });
+    const q3 = queue.worker({ partitionKey: "ANY", worker: "render", workerPool: { partitionKeys: ["p1", "p2"], pool: "gpu" } });
+    const qExplicit = queue.worker({
+      partitionKey: "ANY",
+      worker: "render",
+      workerPool: { partitionKeys: ["p1", "p2"], pool: "gpu", worker: "gpu-slot-0" }
+    });
 
-    await w1.runOnce(() => undefined);
-    await w2.runOnce(() => undefined);
+    const wf = new WorkflowClient(client).workflow({ initialState: "s1", type: "wf" }).state("s1", () => complete());
+    const wf1 = wf.worker({ partitionKey: "ANY", worker: "render", workerPool: { partitionKeys: ["p1", "p2"], pool: "gpu" } });
+    const wf2 = wf.worker({ partitionKey: "ANY", worker: "render", workerPool: { partitionKeys: ["p1", "p2"], pool: "gpu" } });
 
-    const hbCalls = calls.filter((c) => c[0] === "FLOW.WORKER_HEARTBEAT");
-    expect(hbCalls).toHaveLength(2);
-    expect(hbCalls[0]?.[2]).toBeTruthy();
-    expect(hbCalls[1]?.[2]).toBeTruthy();
-    expect(hbCalls[0]?.[2]).not.toBe(hbCalls[1]?.[2]);
+    await q1.runOnce(() => undefined);
+    await q2.runOnce(() => undefined);
+    await q3.runOnce(() => undefined);
+    await qExplicit.runOnce(() => undefined);
+    await wf1.runOnce();
+    await wf2.runOnce();
+
+    const hbWorkers = calls
+      .filter((c) => c[0] === "FLOW.WORKER_HEARTBEAT")
+      .map((c) => (typeof c[2] === "string" ? c[2] : ""));
+    expect(hbWorkers).toHaveLength(6);
+    expect(new Set(hbWorkers.slice(0, 3)).size).toBe(3);
+    for (const name of hbWorkers.slice(0, 3)) {
+      expect(name).toMatch(/^render-[0-9a-f]{16}$/u);
+    }
+    expect(hbWorkers[3]).toBe("gpu-slot-0");
+    expect(new Set(hbWorkers.slice(4, 6)).size).toBe(2);
+    for (const name of hbWorkers.slice(4, 6)) {
+      expect(name).toMatch(/^render-[0-9a-f]{16}$/u);
+    }
+
+    // UTF-8-safe byte truncation for uniqueWorkerInstanceName across ASCII, 2-byte, 4-byte, and empty prefixes.
+    for (const prefix of ["", "a".repeat(300), "é".repeat(200), "🚀".repeat(100)]) {
+      const generated = uniqueWorkerInstanceName(prefix);
+      const byteLen = Buffer.byteLength(generated, "utf8");
+      expect(byteLen).toBeGreaterThanOrEqual(1);
+      expect(byteLen).toBeLessThanOrEqual(256);
+      // Round-tripping through UTF-8 Buffer must match exactly (no split surrogate pairs).
+      expect(Buffer.from(generated, "utf8").toString("utf8")).toBe(generated);
+    }
+  });
+
+  it("adopts settling: true after a prior empty [] assignment and keeps rescheduling ticks after arbitrary errors", async () => {
+    const responses: (Record<string, unknown> | { readonly throwValue: unknown })[] = [
+      { assigned_partitions: [], epoch: 1, settling: false, workers: 1 },
+      { assigned_partitions: ["p1", "p2"], epoch: 2, settling: true, workers: 1 },
+      { assigned_partitions: ["ignored-while-settling"], epoch: 3, settling: true, workers: 1 },
+      { throwValue: Object.create(null) as unknown },
+      { assigned_partitions: [], epoch: 4, settling: false, workers: 2 },
+      { assigned_partitions: ["p3"], epoch: 5, settling: true, workers: 2 }
+    ];
+    let callIndex = 0;
+    const observedAssignments: (readonly string[])[] = [];
+    const warnings: string[] = [];
+
+    const coordinator = new WorkerPoolCoordinator(
+      {
+        commandArgs: async (args) => {
+          if (args[0] === "FLOW.WORKER_LEAVE") return Buffer.from("OK");
+          const item = responses[Math.min(callIndex, responses.length - 1)];
+          callIndex += 1;
+          if (item != null && "throwValue" in item) throw item.throwValue as Error;
+          return item;
+        }
+      },
+      {
+        onAssignedChanged: (assigned) => observedAssignments.push(assigned),
+        onWarning: (msg) => warnings.push(msg),
+        poolOptions: { partitionKeys: ["p1", "p2", "p3"], pool: "settle-pool", ttlMs: 1_000, worker: "w-settle" },
+        workerName: "w-settle"
+      }
+    );
+
+    // Override tick cadence indirectly by using ttlMs=1000 (333ms interval) and verify every transition.
+    await coordinator.start();
+    expect(coordinator.assignedPartitions).toEqual([]);
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await coordinator.stopAndLeave();
+
+    expect(callIndex).toBeGreaterThanOrEqual(6);
+    expect(warnings.some((w) => w.includes("heartbeat failed"))).toBe(true);
+    expect(observedAssignments).toEqual([
+      ["p1", "p2"],
+      [],
+      ["p3"]
+    ]);
+    expect(coordinator.assignedPartitions).toEqual(["p3"]);
   });
 
   it("fails fast on start when server lacks worker_heartbeat", async () => {
@@ -413,35 +494,15 @@ describe("ADR-067 opt-in workerPool on QueueWorker and WorkflowWorker", () => {
 });
 
 describe("ADR-067 push subscription preference swap & workerPool", () => {
-  it("subscribes replacement FIRST, unsubscribes old SECOND, keeps delivered Flows, and transfers remaining credits", async () => {
-    const registry = new FlowPushRegistry();
-    const sentOps: { op: number; subId: bigint; credits?: number }[] = [];
-    let unsubStarted = false;
+  const pushCapabilities = {
+    claimPreference: true,
+    claimStatePreference: true,
+    enforceCapabilities: true,
+    workerHeartbeat: true
+  };
 
-    const execute = async (cmd: ProtocolCommand): Promise<unknown> => {
-      const buf = cmd.payload as Buffer;
-      const subId = buf.readBigUInt64BE(1);
-      if (cmd.opcode === OPCODES.flowPushSubscribe) {
-        sentOps.push({ op: cmd.opcode, subId, credits: buf.readUInt32BE(9) });
-        return Buffer.from("OK");
-      }
-      if (cmd.opcode === OPCODES.flowPushUnsubscribe) {
-        unsubStarted = true;
-        sentOps.push({ op: cmd.opcode, subId });
-        // Simulate an in-flight batch arriving on the OLD subscription right before unsubscribe finishes!
-        registry.handleBatch({
-          jobs: [[Buffer.from("inflight-old"), Buffer.from("p1"), Buffer.from("lease-2"), 2n]],
-          kind: "jobs",
-          subscriptionId: subId
-        });
-        return Buffer.from("OK");
-      }
-      sentOps.push({ op: cmd.opcode, subId });
-      return Buffer.from("OK");
-    };
-
-    const writes: Buffer[] = [];
-    const writeQueue = {
+  function mockWriteQueue(writes: Buffer[]): NativeWriteQueue {
+    return {
       admitted: () => undefined,
       has: () => false,
       room: () => undefined,
@@ -450,12 +511,121 @@ describe("ADR-067 push subscription preference swap & workerPool", () => {
         return true;
       }
     } as unknown as NativeWriteQueue;
-    const scheduler = new NativeRequestScheduler();
-    const capabilities = {
-      claimPreference: true,
-      claimStatePreference: true,
-      enforceCapabilities: true,
-      workerHeartbeat: true
+  }
+
+  async function flushMicrotasks(rounds = 8): Promise<void> {
+    for (let i = 0; i < rounds; i += 1) {
+      await Promise.resolve();
+    }
+  }
+
+  it("opens replacement with 0 credits, keeps draining old sub until credits reach 0, and unsubscribes immediately when old already has 0 credits", async () => {
+    const registry = new FlowPushRegistry();
+    const sentOps: { op: number; subId: bigint; credits?: number }[] = [];
+
+    const execute = async (cmd: ProtocolCommand): Promise<unknown> => {
+      const buf = cmd.payload as Buffer;
+      const subId = buf.readBigUInt64BE(1);
+      if (cmd.opcode === OPCODES.flowPushSubscribe || cmd.opcode === OPCODES.flowPushCredit) {
+        sentOps.push({ op: cmd.opcode, subId, credits: buf.readUInt32BE(9) });
+        return Buffer.from("OK");
+      }
+      sentOps.push({ op: cmd.opcode, subId });
+      return Buffer.from("OK");
+    };
+
+    const writes: Buffer[] = [];
+    const subRef = await registry.open(
+      execute,
+      {
+        claimCommand: [
+          "FLOW.CLAIM_DUE", "t", "WORKER", "w", "LEASE_MS", 30_000, "LIMIT", 4, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"
+        ],
+        initialCredits: 3,
+        maxBatch: 4,
+        preferPartitions: ["p1"],
+        preferStates: ["render"]
+      },
+      mockWriteQueue(writes),
+      new NativeRequestScheduler(),
+      5_000,
+      1024 * 1024,
+      pushCapabilities,
+      () => false
+    );
+
+    expect(subRef.subscriptionId).toBe(1n);
+    // Deliver 1 job on sub 1 (3 -> 2 credits remaining) BEFORE swap.
+    registry.handleBatch({
+      jobs: [[Buffer.from("job-1"), Buffer.from("p1"), Buffer.from("lease-1"), 1n]],
+      kind: "jobs",
+      subscriptionId: 1n
+    });
+
+    // Switch 1: sub 2 opens with 0 credits; sub 1 still has 2 credits so it MUST NOT unsubscribe yet!
+    await subRef.updatePreferences({ preferPartitions: ["p2"], preferStates: ["letter"] });
+    expect(subRef.subscriptionId).toBe(2n);
+    expect(sentOps).toEqual([
+      { credits: 3, op: OPCODES.flowPushSubscribe, subId: 1n },
+      { credits: 0, op: OPCODES.flowPushSubscribe, subId: 2n }
+    ]);
+    expect(writes).toHaveLength(0);
+
+    // Switch 2 while sub 2 has 0 credits and 0 inFlightGrants: sub 2 MUST unsubscribe immediately!
+    await subRef.updatePreferences({ preferPartitions: ["p3"], preferStates: ["letter"] });
+    expect(subRef.subscriptionId).toBe(3n);
+    expect(sentOps).toEqual([
+      { credits: 3, op: OPCODES.flowPushSubscribe, subId: 1n },
+      { credits: 0, op: OPCODES.flowPushSubscribe, subId: 2n },
+      { credits: 0, op: OPCODES.flowPushSubscribe, subId: 3n },
+      { op: OPCODES.flowPushUnsubscribe, subId: 2n }
+    ]);
+
+    // Grant 1 credit -> MUST target current active sub 3 (not draining sub 1!).
+    await subRef.grantCredits(1, false);
+    expect(sentOps[sentOps.length - 1]).toEqual({ credits: 1, op: OPCODES.flowPushCredit, subId: 3n });
+
+    // Deliver 1 more job on draining sub 1 (2 -> 1 credit remaining): still MUST NOT unsubscribe sub 1.
+    registry.handleBatch({
+      jobs: [[Buffer.from("job-2"), Buffer.from("p1"), Buffer.from("lease-2"), 2n]],
+      kind: "jobs",
+      subscriptionId: 1n
+    });
+    await flushMicrotasks();
+    expect(sentOps.some((op) => op.op === OPCODES.flowPushUnsubscribe && op.subId === 1n)).toBe(false);
+
+    // Deliver final job on draining sub 1 (1 -> 0 credits): now sub 1 unsubscribes asynchronously!
+    registry.handleBatch({
+      jobs: [[Buffer.from("job-3"), Buffer.from("p1"), Buffer.from("lease-3"), 3n]],
+      kind: "jobs",
+      subscriptionId: 1n
+    });
+    await flushMicrotasks();
+    expect(sentOps.some((op) => op.op === OPCODES.flowPushUnsubscribe && op.subId === 1n)).toBe(true);
+
+    // All 3 delivered jobs are yielded in order without loss.
+    expect(String(((await subRef.next(100))?.[0] as Buffer[])[0])).toBe("job-1");
+    expect(String(((await subRef.next(100))?.[0] as Buffer[])[0])).toBe("job-2");
+    expect(String(((await subRef.next(100))?.[0] as Buffer[])[0])).toBe("job-3");
+
+    await subRef.close();
+    // Active sub 3 was unsubscribed on close.
+    expect(sentOps.some((op) => op.op === OPCODES.flowPushUnsubscribe && op.subId === 3n)).toBe(true);
+  });
+
+  it("handles early server CLOSED on a draining sub without closing outer sub and transfers remaining credits to active", async () => {
+    const registry = new FlowPushRegistry();
+    const sentOps: { op: number; subId: bigint; credits?: number }[] = [];
+
+    const execute = async (cmd: ProtocolCommand): Promise<unknown> => {
+      const buf = cmd.payload as Buffer;
+      const subId = buf.readBigUInt64BE(1);
+      if (cmd.opcode === OPCODES.flowPushSubscribe || cmd.opcode === OPCODES.flowPushCredit) {
+        sentOps.push({ op: cmd.opcode, subId, credits: buf.readUInt32BE(9) });
+        return Buffer.from("OK");
+      }
+      sentOps.push({ op: cmd.opcode, subId });
+      return Buffer.from("OK");
     };
 
     const subRef = await registry.open(
@@ -466,60 +636,274 @@ describe("ADR-067 push subscription preference swap & workerPool", () => {
         ],
         initialCredits: 4,
         maxBatch: 4,
-        preferPartitions: ["p1"],
-        preferStates: ["render"]
+        preferPartitions: ["p1"]
       },
-      writeQueue,
-      scheduler,
+      mockWriteQueue([]),
+      new NativeRequestScheduler(),
       5_000,
       1024 * 1024,
-      capabilities,
+      pushCapabilities,
       () => false
     );
 
-    expect(subRef.subscriptionId).toBe(1n);
-    // Deliver 1 job on old subscription (4 -> 3 credits remaining) BEFORE swap.
+    // Deliver 1 job on sub 1 (4 -> 3 credits left), then swap to sub 2.
     registry.handleBatch({
-      jobs: [[Buffer.from("already-delivered"), Buffer.from("p1"), Buffer.from("lease-1"), 1n]],
+      jobs: [[Buffer.from("job-1"), Buffer.from("p1"), Buffer.from("lease-1"), 1n]],
       kind: "jobs",
       subscriptionId: 1n
     });
-
-    // Swap preferences: must SUBSCRIBE sub 2 (with 0 credits) FIRST, then UNSUBSCRIBE sub 1 SECOND.
-    await subRef.updatePreferences({ preferPartitions: ["p2"], preferStates: ["letter"] });
-    expect(unsubStarted).toBe(true);
+    await subRef.updatePreferences({ preferPartitions: ["p2"] });
     expect(subRef.subscriptionId).toBe(2n);
-    expect(sentOps).toEqual([
-      { credits: 4, op: OPCODES.flowPushSubscribe, subId: 1n },
-      { credits: 0, op: OPCODES.flowPushSubscribe, subId: 2n },
-      { op: OPCODES.flowPushUnsubscribe, subId: 1n }
-    ]);
 
-    // Remaining credits = 4 - 1 (before swap) - 1 (in-flight during unsubscribe) = 2 transferred to sub 2!
-    expect(writes).toHaveLength(1);
-    const creditPayload = writes[0]?.subarray(HEADER_SIZE);
-    expect(creditPayload?.readBigUInt64BE(1)).toBe(2n);
-    expect(creditPayload?.readUInt32BE(9)).toBe(2);
-
-    // Superseded old subscription termination MUST be ignored.
+    // Server unexpectedly closes draining sub 1 early!
     registry.handleBatch({
-      error: new Error("old ended"),
+      error: new FerricStoreError("REROUTE old subscription ended"),
       kind: "terminated",
       status: 5,
       subscriptionId: 1n
     });
-    expect(subRef.closed).toBe(false);
+    await flushMicrotasks();
 
-    // Both jobs delivered on the old subscription MUST still be yielded (never dropped!).
-    const batch1 = await subRef.next(100);
-    const batch2 = await subRef.next(100);
-    expect(String((batch1?.[0] as Buffer[])[0])).toBe("already-delivered");
-    expect(String((batch2?.[0] as Buffer[])[0])).toBe("inflight-old");
+    // Outer subscription stays open, and remaining 3 credits are granted to active sub 2!
+    expect(subRef.closed).toBe(false);
+    expect(sentOps).toEqual([
+      { credits: 4, op: OPCODES.flowPushSubscribe, subId: 1n },
+      { credits: 0, op: OPCODES.flowPushSubscribe, subId: 2n },
+      { credits: 3, op: OPCODES.flowPushCredit, subId: 2n }
+    ]);
 
     await subRef.close();
   });
 
-  it("swaps live NativeAdapter push subscription on workerPool heartbeat assignment change and leaves on close", async () => {
+  it("preserves exact credit conservation for in-flight grants (delivery before OK, OK after CLOSED, and rejected closed-sub grant retry)", async () => {
+    const registry = new FlowPushRegistry();
+    const sentOps: { op: number; subId: bigint; credits?: number }[] = [];
+    const deferredGrants: {
+      readonly subId: bigint;
+      readonly credits: number;
+      readonly resolve: () => void;
+      readonly reject: (err: Error) => void;
+    }[] = [];
+
+    let holdNextCredit = false;
+    const execute = async (cmd: ProtocolCommand): Promise<unknown> => {
+      const buf = cmd.payload as Buffer;
+      const subId = buf.readBigUInt64BE(1);
+      if (cmd.opcode === OPCODES.flowPushSubscribe) {
+        sentOps.push({ op: cmd.opcode, subId, credits: buf.readUInt32BE(9) });
+        return Buffer.from("OK");
+      }
+      if (cmd.opcode === OPCODES.flowPushCredit) {
+        const credits = buf.readUInt32BE(9);
+        sentOps.push({ op: cmd.opcode, subId, credits });
+        if (holdNextCredit) {
+          holdNextCredit = false;
+          return await new Promise<Buffer>((resolve, reject) => {
+            deferredGrants.push({
+              credits,
+              reject,
+              resolve: () => resolve(Buffer.from("OK")),
+              subId
+            });
+          });
+        }
+        return Buffer.from("OK");
+      }
+      sentOps.push({ op: cmd.opcode, subId });
+      return Buffer.from("OK");
+    };
+
+    const subRef = await registry.open(
+      execute,
+      {
+        claimCommand: [
+          "FLOW.CLAIM_DUE", "t", "WORKER", "w", "LEASE_MS", 30_000, "LIMIT", 4, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"
+        ],
+        initialCredits: 0,
+        maxBatch: 4,
+        preferPartitions: ["p1"]
+      },
+      mockWriteQueue([]),
+      new NativeRequestScheduler(),
+      5_000,
+      1024 * 1024,
+      pushCapabilities,
+      () => false
+    );
+
+    // Case A: Delivery arrives BEFORE GRANT OK -> credits temporarily -1, then OK (+1) -> 0 -> unsubscribes!
+    holdNextCredit = true;
+    const grant1 = subRef.grantCredits(1, false);
+    // Swap while grant1 on sub 1 is still in flight: sub 1 must stay in draining (inFlightGrants === 1).
+    await subRef.updatePreferences({ preferPartitions: ["p2"] });
+    expect(subRef.subscriptionId).toBe(2n);
+    expect(sentOps.some((op) => op.op === OPCODES.flowPushUnsubscribe && op.subId === 1n)).toBe(false);
+
+    // Job arrives on sub 1 BEFORE grant1 resolves!
+    registry.handleBatch({
+      jobs: [[Buffer.from("early-job"), Buffer.from("p1"), Buffer.from("lease-1"), 1n]],
+      kind: "jobs",
+      subscriptionId: 1n
+    });
+    await flushMicrotasks();
+    // Still inFlightGrants === 1, so sub 1 must NOT unsubscribe yet.
+    expect(sentOps.some((op) => op.op === OPCODES.flowPushUnsubscribe && op.subId === 1n)).toBe(false);
+
+    // Now grant1 resolves OK -> credits = -1 + 1 = 0, inFlightGrants = 0 -> sub 1 unsubscribes!
+    deferredGrants.shift()?.resolve();
+    await grant1;
+    await flushMicrotasks();
+    expect(sentOps.some((op) => op.op === OPCODES.flowPushUnsubscribe && op.subId === 1n)).toBe(true);
+
+    // Case B: In-flight GRANT(sub2, 3) resolves OK AFTER CLOSED(sub2) with 1 job already delivered -> transfers 2 to sub3!
+    holdNextCredit = true;
+    const grant2 = subRef.grantCredits(3, false);
+    await subRef.updatePreferences({ preferPartitions: ["p3"] });
+    expect(subRef.subscriptionId).toBe(3n);
+    registry.handleBatch({
+      jobs: [[Buffer.from("before-close"), Buffer.from("p2"), Buffer.from("lease-2"), 2n]],
+      kind: "jobs",
+      subscriptionId: 2n
+    });
+    registry.handleBatch({
+      error: new FerricStoreError("sub 2 closed early"),
+      kind: "terminated",
+      status: 5,
+      subscriptionId: 2n
+    });
+    await flushMicrotasks();
+    // credits on sub 2 is -1, so nothing transferred yet.
+    expect(sentOps.filter((op) => op.op === OPCODES.flowPushCredit && op.subId === 3n)).toHaveLength(0);
+
+    // Now grant2 resolves OK -> sub2.credits = -1 + 3 = 2 -> transfers 2 to active sub 3!
+    deferredGrants.shift()?.resolve();
+    await grant2;
+    await flushMicrotasks();
+    expect(sentOps.filter((op) => op.op === OPCODES.flowPushCredit && op.subId === 3n)).toEqual([
+      { credits: 2, op: OPCODES.flowPushCredit, subId: 3n }
+    ]);
+
+    // Case C: In-flight GRANT(sub3, 2) REJECTS with unknown subscription after CLOSED(sub3) -> retries on active sub 4!
+    holdNextCredit = true;
+    const grant3 = subRef.grantCredits(2, false);
+    await subRef.updatePreferences({ preferPartitions: ["p4"] });
+    expect(subRef.subscriptionId).toBe(4n);
+    registry.handleBatch({
+      error: new FerricStoreError("sub 3 closed early"),
+      kind: "terminated",
+      status: 5,
+      subscriptionId: 3n
+    });
+    deferredGrants.shift()?.reject(new FerricStoreError("ERR unknown flow push subscription_id"));
+    await grant3;
+    await flushMicrotasks();
+    expect(sentOps.filter((op) => op.op === OPCODES.flowPushCredit && op.subId === 4n)).toContainEqual(
+      { credits: 2, op: OPCODES.flowPushCredit, subId: 4n }
+    );
+
+    // Case D: ConnectionClosedError is NOT retried even on a draining sub!
+    holdNextCredit = true;
+    const grant4 = subRef.grantCredits(1, false);
+    await subRef.updatePreferences({ preferPartitions: ["p5"] });
+    expect(subRef.subscriptionId).toBe(5n);
+    deferredGrants.shift()?.reject(new ConnectionClosedError("possibly_sent"));
+    await expect(grant4).rejects.toBeInstanceOf(ConnectionClosedError);
+    expect(sentOps.filter((op) => op.op === OPCODES.flowPushCredit && op.subId === 5n)).toHaveLength(0);
+
+    await subRef.close();
+  });
+
+  it("enforces draining subscription cap, wakes when a draining slot frees or active drains, and unsubscribes all draining subs on close", async () => {
+    const registry = new FlowPushRegistry();
+    const subscribedIds: bigint[] = [];
+    const unsubscribedIds: bigint[] = [];
+
+    const execute = async (cmd: ProtocolCommand): Promise<unknown> => {
+      const buf = cmd.payload as Buffer;
+      const subId = buf.readBigUInt64BE(1);
+      if (cmd.opcode === OPCODES.flowPushSubscribe) subscribedIds.push(subId);
+      if (cmd.opcode === OPCODES.flowPushUnsubscribe) unsubscribedIds.push(subId);
+      return Buffer.from("OK");
+    };
+
+    const subRef = await registry.open(
+      execute,
+      {
+        claimCommand: [
+          "FLOW.CLAIM_DUE", "t", "WORKER", "w", "LEASE_MS", 30_000, "LIMIT", 4, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"
+        ],
+        initialCredits: 1,
+        maxBatch: 4,
+        preferPartitions: ["p0"]
+      },
+      mockWriteQueue([]),
+      new NativeRequestScheduler(),
+      5_000,
+      1024 * 1024,
+      pushCapabilities,
+      () => false
+    );
+    subRef.configureDrainingLimits({ drainingSlotTimeoutMs: 5_000, maxDrainingSubscriptions: 2 });
+
+    // Fill draining cap = 2: sub 1 (credits=1) -> draining, sub 2 (credits=1) -> draining, sub 3 active (credits=1).
+    await subRef.updatePreferences({ preferPartitions: ["p1"] }); // sub 1 -> draining (1/2), active = sub 2
+    await subRef.grantCredits(1, false);
+    await subRef.updatePreferences({ preferPartitions: ["p2"] }); // sub 2 -> draining (2/2), active = sub 3
+    await subRef.grantCredits(1, false);
+    expect(subscribedIds).toEqual([1n, 2n, 3n]);
+
+    // Next updatePreferences MUST wait because draining.size === 2 and active sub 3 has credits === 1!
+    let swap4Done = false;
+    const swap4 = subRef.updatePreferences({ preferPartitions: ["p3"] }).then(() => { swap4Done = true; });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(swap4Done).toBe(false);
+    expect(subscribedIds).toEqual([1n, 2n, 3n]);
+
+    // Delivering the remaining credit on draining sub 1 frees a draining slot and unblocks swap4!
+    registry.handleBatch({
+      jobs: [[Buffer.from("drain-1"), Buffer.from("p0"), Buffer.from("l1"), 1n]],
+      kind: "jobs",
+      subscriptionId: 1n
+    });
+    await swap4;
+    expect(swap4Done).toBe(true);
+    expect(subscribedIds).toEqual([1n, 2n, 3n, 4n]);
+    expect(unsubscribedIds).toContain(1n);
+
+    // Now draining has sub 2 and sub 3 (2/2), active is sub 4 (credits=0).
+    // Switching while active has 0 credits does NOT wait even though draining is full!
+    await subRef.updatePreferences({ preferPartitions: ["p4"] });
+    expect(subRef.subscriptionId).toBe(5n);
+    expect(unsubscribedIds).toContain(4n);
+
+    // Grant 1 credit to active sub 5 while draining is still 2/2, then start swap 6 -> waits;
+    // draining ACTIVE sub 5 to 0 wakes swap 6 and unsubscribes sub 5 immediately!
+    await subRef.grantCredits(1, false);
+    let swap6Done = false;
+    const swap6 = subRef.updatePreferences({ preferPartitions: ["p5"] }).then(() => { swap6Done = true; });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(swap6Done).toBe(false);
+    registry.handleBatch({
+      jobs: [[Buffer.from("drain-active-5"), Buffer.from("p4"), Buffer.from("l5"), 5n]],
+      kind: "jobs",
+      subscriptionId: 5n
+    });
+    await swap6;
+    expect(swap6Done).toBe(true);
+    expect(subRef.subscriptionId).toBe(6n);
+    expect(unsubscribedIds).toContain(5n);
+
+    // Grant 1 credit to active sub 6 while draining is 2/2, start swap 7 -> waits;
+    // close() wakes swap 7 with a closed error AND unsubscribes active sub 6 AND draining subs 2 and 3!
+    await subRef.grantCredits(1, false);
+    const swap7 = subRef.updatePreferences({ preferPartitions: ["p6"] });
+    await new Promise((r) => setTimeout(r, 20));
+    await subRef.close();
+    await expect(swap7).rejects.toThrow(/closed/u);
+    expect(unsubscribedIds).toEqual(expect.arrayContaining([1n, 2n, 3n, 4n, 5n, 6n]));
+  });
+
+  it("swaps live NativeAdapter push subscription on workerPool heartbeat assignment change, drains old credits, and leaves on close", async () => {
     let hbCount = 0;
     const subscribeIds: bigint[] = [];
     const unsubscribeIds: bigint[] = [];
@@ -553,9 +937,16 @@ describe("ADR-067 push subscription preference swap & workerPool", () => {
         const subId = (request.payload as Buffer).readBigUInt64BE(1);
         subscribeIds.push(subId);
         if (subId === 1n) {
-          // Immediately push a job on sub 1 after replying OK.
+          // Immediately push 1 of the 2 initial credits on sub 1 after replying OK.
           socket.write(responseFrame(request.opcode, request.laneId, request.requestId, "OK"));
-          const batch = pushJobsFrame(1n, [["from-sub-1", "p1", "lease-1", 1n]]);
+          const batch = pushJobsFrame(1n, [["from-sub-1-a", "p1", "lease-1", 1n]]);
+          socket.write(responseFrameFromBody(OPCODES.flowPushBatch, 0, 0n, batch, FLAG_CUSTOM_PAYLOAD));
+          return NO_RESPONSE;
+        }
+        if (subId === 2n) {
+          // Push the 2nd remaining credit on draining sub 1 right after sub 2 opens!
+          socket.write(responseFrame(request.opcode, request.laneId, request.requestId, "OK"));
+          const batch = pushJobsFrame(1n, [["from-sub-1-b", "p1", "lease-2", 2n]]);
           socket.write(responseFrameFromBody(OPCODES.flowPushBatch, 0, 0n, batch, FLAG_CUSTOM_PAYLOAD));
           return NO_RESPONSE;
         }
@@ -579,21 +970,98 @@ describe("ADR-067 push subscription preference swap & workerPool", () => {
         maxBatch: 2,
         workerPool: { partitionKeys: ["p1", "p2"], pool: "push-pool", ttlMs: 1_000 }
       });
-      // Wait for second heartbeat (333ms) to trigger swap to sub 2.
+      // Wait for second heartbeat (333ms) to trigger swap to sub 2 and drain sub 1's second credit.
       await new Promise((resolve) => setTimeout(resolve, 600));
       expect(subscribeIds).toEqual([1n, 2n]);
       expect(unsubscribeIds).toEqual([1n]);
       expect(sub.subscriptionId).toBe(2n);
 
-      // The job delivered on sub 1 before swap is still available!
-      const delivered = await sub.next(500);
-      expect(String((delivered?.[0] as Buffer[])[0])).toBe("from-sub-1");
+      // Both jobs delivered on sub 1 (before and after swap) are yielded!
+      const delivered1 = await sub.next(500);
+      const delivered2 = await sub.next(500);
+      expect(String((delivered1?.[0] as Buffer[])[0])).toBe("from-sub-1-a");
+      expect(String((delivered2?.[0] as Buffer[])[0])).toBe("from-sub-1-b");
 
       await sub.close();
+      expect(unsubscribeIds).toEqual([1n, 2n]);
       expect(leftPool).toBe(true);
     } finally {
       await adapter.close();
     }
+  });
+
+  it("never stalls workerPool heartbeats when draining slots are full and coalesces deferred swap once a slot frees", async () => {
+    let hbCount = 0;
+    const subscribeIds: bigint[] = [];
+    const registry = new FlowPushRegistry();
+    const hbPartitions = [["p0"], ["p1"], ["p2"], ["p3"], ["p4"]];
+
+    const execute = async (cmd: ProtocolCommand): Promise<unknown> => {
+      const buf = cmd.payload as Buffer;
+      if (cmd.opcode === OPCODES.flowPushSubscribe) {
+        subscribeIds.push(buf.readBigUInt64BE(1));
+      }
+      return Buffer.from("OK");
+    };
+
+    const keeperTarget = {
+      commandArgs: async (args: readonly CommandArgument[]): Promise<unknown> => {
+        if (args[0] === "FLOW.WORKER_HEARTBEAT") {
+          const idx = Math.min(hbCount, hbPartitions.length - 1);
+          hbCount += 1;
+          return {
+            assigned_partitions: hbPartitions[idx] ?? ["p4"],
+            epoch: hbCount,
+            settling: false,
+            workers: 1
+          };
+        }
+        return Buffer.from("OK");
+      }
+    };
+
+    const sub = await registry.open(
+      execute,
+      {
+        claimCommand: [
+          "FLOW.CLAIM_DUE", "t", "WORKER", "w", "LEASE_MS", 30_000, "LIMIT", 2, "PARTITION", "ANY", "RETURN", "JOBS_COMPACT"
+        ],
+        initialCredits: 1,
+        maxBatch: 2,
+        workerPool: { partitionKeys: ["p0", "p1", "p2", "p3", "p4"], pool: "cap-pool", ttlMs: 1_000 }
+      },
+      mockWriteQueue([]),
+      new NativeRequestScheduler(),
+      5_000,
+      1024 * 1024,
+      pushCapabilities,
+      () => false,
+      keeperTarget
+    );
+    sub.configureDrainingLimits({ drainingSlotTimeoutMs: 5_000, maxDrainingSubscriptions: 1 });
+
+    // Wait for 2nd heartbeat (~333ms) -> opens sub 2, puts sub 1 (credits=1) in draining (1/1 cap full).
+    await new Promise((r) => setTimeout(r, 450));
+    expect(subscribeIds).toEqual([1n, 2n]);
+    // Give sub 2 one credit so draining cap blocks further swaps.
+    await sub.grantCredits(1, false);
+
+    // Wait for heartbeats 3 and 4 (~700ms): heartbeats MUST keep firing without stalling even while cap is full!
+    await new Promise((r) => setTimeout(r, 800));
+    expect(hbCount).toBeGreaterThanOrEqual(4);
+    expect(subscribeIds).toEqual([1n, 2n]);
+
+    // Deliver the credit on draining sub 1 -> frees the slot and triggers the coalesced deferred swap!
+    registry.handleBatch({
+      jobs: [[Buffer.from("unblock-pool"), Buffer.from("p0"), Buffer.from("l1"), 1n]],
+      kind: "jobs",
+      subscriptionId: 1n
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(subscribeIds).toEqual([1n, 2n, 3n]);
+    expect(sub.subscriptionId).toBe(3n);
+
+    await sub.close();
   });
 });
 

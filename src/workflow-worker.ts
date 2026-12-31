@@ -32,7 +32,7 @@ import { routeWorkflowJob, type WorkflowJobRoute } from "./workflow-job-routing.
 import type { WorkflowWorkerResult } from "./workflow-types.js";
 import { resolveWorkflowStates, type ResolvedWorkflowState } from "./workflow-utilities.js";
 import { WorkerLoginKeeper } from "./worker-login-keeper.js";
-import { WorkerPoolCoordinator, uniqueWorkerInstanceName } from "./worker-pool-coordinator.js";
+import { WorkerPoolCoordinator } from "./worker-pool-coordinator.js";
 
 interface HeldWorkflowJob {
   readonly held: HeldJob;
@@ -98,7 +98,7 @@ export class WorkflowWorker {
       this.poolCoordinator = new WorkerPoolCoordinator(workflow.client, {
         onWarning: this.options.onWarning,
         poolOptions: this.options.workerPool,
-        workerName: this.options.worker ?? uniqueWorkerInstanceName(workflow.type)
+        workerName: this.options.worker ?? workflow.type
       });
     }
   }

@@ -93,8 +93,11 @@ async function openWarmPush(connection: NativeAdapter): Promise<FlowPushSubscrip
 ```
 
 When preferences or worker-pool assignments change, the subscription opens the replacement push
-subscription first and unsubscribes the old one second, keeping any already-delivered leased Flows
-queued for processing and transferring remaining unconsumed credits cleanly.
+subscription with `0` initial credits and directs all subsequent `grantCredits()` calls to it, while
+keeping the previous subscription open until its remaining credits finish draining before
+unsubscribing. Until the previous subscription's remaining credits are consumed, up to that many
+Flows may still arrive under the old preference (preferences are advisory, and draining prevents
+leaking leased Flows).
 
 ## When the connection breaks
 

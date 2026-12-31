@@ -1,9 +1,11 @@
-import { randomUUID } from "node:crypto";
+import { Buffer } from "node:buffer";
+import { randomBytes } from "node:crypto";
 import { setLongTimeout, type CommandArgument, type LongTimer } from "./internal.js";
 import { mapUnsupportedV0218Error } from "./native-feature-gates.js";
 import { setCommandTimeoutOverride } from "./server-response-timeout.js";
 import {
   DEFAULT_WORKER_HEARTBEAT_TTL_MS,
+  MAX_WORKER_NAME_BYTES,
   snapshotWorkerPoolOptions,
   workerHeartbeatArgs,
   workerHeartbeatResultFromResp,
@@ -14,6 +16,7 @@ import {
 
 const LEAVE_TIMEOUT_MS = 2_000;
 const MIN_HEARTBEAT_INTERVAL_MS = 100;
+const RANDOM_WORKER_SUFFIX_BYTES = 8;
 
 /** @internal Minimal command-sending target needed by {@link WorkerPoolCoordinator}. */
 export interface WorkerPoolCommandTarget {
@@ -32,9 +35,30 @@ export interface WorkerPoolCoordinatorOptions {
   readonly leaveTimeoutMs?: number;
 }
 
-/** Generate a fresh unique worker name per worker instance. */
+/**
+ * Generate a fresh unique worker name per worker instance, truncated at valid UTF-8 code-point
+ * boundaries so the total length is always 1 to {@link MAX_WORKER_NAME_BYTES} (256) UTF-8 bytes.
+ */
 export function uniqueWorkerInstanceName(prefix: string): string {
-  return `${prefix}-${randomUUID()}`;
+  const suffix = randomBytes(RANDOM_WORKER_SUFFIX_BYTES).toString("hex");
+  const base = prefix.length > 0 ? prefix : "worker";
+  const maxPrefixBytes = MAX_WORKER_NAME_BYTES - suffix.length - 1;
+  const truncated = truncateUtf8Bytes(base, maxPrefixBytes);
+  return truncated.length > 0 ? `${truncated}-${suffix}` : suffix;
+}
+
+function truncateUtf8Bytes(text: string, maxBytes: number): string {
+  if (maxBytes <= 0) return "";
+  if (Buffer.byteLength(text, "utf8") <= maxBytes) return text;
+  let used = 0;
+  let end = 0;
+  for (const char of text) {
+    const charBytes = Buffer.byteLength(char, "utf8");
+    if (used + charBytes > maxBytes) break;
+    used += charBytes;
+    end += char.length;
+  }
+  return text.slice(0, end);
 }
 
 /**
@@ -63,7 +87,7 @@ export class WorkerPoolCoordinator {
     const validated = snapshotWorkerPoolOptions(options.poolOptions);
     this.target = target;
     this.pool = validated.pool;
-    this.worker = validated.worker ?? options.workerName;
+    this.worker = validated.worker ?? uniqueWorkerInstanceName(options.workerName);
     this.partitionKeys = validated.partitionKeys;
     this.ttlMs = validated.ttlMs ?? DEFAULT_WORKER_HEARTBEAT_TTL_MS;
     this.onWarning = options.onWarning;
@@ -215,8 +239,12 @@ export class WorkerPoolCoordinator {
       }
       return;
     }
-    const detail = error instanceof Error ? error.message : String(error);
-    process.emitWarning(`${message}: ${detail}`, "FerricStoreWorkerWarning");
+    try {
+      const detail = error instanceof Error ? error.message : String(error);
+      process.emitWarning(`${message}: ${detail}`, "FerricStoreWorkerWarning");
+    } catch {
+      // Never allow warning formatting to escape a background heartbeat tick.
+    }
   }
 }
 
