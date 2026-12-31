@@ -186,6 +186,26 @@ const worker = queue.worker({
 - You can name up to 16, and only partitions the worker claims from. An empty list
   prefers nothing. A claim that already waits at the server keeps its list.
 
+When a fleet of workers should automatically split a shared list of partitions without a separate
+coordinator (`ferricstore2 0.2.18` or newer), opt into `workerPool` instead of `preferPartitions`:
+
+```ts
+const worker = queue.worker({
+  partitionKey: "ANY",
+  workerPool: {
+    pool: "model-pool",
+    partitionKeys: ["model:llama", "model:mistral", "model:qwen"],
+    ttlMs: 30_000
+  }
+});
+```
+
+`workerPool` is off by default. When enabled, the worker sends `FLOW.WORKER_HEARTBEAT` every third
+of `ttlMs`, adopts the server's rendezvous-hashed partition assignment (respecting `settling`),
+keeps claiming if a periodic heartbeat fails, and sends a best-effort `FLOW.WORKER_LEAVE` after
+draining held jobs. You can also call `client.workerHeartbeat()`, `client.listWorkers()`, and
+`client.workerLeave()` directly.
+
 ## A loop of your own
 
 A worker is a convenience. When you need another order of things, claim and finish yourself:

@@ -521,8 +521,15 @@ export interface ClaimDueOptions {
    */
   preferPartitions?: readonly string[];
   /**
+   * States to take from first, best first; other due states follow when those have nothing due.
+   * When combined with `preferPartitions`, partitions rank first and states second. At most 16
+   * unique non-empty names (excluding `"running"` and `"any"`), and `max(1, preferPartitions.length)
+   * * max(1, preferStates.length) <= 64`. `ferricstore2 0.2.18` or newer.
+   */
+  preferStates?: readonly string[];
+  /**
    * How long a Flow may be passed over for a preferred one, in milliseconds. 60,000 by default.
-   * This keeps the other partitions from waiting for ever.
+   * Shared by `preferPartitions` and `preferStates`.
    */
   preferWindowMs?: number;
 }
@@ -620,7 +627,7 @@ export interface CompleteJobsAndClaimJobsResult {
  * console.log(abandoned.map((flow) => flow.id));
  * ```
  */
-export interface ReclaimOptions extends Omit<ClaimDueOptions, "state" | "states" | "blockMs" | "reclaimExpired" | "reclaimRatio" | "includeState"> {
+export interface ReclaimOptions extends Omit<ClaimDueOptions, "state" | "states" | "blockMs" | "reclaimExpired" | "reclaimRatio" | "includeState" | "preferStates"> {
   /** Only `"running"`, which is what a Flow with a lost worker is in. You can leave it out. */
   state?: "running";
 }
@@ -745,6 +752,12 @@ export interface FlowPolicyOptions {
    * ferricstore2 0.2.11 or newer.
    */
   maxReleases?: number;
+  /**
+   * S3 archive class name (1 to 32 lowercase letters, digits, or hyphens, not `"none"`) to keep
+   * finished Flows in when their retention ends, `null` to clear archiving for this type, or
+   * `undefined` to leave unchanged. Type-level only; `ferricstore2 0.2.18` or newer.
+   */
+  archive?: string | null;
   /**
    * Attribute names, up to 3, that {@link FerricStoreClient.attributes},
    * {@link FerricStoreClient.attributeValues} and {@link FerricStoreClient.stats} can list and

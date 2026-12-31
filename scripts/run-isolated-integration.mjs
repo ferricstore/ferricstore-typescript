@@ -29,6 +29,7 @@ const groups = [
   ["Flow retention cleanup", "tests/integration/live-retention.test.ts"],
   ["Flow query planner", "tests/integration/live-query.test.ts"],
   ["temporary logins", "tests/integration/live-temporary-logins.test.ts"],
+  ["v0.2.18 features", "tests/integration/live-v0-2-18.test.ts"],
   [
     "Flow repair and indexes",
     "tests/integration/live-store-flow.test.ts",

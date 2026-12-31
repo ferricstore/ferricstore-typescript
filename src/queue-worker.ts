@@ -1,6 +1,7 @@
+import { validatePreferenceBounds } from "./claim-preference.js";
 import { fail } from "./outcomes.js";
 import type { ClaimedItem, WorkerConfig } from "./types.js";
-import { QueueCompletionBatcher, queueClaimOptions } from "./queue-completion-batcher.js";
+import { QueueCompletionBatcher, queueClaimOptions, type WorkerPoolClaimContext } from "./queue-completion-batcher.js";
 import { flushQueueCompletions } from "./queue-completion-flush.js";
 import type { Queue, QueueBatchHandler, QueueHandler, QueueJob, QueueWorkerResult } from "./queue.js";
 import {
@@ -44,6 +45,7 @@ import {
 } from "./worker-recovery.js";
 import { runQueueWorkerInWaves } from "./queue-worker-run-loop.js";
 import { WorkerLoginKeeper } from "./worker-login-keeper.js";
+import { WorkerPoolCoordinator, uniqueWorkerInstanceName } from "./worker-pool-coordinator.js";
 
 interface GuardedQueueJob {
   readonly held: HeldJob;
@@ -75,6 +77,7 @@ export class QueueWorker {
   private activeLoginKeeper?: WorkerLoginKeeper;
   private readonly holding: WorkerDrain;
   private readonly pendingCompletions: QueuePendingCompletions;
+  private readonly poolCoordinator?: WorkerPoolCoordinator;
 
   /**
    * Makes a worker. {@link Queue.worker} is the shorter way.
@@ -91,8 +94,18 @@ export class QueueWorker {
   constructor(queue: Queue, options: WorkerConfig) {
     this.queue = queue;
     this.options = normalizeWorkerConfig(options);
+    if (Array.isArray(this.options.preferStates) && this.options.preferStates.length > 0) {
+      const pp = Array.isArray(this.options.preferPartitions) ? this.options.preferPartitions : [];
+      validatePreferenceBounds(pp, this.options.preferStates, queue.state);
+    }
     this.holding = new WorkerDrain(queue.client);
     this.pendingCompletions = new QueuePendingCompletions(queue, this.options);
+    if (this.options.workerPool != null) {
+      this.poolCoordinator = new WorkerPoolCoordinator(queue.client, {
+        onWarning: this.options.onWarning, poolOptions: this.options.workerPool,
+        workerName: this.options.worker ?? uniqueWorkerInstanceName(queue.type)
+      });
+    }
   }
 
   /**
@@ -119,11 +132,13 @@ export class QueueWorker {
    * ```
    */
   async drain(options: WorkerDrainOptions = {}): Promise<WorkerDrainResult> {
-    return await this.holding.drain(
+    const result = await this.holding.drain(
       options,
       async (answered) => await this.completeAnswered(answered),
       async () => { await this.flush(); }
     );
+    await this.poolCoordinator?.stopAndLeave();
+    return result;
   }
 
   /**
@@ -143,6 +158,7 @@ export class QueueWorker {
    */
   async runOnce(handler: QueueHandler): Promise<QueueWorkerResult> {
     try {
+      await this.poolCoordinator?.ensureInitialized();
       return await this.holding.track(async () => await this.claimAndHandle(handler, false), emptyResult());
     } catch (error) {
       throwUnknown(error);
@@ -342,6 +358,7 @@ export class QueueWorker {
     claimOptions: BatchClaimOptions = {}
   ): Promise<QueueWorkerResult> {
     try {
+      await this.poolCoordinator?.ensureInitialized();
       return await this.holding.track(
         async () => await this.claimAndHandleBatch(handler, claimOptions),
         emptyResult()
@@ -420,6 +437,7 @@ export class QueueWorker {
    * ```
    */
   async run(handler: QueueHandler): Promise<void> {
+    if (this.poolCoordinator != null) await this.poolCoordinator.start();
     const keeper = new WorkerLoginKeeper(this.queue.client, {
       onDrain: (reason, timeoutMs) => {
         void this.drain({
@@ -437,6 +455,7 @@ export class QueueWorker {
     } catch (error) {
       throwUnknown(error);
     } finally {
+      await this.poolCoordinator?.stopAndLeave();
       if (this.activeLoginKeeper === keeper) this.activeLoginKeeper = undefined;
       await keeper.stop();
     }
@@ -460,7 +479,7 @@ export class QueueWorker {
   private async runContinuously(handler: QueueHandler): Promise<void> {
     await this.flush();
     const options = this.drainable();
-    const completionBatcher = new QueueCompletionBatcher(this.queue, options);
+    const completionBatcher = new QueueCompletionBatcher(this.queue, options, () => this.poolContext());
     this.activeBatcher = completionBatcher;
     try {
       await runContinuousWorkerPool<GuardedQueueJob>({
@@ -510,7 +529,12 @@ export class QueueWorker {
       options.singleSlice === true,
       () => this.holding.draining || workerSignalAborted(this.options.signal),
       async (blockMs) => {
-        const claim = queueClaimOptions(this.queue, claimConfig, { ...options, blockMs, useBlocking: blockMs != null });
+        const claim = queueClaimOptions(
+          this.queue,
+          claimConfig,
+          { ...options, blockMs, useBlocking: blockMs != null },
+          this.poolContext()
+        );
         try {
           return await claimWithinLimit(
             claim.limit ?? 1,
@@ -573,8 +597,16 @@ export class QueueWorker {
     }
   }
 
-  private async flushCompletions(jobs: ClaimedItem[], result: QueueWorkerResult): Promise<void> {
-    await flushQueueCompletions(this.queue, this.options, this.pendingCompletions, jobs, result);
+  private poolContext(): WorkerPoolClaimContext | undefined {
+    if (this.poolCoordinator == null) return undefined;
+    return {
+      assignedPartitions: this.poolCoordinator.assignedPartitions,
+      workerName: this.poolCoordinator.worker
+    };
+  }
+
+  private flushCompletions(jobs: ClaimedItem[], result: QueueWorkerResult): Promise<void> {
+    return flushQueueCompletions(this.queue, this.options, this.pendingCompletions, jobs, result);
   }
 
 }

@@ -4,12 +4,17 @@ import type { Command } from "./internal.js";
 import * as wire from "./protocol-constants.js";
 import { isPlainObject } from "./protocol-flow-options.js";
 import { asText, normalizeEncodeLimit, requestFrameTooLarge } from "./protocol-core.js";
+import {
+  resolveNativeCapabilities,
+  unsupportedV0218Error,
+  type NativeFeatureCapabilities
+} from "./native-feature-gates.js";
 
 export type ProtocolCommandBuilder = (
   command: Command,
   maxBodyBytes: number,
   allowCompactFlow: boolean,
-  claimPreference?: boolean
+  capabilities?: boolean | NativeFeatureCapabilities
 ) => wire.ProtocolCommand;
 
 function prefersPartitions(claim: wire.ProtocolCommand): boolean {
@@ -18,11 +23,17 @@ function prefersPartitions(claim: wire.ProtocolCommand): boolean {
     && "prefer_partitions" in claim.payload;
 }
 
+function prefersStates(claim: wire.ProtocolCommand): boolean {
+  return claim.opcode === wire.OPCODES.flowClaimDue
+    && isPlainObject(claim.payload)
+    && "prefer_states" in claim.payload;
+}
+
 export function buildCompleteAndClaimCommand(
   commands: readonly Command[],
   buildCommand: ProtocolCommandBuilder,
   maxBodyBytes = wire.DEFAULT_MAX_FRAME_BYTES,
-  claimPreference = false
+  capabilities: boolean | NativeFeatureCapabilities = false
 ): wire.ProtocolCommand | undefined {
   if (commands.length !== 2) return undefined;
   const first = commands[0];
@@ -39,8 +50,8 @@ export function buildCompleteAndClaimCommand(
     return undefined;
   }
   const bodyLimit = normalizeEncodeLimit(maxBodyBytes);
-  const completeCmd = buildCommand(first, bodyLimit, true);
-  const claimCmd = buildCommand(second, bodyLimit, true, claimPreference);
+  const completeCmd = buildCommand(first, bodyLimit, true, capabilities);
+  const claimCmd = buildCommand(second, bodyLimit, true, capabilities);
   if (
     completeCmd.opcode !== wire.OPCODES.flowCompleteMany ||
     claimCmd.opcode !== wire.OPCODES.flowClaimDue ||
@@ -74,7 +85,7 @@ export function buildPushSubscribeProtocolCommand(
   claimCommand: Command,
   buildCommand: ProtocolCommandBuilder,
   maxBodyBytes = Number.MAX_SAFE_INTEGER,
-  claimPreference = false
+  capabilities: boolean | NativeFeatureCapabilities = false
 ): wire.ProtocolCommand {
   if (subscriptionId <= 0n || subscriptionId > wire.MAX_U64) {
     throw new RangeError("subscriptionId must be a positive u64");
@@ -85,9 +96,13 @@ export function buildPushSubscribeProtocolCommand(
   if (!Number.isInteger(maxBatch) || maxBatch <= 0 || maxBatch > 0xffff_ffff) {
     throw new RangeError("maxBatch must be a positive u32 integer");
   }
+  const caps = resolveNativeCapabilities(capabilities);
   const bodyLimit = normalizeEncodeLimit(maxBodyBytes);
-  const claimCmd = buildCommand(claimCommand, bodyLimit, true, claimPreference);
-  if (!claimPreference && prefersPartitions(claimCmd)) {
+  const claimCmd = buildCommand(claimCommand, bodyLimit, true, capabilities);
+  if (!caps.claimStatePreference && prefersStates(claimCmd)) {
+    throw unsupportedV0218Error("PREFER_STATES");
+  }
+  if (!caps.claimPreference && prefersPartitions(claimCmd)) {
     throw new FerricStoreError(
       "server does not support PREFER_PARTITIONS; it needs ferricstore2 0.2.12 or newer"
     );

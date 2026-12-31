@@ -147,6 +147,8 @@ export class HTTPAdapter implements CommandExecutor {
   private async executeBatch(commands: readonly (readonly CommandArgument[])[]): Promise<HTTPResult[]> {
     let body: Buffer;
     let serverBlockMs: number | undefined;
+    let minTimeoutMs: number | undefined;
+    let timeoutOverrideMs: number | undefined;
     if (commands.length > this.#config.maxBatchItems) {
       throw unsentHTTPError(new HTTPTransportError("HTTP command batch exceeds maxBatchItems"));
     }
@@ -162,6 +164,10 @@ export class HTTPAdapter implements CommandExecutor {
         throw new HTTPTransportError("HTTP command request exceeds maxRequestBytes");
       }
       serverBlockMs = combinedServerBlockMs(prepared.map((command) => command.serverBlockMs));
+      for (const item of prepared) {
+        if (item.minTimeoutMs != null) minTimeoutMs = Math.max(minTimeoutMs ?? 0, item.minTimeoutMs);
+        if (item.timeoutOverrideMs != null) timeoutOverrideMs = Math.max(timeoutOverrideMs ?? 0, item.timeoutOverrideMs);
+      }
     } catch (error) {
       const wrapped = unsentHTTPError(error);
       if (!(error instanceof InvalidCommandError)) markUnstorableError(wrapped);
@@ -169,7 +175,7 @@ export class HTTPAdapter implements CommandExecutor {
     }
     const response = await this.#transport.post(
       body,
-      serverResponseTimeoutMs(this.#config.timeoutMs, serverBlockMs)
+      serverResponseTimeoutMs(this.#config.timeoutMs, serverBlockMs, minTimeoutMs, timeoutOverrideMs)
     );
     recordHttpDateHeader(this, response.headers.date);
     let envelope: Record<string, unknown> = {};
@@ -196,7 +202,9 @@ const commandNamesByOpcode = new Map<number, string>(
 
 interface PreparedHTTPCommand {
   readonly encoded: unknown;
+  readonly minTimeoutMs?: number;
   readonly serverBlockMs?: number;
+  readonly timeoutOverrideMs?: number;
 }
 
 function prepareHTTPCommand(
@@ -204,14 +212,19 @@ function prepareHTTPCommand(
   maxRequestBytes: number
 ): PreparedHTTPCommand {
   const protocol = buildProtocolCommand(command, maxRequestBytes, false);
+  const timing = {
+    ...(protocol.minTimeoutMs == null ? {} : { minTimeoutMs: protocol.minTimeoutMs }),
+    ...(protocol.serverBlockMs == null ? {} : { serverBlockMs: protocol.serverBlockMs }),
+    ...(protocol.timeoutOverrideMs == null ? {} : { timeoutOverrideMs: protocol.timeoutOverrideMs })
+  };
   if (protocol.opcode === OPCODES.commandExec) {
-    return { encoded: command, serverBlockMs: protocol.serverBlockMs };
+    return { encoded: command, ...timing };
   }
   const name = commandNamesByOpcode.get(protocol.opcode);
   if (name == null) throw new HTTPTransportError(`HTTP command has unknown opcode ${protocol.opcode}`);
   return {
     encoded: { command: name, opcode: protocol.opcode, payload: protocol.payload ?? {} },
-    serverBlockMs: protocol.serverBlockMs
+    ...timing
   };
 }
 

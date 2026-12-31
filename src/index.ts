@@ -10,8 +10,13 @@ export {
   type ReconnectOptions,
   type TopologyNativeAdapterOptions
 } from "./adapters.js";
-export { FlowPushSubscription, type FlowPushTransport, type OpenFlowPushOptions } from "./native-push-subscription.js";
-export type { PreferredPartitions } from "./claim-preference.js";
+export {
+  FlowPushSubscription,
+  type FlowPushPreferenceUpdate,
+  type FlowPushTransport,
+  type OpenFlowPushOptions
+} from "./native-push-subscription.js";
+export type { PreferredPartitions, PreferredStates } from "./claim-preference.js";
 export { httpCommandDisposition, type HTTPCommandDisposition } from "./http-command-policy.js";
 export {
   ReconnectingExecutor,
@@ -99,6 +104,31 @@ export {
   type StepContinueOptions,
   type TransitionOptions
 } from "./client.js";
+export type {
+  ListWorkersOptions,
+  LiveWorkerInfo,
+  WorkerHeartbeatOptions,
+  WorkerHeartbeatResult,
+  WorkerLeaveOptions,
+  WorkerPoolList,
+  WorkerPoolOptions
+} from "./worker-heartbeat.js";
+export type {
+  ArchiveClassStatus,
+  ArchiveEraseNodeState,
+  ArchiveEraseOptions,
+  ArchiveEraseResult,
+  ArchiveFlowMetadata,
+  ArchiveGetOptions,
+  ArchiveListOptions,
+  ArchiveListPage,
+  ArchiveRestoreOptions,
+  ArchiveStatus,
+  ArchiveStatusOptions,
+  ArchiveUnreadablePack,
+  ArchivedFlowRecord,
+  ArchivedFlowSummary
+} from "./flow-archive.js";
 export { JsonCodec, RawCodec, type Codec } from "./codecs.js";
 export { EmbeddedNode, embeddedBinaryPath, type EmbeddedNodeOptions } from "./embedded-node.js";
 export type { EmbeddedClientOptions } from "./client-embedded.js";
@@ -151,6 +181,7 @@ export {
   type FlowPolicyStateSnapshot
 } from "./flow-policy.js";
 export {
+  ArchiveError,
   ConnectionClosedError,
   FerricStoreError,
   HTTPTransportError,
@@ -170,7 +201,7 @@ export {
   classifyServerError,
   mapException
 } from "./errors.js";
-export type { GovernanceReason, RequestDisposition } from "./errors.js";
+export type { ArchiveErrorReason, GovernanceReason, RequestDisposition } from "./errors.js";
 /** @deprecated Use RequestDisposition; retained for source compatibility. */
 export type ConnectionRequestDisposition = import("./errors.js").RequestDisposition;
 export {

@@ -6,6 +6,45 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+### Added
+
+- **Preferred states (`ferricstore2` `v0.2.18+`, ADR-066):**
+  - Added `preferStates` (`readonly string[]` or dynamic provider `PreferredStates`) to `claimDue()`,
+    `claimJobs()`, `completeJobsAndClaimJobs()`, `openFlowPushSubscription()`, `QueueWorker`, and
+    `WorkflowWorker`, sharing `preferWindowMs` (default 60,000 ms) with `preferPartitions`.
+  - Encoded bit `0x40` (`COMPACT_CLAIM_STATE_PREFERENCE`) in compact `FLOW.CLAIM_DUE` (`0x0203`),
+    `FLOW.COMPLETE_AND_CLAIM` (`0x025C`), and `FLOW.PUSH.SUBSCRIBE` (`0x025D`), plus `PREFER_STATES`
+    in text/HTTP requests.
+  - Enforced the `claim_state_preference` handshake capability locally so older servers fail fast
+    with `"needs ferricstore2 0.2.18 or newer"` (never silently dropping `preferStates`), and
+    rejected `preferStates` on `reclaim()`.
+- **Worker heartbeat & opt-in worker pools (`ferricstore2` `v0.2.18+`, ADR-067):**
+  - Added leader-routed `workerHeartbeat()` (`0x0263`), `workerLeave()` (`0x0264`), and
+    `listWorkers()` (`0x0265`) on `FerricStoreClient`, gated on the `worker_heartbeat` handshake
+    capability.
+  - Added opt-in `workerPool` (`WorkerPoolOptions`) to `QueueWorker`, `WorkflowWorker`, and
+    `OpenFlowPushOptions` (off by default — existing workers send zero heartbeat commands), with
+    unique per-instance default worker names, `ttlMs / 3` heartbeats, `settling`/`epoch` handling,
+    automatic slicing to `min(16, floor(64 / max(1, preferStates.length)))`, non-fatal periodic
+    heartbeat warnings, drain-before-leave shutdown, and live zero-drop push subscription swapping
+    via `FlowPushSubscription.updatePreferences()` (subscribe new first, unsubscribe old second,
+    preserving already-delivered leased Flows and transferring remaining credits).
+- **S3 Flow archive (`ferricstore2` `v0.2.18+`, ADR-068):**
+  - Added type-level `archive?: string | null` on `installPolicy()` (`FLOW.POLICY.SET`) and decoded
+    `archive` on `FlowPolicySnapshot`.
+  - Added `archiveStatus()` (`0x0266`, leader), `archiveGet()` (`0x0267`, any member),
+    `archiveList()` (`0x0268`, any member), `iterateArchiveList()` (deduplicating async generator
+    across empty cursor pages), `archiveRestore()` (`0x0269`, leader), and `archiveErase()`
+    (`0x026A`, leader, default 60,000 ms timeout, never auto-retried), all gated on the
+    `flow_archive` handshake capability.
+  - Added `ArchiveError` (`ArchiveErrorReason`) and classified `busy` as retryable `OverloadedError`.
+  - Added [S3 Flow archive guide](docs/archive.md).
+
+### Changed
+
+- Updated `scripts/ensure-ferricstore2.sh` and CI integration test targets to `ferricstore2`
+  `v0.2.18` while retaining `minimumServerVersion` `"0.2.17"`.
+
 ## [0.26.0] - 2026-12-31
 
 ### Added

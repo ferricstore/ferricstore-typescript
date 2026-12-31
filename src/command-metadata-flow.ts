@@ -33,3 +33,17 @@ export const flowScheduleCommands = new Set([
   "FLOW.SCHEDULE.PAUSE",
   "FLOW.SCHEDULE.RESUME"
 ]);
+
+export const leaderRoutedFlowCommands = new Set([
+  "FLOW.WORKER_HEARTBEAT",
+  "FLOW.WORKER_LEAVE",
+  "FLOW.WORKERS",
+  "FLOW.ARCHIVE.STATUS",
+  "FLOW.ARCHIVE.RESTORE",
+  "FLOW.ARCHIVE.ERASE"
+]);
+
+export const anyMemberFlowCommands = new Set([
+  "FLOW.ARCHIVE.GET",
+  "FLOW.ARCHIVE.LIST"
+]);

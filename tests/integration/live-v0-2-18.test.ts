@@ -1,0 +1,318 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  ArchiveError,
+  JsonCodec,
+  NativeAdapter,
+  QueueClient,
+  WorkflowClient,
+  complete,
+  type ClaimedItem,
+  type FerricStoreClient,
+  type FlowRecord
+} from "../../src/index.js";
+import { eventually, httpIntegration, integrationClient, suffix, url } from "./live-support.js";
+
+let client: FerricStoreClient;
+
+async function createInStates(
+  entries: readonly { readonly id: string; readonly state: string; readonly partitionKey?: string }[],
+  apartMs = 100
+): Promise<{ readonly ids: Record<string, string>; readonly type: string }> {
+  const tag = suffix();
+  const type = `ts-sdk-v0218-${tag}`;
+  const now = Date.now();
+  const ids: Record<string, string> = {};
+  for (const [index, entry] of entries.entries()) {
+    const fullId = `${entry.id}-${tag}`;
+    ids[entry.id] = fullId;
+    await client.create(fullId, {
+      ...(entry.partitionKey == null ? {} : { partitionKey: entry.partitionKey }),
+      runAtMs: now - apartMs * (entries.length - index),
+      state: entry.state,
+      type
+    });
+  }
+  return { ids, type };
+}
+
+describe("ferricstore2 v0.2.18 live features (ADR-066, ADR-067, ADR-068)", () => {
+  beforeAll(async () => {
+    client = await integrationClient({ codec: new JsonCodec() });
+  });
+  afterAll(async () => {
+    await client.close();
+  });
+
+  describe("ADR-066 preferred states", () => {
+    it("claims preferred states first and falls back to oldest remaining", async () => {
+      const { ids, type } = await createInStates([
+        { id: "s-a", state: "alpha" },
+        { id: "s-b", state: "beta" },
+        { id: "s-c", state: "gamma" },
+        { id: "s-d", state: "delta" }
+      ]);
+
+      const order: string[] = [];
+      for (let i = 0; i < 4; i += 1) {
+        const claimed = await client.claimJobs(type, {
+          limit: 1,
+          partitionKey: "ANY",
+          preferStates: ["delta", "gamma"],
+          worker: "w-state"
+        });
+        order.push(...claimed.map((j) => j.id));
+      }
+      expect(order).toEqual([ids["s-d"], ids["s-c"], ids["s-a"], ids["s-b"]]);
+    });
+
+    it("respects preferWindowMs and partition-before-state ordering", async () => {
+      // Window boundary test on RETURN RECORDS (claimDue)
+      for (const [preferWindowMs, expectedKey] of [[5_000, "old-alpha"], [5_001, "warm-beta"]] as const) {
+        const { ids, type } = await createInStates([
+          { id: "old-alpha", state: "alpha" },
+          { id: "warm-beta", state: "beta" }
+        ], 5_000);
+        const records = await client.claimDue(type, {
+          limit: 1,
+          partitionKey: "ANY",
+          preferStates: ["beta"],
+          preferWindowMs,
+          states: ["alpha", "beta"],
+          worker: "w-win"
+        });
+        expect(records.map((r) => r.id)).toEqual([ids[expectedKey]]);
+      }
+
+      // Partition decides before state when both preferPartitions and preferStates are given.
+      const prefix = suffix();
+      const p1 = `part-${prefix}-1`;
+      const p2 = `part-${prefix}-2`;
+      const { ids, type } = await createInStates([
+        { id: "p2-warm-state", partitionKey: p2, state: "render" },
+        { id: "p1-cold-state", partitionKey: p1, state: "letter" },
+        { id: "p1-warm-state", partitionKey: p1, state: "render" }
+      ]);
+      const order: string[] = [];
+      for (let i = 0; i < 3; i += 1) {
+        const claimed = await client.claimJobs(type, {
+          limit: 1,
+          partitionKeys: [p1, p2],
+          preferPartitions: [p1],
+          preferStates: ["render"],
+          worker: "w-both"
+        });
+        order.push(...claimed.map((j) => j.id));
+      }
+      expect(order).toEqual([ids["p1-warm-state"], ids["p1-cold-state"], ids["p2-warm-state"]]);
+    });
+
+    it("supports preferStates on completeJobsAndClaimJobs", async () => {
+      const { ids, type } = await createInStates([
+        { id: "f-hold", state: "hold" },
+        { id: "f-cold", state: "cold" },
+        { id: "f-warm", state: "warm" }
+      ]);
+      const held = await client.claimJobs(type, {
+        limit: 1,
+        partitionKey: "ANY",
+        state: "hold",
+        worker: "w-cc"
+      });
+      const next = await client.completeJobsAndClaimJobs(held, type, {
+        jobOnly: true,
+        limit: 1,
+        partitionKey: "ANY",
+        preferStates: ["warm"],
+        worker: "w-cc"
+      });
+      expect(next.completionError ?? next.claimError).toBeUndefined();
+      expect(next.claimed.map((j) => j.id)).toEqual([ids["f-warm"]]);
+    });
+
+    it.skipIf(httpIntegration())("pushes preferred state first on openFlowPushSubscription", async () => {
+      const { ids, type } = await createInStates([
+        { id: "push-cold", state: "cold" },
+        { id: "push-warm", state: "warm" }
+      ]);
+      const adapter = await NativeAdapter.fromUrl(url());
+      try {
+        const sub = await adapter.openFlowPushSubscription({
+          claimCommand: [
+            "FLOW.CLAIM_DUE", type, "WORKER", "w-push", "LEASE_MS", 30_000, "LIMIT", 1,
+            "PARTITION", "ANY", "RETURN", "JOBS_COMPACT_STATE"
+          ],
+          initialCredits: 1,
+          maxBatch: 1,
+          preferStates: ["warm"]
+        });
+        const [pushed] = (await sub.next(5_000)) ?? [];
+        expect(String((pushed as unknown[])[0])).toBe(ids["push-warm"]);
+        await sub.close();
+      } finally {
+        await adapter.close();
+      }
+    });
+
+    it("drives WorkflowWorker with dynamic preferStates", async () => {
+      const { ids, type } = await createInStates([
+        { id: "wf-a", state: "alpha" },
+        { id: "wf-b", state: "beta" },
+        { id: "wf-c", state: "gamma" }
+      ]);
+      const seen: string[] = [];
+      let preferred = ["gamma"];
+      const wf = new WorkflowClient(client)
+        .workflow({ initialState: "alpha", type })
+        .state("alpha", (ctx) => { seen.push(ctx.id); return complete(); })
+        .state("beta", (ctx) => { seen.push(ctx.id); preferred = ["alpha"]; return complete(); })
+        .state("gamma", (ctx) => { seen.push(ctx.id); preferred = ["beta"]; return complete(); });
+
+      const worker = wf.worker({
+        batchSize: 1,
+        concurrency: 1,
+        partitionKey: "ANY",
+        preferStates: () => preferred
+      });
+      for (let i = 0; i < 3; i += 1) await worker.runOnce();
+      expect(seen).toEqual([ids["wf-c"], ids["wf-b"], ids["wf-a"]]);
+    });
+  });
+
+  describe("ADR-067 worker heartbeat and workerPool", () => {
+    it("heartbeats, lists live workers, and rebalances partitions immediately on leave", async () => {
+      const pool = `ts-sdk-pool-${suffix()}`;
+      const partitions = Array.from({ length: 16 }, (_, i) => `${pool}-p${i}`);
+
+      const hb1 = await client.workerHeartbeat({
+        partitionKeys: partitions,
+        pool,
+        ttlMs: 15_000,
+        worker: "worker-a"
+      });
+      expect(hb1.workers).toBe(1);
+      expect(hb1.assignedPartitions).toEqual(partitions);
+
+      const hb2 = await client.workerHeartbeat({
+        partitionKeys: partitions,
+        pool,
+        ttlMs: 15_000,
+        worker: "worker-b"
+      });
+      const hb1After = await client.workerHeartbeat({
+        partitionKeys: partitions,
+        pool,
+        ttlMs: 15_000,
+        worker: "worker-a"
+      });
+      expect(hb2.workers).toBe(2);
+      expect(hb1After.workers).toBe(2);
+
+      // Disjoint union equals all 16 partitions.
+      const combined = [...hb1After.assignedPartitions, ...hb2.assignedPartitions];
+      expect(new Set(combined).size).toBe(16);
+      expect(combined.length).toBe(16);
+
+      const listed = await client.listWorkers({ limit: 10, pool });
+      expect(listed.count).toBe(2);
+      expect(listed.workers.map((w) => w.worker).sort()).toEqual(["worker-a", "worker-b"]);
+      expect(listed.workers.reduce((sum, w) => sum + w.assigned, 0)).toBe(16);
+
+      await client.workerLeave({ pool, worker: "worker-b" });
+      const listedAfterLeave = await client.listWorkers({ pool });
+      expect(listedAfterLeave.count).toBe(1);
+      expect(listedAfterLeave.workers[0]?.worker).toBe("worker-a");
+      expect(listedAfterLeave.workers[0]?.assigned).toBe(16);
+
+      await client.workerLeave({ pool, worker: "worker-a" });
+    });
+
+    it("runs QueueWorker and WorkflowWorker with opt-in workerPool and leaves cleanly on drain", async () => {
+      const pool = `ts-sdk-qpool-${suffix()}`;
+      const partitions = [`${pool}-p1`, `${pool}-p2`];
+      const queueType = `ts-sdk-qtype-${suffix()}`;
+
+      await client.enqueue("q-job-1", { partitionKey: partitions[0], payload: { n: 1 }, type: queueType });
+      const processed: string[] = [];
+      const workerName = `qw-${suffix()}`;
+      const worker = new QueueClient(client).queue(queueType).worker({
+        maxIdleSleepMs: 50,
+        partitionKeys: partitions,
+        workerPool: { partitionKeys: partitions, pool, ttlMs: 10_000, worker: workerName }
+      });
+
+      const runPromise = worker.run((job: ClaimedItem) => {
+        processed.push(job.id);
+      });
+      await eventually(
+        async () => await client.listWorkers({ pool }),
+        (res) => res.workers.some((w) => w.worker === workerName) && processed.length === 1,
+        "QueueWorker did not register in worker pool and process job"
+      );
+      await worker.drain({ timeoutMs: 5_000 });
+      await runPromise;
+
+      const afterDrain = await client.listWorkers({ pool });
+      expect(afterDrain.workers.some((w) => w.worker === workerName)).toBe(false);
+    });
+
+    it.skipIf(httpIntegration())("swaps push subscription cleanly via workerPool and updatePreferences without dropping delivered Flows", async () => {
+      const pool = `ts-sdk-ppool-${suffix()}`;
+      const type = `ts-sdk-ptype-${suffix()}`;
+      const p1 = `${pool}-p1`;
+      const p2 = `${pool}-p2`;
+      const workerName = `pw-${suffix()}`;
+
+      await client.create("push-swap-1", { partitionKey: p1, state: "alpha", type });
+      const adapter = await NativeAdapter.fromUrl(url());
+      try {
+        const sub = await adapter.openFlowPushSubscription({
+          claimCommand: [
+            "FLOW.CLAIM_DUE", type, "WORKER", workerName, "LEASE_MS", 30_000, "LIMIT", 2,
+            "PARTITION", "ANY", "RETURN", "JOBS_COMPACT_STATE"
+          ],
+          initialCredits: 2,
+          maxBatch: 2,
+          preferStates: ["alpha"],
+          workerPool: { partitionKeys: [p1, p2], pool, ttlMs: 10_000, worker: workerName }
+        });
+
+        const firstBatch = await sub.next(5_000);
+        expect(firstBatch).toHaveLength(1);
+        expect(String((firstBatch?.[0] as unknown[])[0])).toBe("push-swap-1");
+
+        const prevId = sub.subscriptionId;
+        await sub.updatePreferences({ preferStates: ["beta"] });
+        expect(sub.subscriptionId).not.toBe(prevId);
+
+        await client.create("push-swap-2", { partitionKey: p2, state: "beta", type });
+        const secondBatch = await sub.next(5_000);
+        expect(secondBatch).toHaveLength(1);
+        expect(String((secondBatch?.[0] as unknown[])[0])).toBe("push-swap-2");
+
+        await sub.close();
+        const afterClose = await client.listWorkers({ pool });
+        expect(afterClose.workers.some((w) => w.worker === workerName)).toBe(false);
+      } finally {
+        await adapter.close();
+      }
+    });
+  });
+
+  describe("ADR-068 archive status on unconfigured node", () => {
+    it("reports configured: false and refuses policy archive with ArchiveError(not_configured)", async () => {
+      const status = await client.archiveStatus();
+      if (status.configured) return;
+      expect(status.classes).toEqual([]);
+      expect(status.lastError).toBeNull();
+      expect(status.lastErrorAtMs).toBeNull();
+
+      await expect(
+        client.installPolicy(`ts-sdk-no-archive-${suffix()}`, { archive: "audit" })
+      ).rejects.toSatisfy((error: unknown) =>
+        error instanceof ArchiveError && error.reason === "not_configured"
+      );
+    });
+  });
+});
+
+export type { FlowRecord };

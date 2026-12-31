@@ -108,6 +108,9 @@ is what happens when the first one had arrived:
 | `effectReserve`, `budgetReserve` | Accepted, with the same key or `reservationId`. For an effect, `status` says how far the first one came |
 | `approvalRequest`, `approvalApprove`, `approvalReject` | Refused. Look with `approvalGet` |
 | `limitLease`, `limitSpend` | Takes credits again. The lost ones come back after `ttlMs` |
+| `workerHeartbeat`, `workerLeave` | Idempotent; safe to repeat |
+| `archiveRestore` | `FlowAlreadyExistsError` once restored |
+| `archiveErase` | Safe to repeat until `{ flows: 0, packs: 0 }`; **never** treat a timeout or error as completed |
 
 ## Leases
 
@@ -183,7 +186,9 @@ request size limit, the worker marks only that job or Flow as `failed` and keeps
 
 ## Versions
 
-This version of the SDK, 0.26.0, targets Rust `ferricstore2` `0.2.17` (and native protocol v1).
+This version of the SDK, 0.26.0, supports Rust `ferricstore2` `0.2.17` or newer (native protocol
+v1). Preferred states, worker heartbeat pools, and the [S3 Flow archive](archive.md) require
+`ferricstore2` `0.2.18` or newer and fail fast locally on older servers.
 
 The SDK negotiates capabilities with the server at the start of each connection. Update the
 servers first, then the programs.

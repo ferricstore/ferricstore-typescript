@@ -1,5 +1,6 @@
-import type { PreferredPartitions } from "./claim-preference.js";
+import type { PreferredPartitions, PreferredStates } from "./claim-preference.js";
 import type { LoginExpiringEvent } from "./temporary-logins.js";
+import type { WorkerPoolOptions } from "./worker-heartbeat.js";
 
 /**
  * What a worker does when a handler throws: `"retry"`, the default, tries the Flow again later;
@@ -226,9 +227,22 @@ export interface WorkerConfig {
   /**
    * Partitions to take from first, best first: a list, or a function that is asked before each
    * claim. At most 16, and each must be one the worker claims from. An empty list prefers nothing.
-   * ferricstore2 0.2.12 or newer.
+   * Mutually exclusive with `workerPool`. ferricstore2 0.2.12 or newer.
    */
   preferPartitions?: PreferredPartitions;
+  /**
+   * States to take from first, best first: a list, or a function that is asked before each claim.
+   * At most 16 unique non-empty names (excluding `"running"` and `"any"`), and
+   * `max(1, preferPartitions.length) * max(1, preferStates.length) <= 64`. ferricstore2 0.2.18 or
+   * newer.
+   */
+  preferStates?: PreferredStates;
+  /**
+   * Opt-in worker pool heartbeats (`FLOW.WORKER_HEARTBEAT` / `FLOW.WORKER_LEAVE`, ADR-067). Off by
+   * default (existing workers send zero heartbeats). Mutually exclusive with `preferPartitions`.
+   * ferricstore2 0.2.18 or newer.
+   */
+  workerPool?: WorkerPoolOptions;
   /** How long a Flow may be passed over for a preferred one, in milliseconds. 60,000 by default. */
   preferWindowMs?: number;
   /** Whether to take over Flows whose worker let the lease run out. `true` by default. */

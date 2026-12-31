@@ -39,6 +39,7 @@ import {
 import { validateFlowBlockMs } from "./flow-block-validation.js";
 import { hydrateOmittedPayloads } from "./client-payload-hydration.js";
 import { calibrateServerClockFromClaims } from "./client-runtime-meta.js";
+import { mapUnsupportedV0218Error } from "./native-feature-gates.js";
 
 type ClaimHydrationOptions = Pick<
   ClaimDueOptions,
@@ -86,12 +87,16 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
    */
   async claimDue(type: string, options: ClaimDueOptions): Promise<(FlowRecord | ClaimedItem)[]> {
     const request = this.claimDueRequest(type, options);
-    return await this.claimDueResponse(
-      await this.commandArgs(request.args),
-      type,
-      request.options,
-      request.jobOnly
-    );
+    let response: unknown;
+    try {
+      response = await this.commandArgs(request.args);
+    } catch (error) {
+      if ((request.options.preferStates?.length ?? 0) > 0) {
+        mapUnsupportedV0218Error(error, "PREFER_STATES");
+      }
+      throw error;
+    }
+    return await this.claimDueResponse(response, type, request.options, request.jobOnly);
   }
 
   private claimDueRequest(
@@ -248,6 +253,9 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
    * ```
    */
   async reclaim(type: string, options: ReclaimOptions): Promise<(FlowRecord | ClaimedItem)[]> {
+    if ("preferStates" in options && (options as Record<string, unknown>).preferStates != null) {
+      throw new TypeError("FLOW.RECLAIM does not support preferStates");
+    }
     const captured = snapshotClaimOptions(options);
     if (captured.state != null && captured.state !== "running") {
       throw new Error("FLOW.RECLAIM only supports running state");
@@ -506,7 +514,11 @@ export class FerricStoreClaimClient extends FerricStoreMutationClient {
         const completionError = completeJobsResultError(completion, jobCount);
         const claimResponse = responses[1];
         if (claimResponse instanceof Error) {
-          const failure = claimFailure(claimResponse);
+          let mapped: unknown = claimResponse;
+          if ((claimRequest.options.preferStates?.length ?? 0) > 0) {
+            try { mapUnsupportedV0218Error(claimResponse, "PREFER_STATES"); } catch (err) { mapped = err; }
+          }
+          const failure = claimFailure(mapped);
           return {
             ...failure,
             completion,

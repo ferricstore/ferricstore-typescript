@@ -139,6 +139,11 @@ export interface FlowPolicySnapshot {
   readonly maxActiveMs?: number;
   /** How often a Flow may be released before it moves on, when the policy sets it. */
   readonly maxReleases?: number;
+  /**
+   * S3 archive class name when finished Flows of this type are archived (`ferricstore2 0.2.18+`),
+   * or `undefined` / `null` when archiving is not enabled.
+   */
+  readonly archive?: string | null;
   /** How failed attempts are repeated. */
   readonly retry: FlowPolicyRetrySnapshot;
   /** How long Flows are kept after they end. */
@@ -171,6 +176,9 @@ export function flowPolicySnapshotFromResp(value: unknown): FlowPolicySnapshot {
   const policy = requiredRecord(value, "FLOW policy snapshot");
   const maxActiveMs = optionalPositiveInteger(field(policy, "max_active_ms"), "max_active_ms");
   const rawMaxReleases = field(policy, "max_releases");
+  const rawArchive = field(policy, "archive");
+  const hasArchive = rawArchive !== undefined || Object.hasOwn(policy, "archive");
+  const archive = rawArchive === null ? null : optionalText(rawArchive, "archive");
   const state = optionalText(field(policy, "state"), "state");
   const mode = optionalMode(field(policy, "mode"), "mode");
   const version = optionalVersion(field(policy, "version"));
@@ -186,6 +194,7 @@ export function flowPolicySnapshotFromResp(value: unknown): FlowPolicySnapshot {
     ...(mode == null ? {} : { mode }),
     ...(maxActiveMs == null ? {} : { maxActiveMs }),
     ...(rawMaxReleases == null ? {} : { maxReleases: nonNegativeInteger(rawMaxReleases, "max_releases") }),
+    ...(hasArchive ? { archive } : {}),
     retry: retrySnapshot(field(policy, "retry"), "retry"),
     retention: retentionSnapshot(field(policy, "retention"), "retention"),
     indexedAttributes: stringArray(field(policy, "indexed_attributes"), "indexed_attributes"),

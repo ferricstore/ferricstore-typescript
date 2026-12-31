@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { append, appendBool, type CommandArgument } from "./internal.js";
 import type { ReleaseManyOptions, ReleaseOptions } from "./client-options.js";
 import { appendClaimedItems, assertManyPartitionMatches } from "./client-helpers.js";
-import { FerricStoreFlowSupportClient } from "./client-flow-support.js";
+import { FerricStoreArchiveWorkerClient } from "./client-archive-workers.js";
 import { snapshotClaimedItem } from "./flow-many-snapshot.js";
 import type { ClaimedItem, FlowRecord } from "./types.js";
 import { markUnstorableError } from "./unstorable-error.js";
@@ -17,7 +17,7 @@ const MAX_REASON_BYTES = 64;
  * await client.release(job.id, { ...job, reason: "shutdown" });
  * ```
  */
-export class FerricStoreReleaseClient extends FerricStoreFlowSupportClient {
+export class FerricStoreReleaseClient extends FerricStoreArchiveWorkerClient {
   /**
    * Hands a claimed Flow back undone, without counting it as a failed attempt.
    *

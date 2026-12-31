@@ -141,11 +141,16 @@ export function parseFlowOptions(
         index += 2;
         break;
       case "PARTITIONS":
-      case "PREFER_PARTITIONS": {
+      case "PREFER_PARTITIONS":
+      case "PREFER_STATES": {
         if (!hasOwnCommandArgument(args, index + 1, end, "Flow options")) return undefined;
         const count = core.safeIntegerNumberArg(args[index + 1]);
         if (!Number.isInteger(count) || count < 0 || index + 2 + count > end) return undefined;
-        const field = token === "PARTITIONS" ? "partition_keys" : "prefer_partitions";
+        const field = token === "PARTITIONS"
+          ? "partition_keys"
+          : token === "PREFER_PARTITIONS"
+            ? "prefer_partitions"
+            : "prefer_states";
         payload[field] = denseCommandArgumentSlice(args, index + 2, count, token);
         index += 2 + count;
         break;

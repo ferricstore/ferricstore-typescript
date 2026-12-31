@@ -24,7 +24,7 @@ import { NativeConnectionCapabilities } from "./native-connection-capabilities.j
 import { compactResponseOpcodeSupports } from "./native-negotiation.js";
 import { nativeStartupPayload } from "./native-startup-payload.js";
 import { withFlowQueryDeadline } from "./flow-query-deadline.js";
-import { encodeNativeRequest, prepareNativeCommand } from "./native-command-preparation.js";
+import { encodeNativeRequest, prepareNativeCommand, prepareNativeProtocolCommand } from "./native-command-preparation.js";
 import { recordStartupServerClock } from "./client-runtime-meta.js";
 /**
  * One native connection to one server, without reconnecting.
@@ -203,14 +203,14 @@ export class NativeAdapter implements CommandExecutor {
 
   async executeCommandArgs(args: readonly CommandArgument[]): Promise<unknown> {
     return await this.request(
-      prepareNativeCommand(args, this.capabilities.requestFrameBytes, this.capabilities.claimPreference)
+      prepareNativeCommand(args, this.capabilities.requestFrameBytes, this.capabilities.featureCapabilities())
     );
   }
 
   /** @internal Execute raw command arguments on a topology-selected lane. */
   async executeCommandOnLane(args: readonly CommandArgument[], laneId: number): Promise<unknown> {
     return await this.executeProtocolCommand(
-      prepareNativeCommand(args, this.capabilities.requestFrameBytes, this.capabilities.claimPreference),
+      prepareNativeCommand(args, this.capabilities.requestFrameBytes, this.capabilities.featureCapabilities()),
       laneId
     );
   }
@@ -230,7 +230,8 @@ export class NativeAdapter implements CommandExecutor {
    * ```
    */
   async executeProtocolCommand(command: ProtocolCommand, laneId?: number): Promise<unknown> {
-    return await this.request(laneId == null ? command : { ...command, laneId });
+    const checked = prepareNativeProtocolCommand(command, this.capabilities.featureCapabilities());
+    return await this.request(laneId == null ? checked : { ...checked, laneId });
   }
 
   /**
@@ -278,7 +279,7 @@ export class NativeAdapter implements CommandExecutor {
     return await this.pushRegistry.open(
       (cmd, lane) => this.executeProtocolCommand(cmd, lane), options, this.writeQueue,
       this.requestScheduler, this.timeoutMs, this.capabilities.requestFrameBytes,
-      this.capabilities.claimPreference, () => this.isUnavailable, this
+      this.capabilities.featureCapabilities(), () => this.isUnavailable, this
     );
   }
 
@@ -314,7 +315,7 @@ export class NativeAdapter implements CommandExecutor {
     return await executeNativeFusedPipeline(
       this, commands, laneId, options, this.maxPipelineCommands, this.capabilities.requestFrameBytes,
       this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish, supportsCompleteAndClaim,
-      this.capabilities.claimPreference);
+      this.capabilities.featureCapabilities());
   }
 
   /** @internal Execute an ordered pipeline on a topology-selected lane. */
@@ -325,7 +326,7 @@ export class NativeAdapter implements CommandExecutor {
   ): Promise<unknown[]> {
     return await executeNativePipeline(
       this, commands, laneId, options, this.maxPipelineCommands, this.capabilities.requestFrameBytes,
-      this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish);
+      this.capabilities.compactStreamXAdd, this.capabilities.compactPubSubPublish, this.capabilities.featureCapabilities());
   }
 
   /**

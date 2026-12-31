@@ -5,6 +5,7 @@ import type {
   FlowStatePolicyLike
 } from "./client-options.js";
 import { assertFlowPolicyGeneration, assertMaxReleases } from "./flow-policy.js";
+import { validatePolicyArchive } from "./flow-archive.js";
 import { append, appendBool, setOwnValue, type CommandArgument } from "./internal.js";
 import type { RetryPolicy } from "./worker-types.js";
 
@@ -30,6 +31,10 @@ export function installPolicyArgs(type: string, options: FlowPolicyOptions): Com
   append(args, "MAX_ACTIVE_MS", options.maxActiveMs);
   if (options.maxReleases != null) assertMaxReleases(options.maxReleases);
   append(args, "MAX_RELEASES", options.maxReleases);
+  if (Object.hasOwn(options, "archive") && options.archive !== undefined) {
+    const archive = validatePolicyArchive(options.archive);
+    args.push("ARCHIVE", archive === null ? "NONE" : archive);
+  }
 
   const { mode, retry, retentionTtlMs, historyMaxEvents, maxRunning, state } = options;
   if (state == null) {
@@ -40,6 +45,14 @@ export function installPolicyArgs(type: string, options: FlowPolicyOptions): Com
   }
   appendStatePolicy(args, { mode, retry, retentionTtlMs, historyMaxEvents, maxRunning });
   for (const [name, policy] of Object.entries(options.states ?? {})) {
+    if (
+      typeof policy === "object"
+      && policy != null
+      && Object.hasOwn(policy, "archive")
+      && (policy as Record<string, unknown>).archive !== undefined
+    ) {
+      throw new TypeError("policy archive applies to the type only, not to a state");
+    }
     args.push("STATE", name);
     appendStatePolicy(args, isFlowStatePolicy(policy) ? policy : { retry: policy });
   }
