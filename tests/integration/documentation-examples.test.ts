@@ -14,7 +14,7 @@ const flowFiles = new RegExp([
   "src/(client|claim-preference|outcomes|temporary-logins|types|queue|queue-worker|worker-(types|drain|lease-guard)|workflow[a-z-]*)",
   "src/client-(claims|producer|releases|mutations|flow-support|management|schedules|flow-query|options|admin-options|temporary-logins)",
   "src/flow-(fork|policy|child-results|query-types|query-projection)",
-  "README|docs/(?!key-value|agent-frameworks|connections)[a-z-]+"
+  "README|docs/(?!key-value|agent-frameworks|connections|archive)[a-z-]+"
 ].map((name) => `^(${name})[.](ts|md)$`).join("|"), "u");
 // Legacy APIs retained for semver compatibility that ferricstore2 does not implement.
 const legacyOnly = /invocation|ensureNamespace|rateLimitAdd|keyInfo|fetchOrCompute/u;
