@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows semver once it
 
 ## [Unreleased]
 
+## [0.27.0] - 2027-01-01
+
 ### Added
 
 - **Preferred states (`ferricstore2` `v0.2.18+`, ADR-066):**
@@ -19,24 +21,34 @@ The format is based on Keep a Changelog, and this project follows semver once it
     with `"needs ferricstore2 0.2.18 or newer"` (never silently dropping `preferStates`), and
     rejected `preferStates` on `reclaim()`.
 - **Worker heartbeat & opt-in worker pools (`ferricstore2` `v0.2.18+`, ADR-067):**
-  - Added leader-routed `workerHeartbeat()` (`0x0263`), `workerLeave()` (`0x0264`), and
-    `listWorkers()` (`0x0265`) on `FerricStoreClient`, gated on the `worker_heartbeat` handshake
-    capability.
+  - Added leader-routed `workerHeartbeat()` (`FLOW.WORKER_HEARTBEAT`, `0x0263`), `workerLeave()`
+    (`FLOW.WORKER_LEAVE`, `0x0264`), and `listWorkers()` (`FLOW.WORKERS`, `0x0265`) on
+    `FerricStoreClient`, gated on the `worker_heartbeat` handshake capability.
   - Added opt-in `workerPool` (`WorkerPoolOptions`) to `QueueWorker`, `WorkflowWorker`, and
     `OpenFlowPushOptions` (off by default — existing workers send zero heartbeat commands), with
-    unique per-instance default worker names, `ttlMs / 3` heartbeats, `settling`/`epoch` handling,
-    automatic slicing to `min(16, floor(64 / max(1, preferStates.length)))`, non-fatal periodic
-    heartbeat warnings, drain-before-leave shutdown, and live zero-drop push subscription swapping
-    via `FlowPushSubscription.updatePreferences()` (subscribe new first, unsubscribe old second,
-    preserving already-delivered leased Flows and transferring remaining credits).
-- **S3 Flow archive (`ferricstore2` `v0.2.18+`, ADR-068):**
+    unique per-worker default pool member names, `ttlMs / 3` heartbeats, `settling`/`epoch`
+    handling, automatic slicing to `min(16, floor(64 / max(1, preferStates.length)))`, non-fatal
+    periodic heartbeat warnings, and drain-before-leave shutdown.
+  - Added live push subscription preference swapping via `FlowPushSubscription.updatePreferences()`
+    and automatic worker-pool rebalances: opens the replacement subscription with `0` initial
+    credits and routes subsequent `grantCredits()` calls to it while keeping the previous
+    subscription open in a bounded draining set (capped at 16 per `FlowPushSubscription`) until
+    its remaining credits finish draining before unsubscribing (preventing leaked leased Flows;
+    draining subscriptions may still deliver up to their remaining credits under the old
+    preference).
+  - Hardened push subscription failure handling: refused background pool swaps retry once per
+    subsequent adopted heartbeat (with single-warning deduplication) without entering a spin loop,
+    and timed-out or aborted `FLOW.PUSH.SUBSCRIBE` requests send a best-effort
+    `FLOW.PUSH.UNSUBSCRIBE` on still-open connections to avoid leaking server subscription slots.
+- **Finished Flow S3 archive (`ferricstore2` `v0.2.18+`, ADR-068):**
   - Added type-level `archive?: string | null` on `installPolicy()` (`FLOW.POLICY.SET`) and decoded
     `archive` on `FlowPolicySnapshot`.
-  - Added `archiveStatus()` (`0x0266`, leader), `archiveGet()` (`0x0267`, any member),
-    `archiveList()` (`0x0268`, any member), `iterateArchiveList()` (deduplicating async generator
-    across empty cursor pages), `archiveRestore()` (`0x0269`, leader), and `archiveErase()`
-    (`0x026A`, leader, default 60,000 ms timeout, never auto-retried), all gated on the
-    `flow_archive` handshake capability.
+  - Added `archiveStatus()` (`FLOW.ARCHIVE.STATUS`, `0x0266`, leader), `archiveGet()`
+    (`FLOW.ARCHIVE.GET`, `0x0267`, any member), `archiveList()` (`FLOW.ARCHIVE.LIST`, `0x0268`, any
+    member), `iterateArchiveList()` (deduplicating async generator continuing across empty cursor
+    pages), `archiveRestore()` (`FLOW.ARCHIVE.RESTORE`, `0x0269`, leader), and `archiveErase()`
+    (`FLOW.ARCHIVE.ERASE`, `0x026A`, leader, default 60,000 ms timeout, never auto-retried), all
+    gated on the `flow_archive` handshake capability.
   - Added `ArchiveError` (`ArchiveErrorReason`) and classified `busy` as retryable `OverloadedError`.
   - Added [S3 Flow archive guide](docs/archive.md).
 

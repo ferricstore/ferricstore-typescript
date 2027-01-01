@@ -200,8 +200,9 @@ const worker = queue.worker({
 });
 ```
 
-`workerPool` is off by default. When enabled, the worker sends `FLOW.WORKER_HEARTBEAT` every third
-of `ttlMs`, adopts the server's rendezvous-hashed partition assignment (respecting `settling`),
+`workerPool` is off by default. When enabled, each worker generates a unique pool member name
+automatically if `workerPool.worker` is omitted, sends `FLOW.WORKER_HEARTBEAT` every third of
+`ttlMs`, adopts the server's rendezvous-hashed partition assignment (respecting `settling`),
 keeps claiming if a periodic heartbeat fails, and sends a best-effort `FLOW.WORKER_LEAVE` after
 draining held jobs. You can also call `client.workerHeartbeat()`, `client.listWorkers()`, and
 `client.workerLeave()` directly.
@@ -229,6 +230,9 @@ await client.completeJobs(sent);
 - Nobody renews the lease for you. Call `client.extendLease()` before it runs out.
 - `claimJobs` gives the short form. `claimDue` can bring values and attributes along.
 - `completeJobsAndClaimJobs()` finishes one batch and takes the next in one request.
+- `claimJobs()`, `claimDue()`, and `completeJobsAndClaimJobs()` also accept `preferPartitions`,
+  `preferStates` (`ferricstore2 0.2.18` or newer), and `preferWindowMs`; `reclaim()` does not
+  accept `preferStates`.
 
 ## Stop a worker
 

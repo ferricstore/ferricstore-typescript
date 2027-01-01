@@ -186,7 +186,7 @@ request size limit, the worker marks only that job or Flow as `failed` and keeps
 
 ## Versions
 
-This version of the SDK, 0.26.0, supports Rust `ferricstore2` `0.2.17` or newer (native protocol
+This version of the SDK, 0.27.0, supports Rust `ferricstore2` `0.2.17` or newer (native protocol
 v1). Preferred states, worker heartbeat pools, and the [S3 Flow archive](archive.md) require
 `ferricstore2` `0.2.18` or newer and fail fast locally on older servers.
 

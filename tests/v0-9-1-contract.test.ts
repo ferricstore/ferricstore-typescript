@@ -63,7 +63,7 @@ function policyResponse(overrides: Record<string, unknown> = {}): Map<unknown, u
 
 describe("FerricStore 0.9.1 TypeScript contract", () => {
   it("retains the policy contract under the current package and native protocol v1", () => {
-    expect(FERRICSTORE_SDK_VERSION).toBe("0.26.0");
+    expect(FERRICSTORE_SDK_VERSION).toBe("0.27.0");
     expect(FERRICSTORE_MINIMUM_SERVER_VERSION).toBe("0.2.17");
     expect(FERRICSTORE_NATIVE_PROTOCOL_VERSION).toBe(1);
   });

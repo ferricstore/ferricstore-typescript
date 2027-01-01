@@ -123,6 +123,7 @@ handling:
 | `GovernanceError` | A budget is used up, a limit is full, an approval is missing | `reason` says which, `retryAfterMs` when to try again. See [Governance](governance.md#when-a-call-is-refused) |
 | `FlowBatchError` | A large batch broke in the middle | `completedItems` says what is stored; send the rest |
 | `FlowQueryError` | A query is wrong or too costly | `code`, `detail` and `hint` say what to change |
+| `ArchiveError` | An S3 archive pack could not be read, restored, or fully erased | Check `reason`; for `erase_incomplete`, fix the underlying issue and call `archiveErase()` again. See [S3 Flow archive](archive.md) |
 | `ConnectionClosedError`, `RequestTimeoutError` | No answer | See below |
 
 ```ts
