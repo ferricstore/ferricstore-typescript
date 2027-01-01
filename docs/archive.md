@@ -23,6 +23,7 @@ await client.installPolicy("invoice", { archive: null });
 - `archive: undefined` (omitted) leaves the current archive class unchanged unless `replace: true`.
 - `archive: null` clears the archive class (`ARCHIVE NONE` on the wire).
 - `archive` applies to the Flow type only; state-level policies do not accept `archive`.
+- `client.policyGet(type)` returns the active archive class on `snapshot.archive`.
 
 ## Check archive status
 
@@ -49,7 +50,7 @@ if (archived != null) {
 
 - `archiveGet()` decodes `payload`, `result`, and `values` with the client's codec just like `get()`.
 - Returns `null` **only** when the Flow is absent from the archive. Storage or read failures
-  always throw (often {@link ArchiveError}) and are never converted to `null`.
+  always throw (often `ArchiveError`) and are never converted to `null`.
 
 ## List archived Flows
 

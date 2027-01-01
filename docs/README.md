@@ -66,4 +66,5 @@ Your editor shows the same text when you point at a name.
 This SDK targets the Rust **`ferricstore2`** server (`v0.2.17` or newer), which runs either
 [embedded inside your program](embedded.md) or [standalone / clustered](quickstart.md#use-a-server).
 It provides durable queues, workflows, children, signals, schedules, queries, history, rewind,
-forks, named values, push delivery, and governance (limits, budgets, circuits, approvals, effects).
+forks, named values, push delivery, worker pools, S3 archive, and governance (limits, budgets,
+circuits, approvals, effects).

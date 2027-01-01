@@ -147,6 +147,10 @@ An `independent` batch does not throw this. It answers `["error", message]` for 
   commands.
 - With `client.release()`, `drain()`, `preferPartitions`, or temporary logins: make sure your
   `ferricstore2` node is `v0.2.17` or newer ([Versions](production.md#versions)).
+- With `preferStates`, `workerPool`, `workerHeartbeat()`, `workerLeave()`, `listWorkers()`, or S3
+  archive commands (`archiveStatus()`, `archiveGet()`, `archiveList()`, `iterateArchiveList()`,
+  `archiveRestore()`, `archiveErase()`): make sure your `ferricstore2` node is `v0.2.18` or newer
+  ([Versions](production.md#versions)).
 
 ## Calls time out
 
